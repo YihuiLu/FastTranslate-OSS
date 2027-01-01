@@ -1,0 +1,40 @@
+FastTranslate for Android — third-party runtime notices
+
+OkHttp 4.12.0
+Copyright 2019 Square, Inc.
+Apache License 2.0
+https://github.com/square/okhttp/tree/parent-4.12.0
+
+Okio 3.6.0 (okio, okio-jvm)
+Copyright 2013 Square, Inc.
+Apache License 2.0
+https://github.com/square/okio/tree/parent-3.6.0
+
+Kotlin 1.9.10 (kotlin-stdlib, common, jdk7 and jdk8)
+Copyright 2010-2023 JetBrains s.r.o and respective authors and developers
+Apache License 2.0
+https://github.com/JetBrains/kotlin/tree/v1.9.10/license
+
+Kotlin standard library third-party contributions
+  GWT collections — Copyright 2007-08 Google Inc. (Apache License 2.0)
+  Guava UnsignedLongs — Copyright 2011 The Guava Authors (Apache License 2.0)
+  Boost special math functions — Copyright Eric Ford & Hubert Holin 2001
+  (Boost Software License 1.0)
+
+IntelliJ IDEA Annotations 13.0
+Copyright 2000-2013 JetBrains s.r.o.
+Copyright 2006 Sascha Weinreuter
+Apache License 2.0
+https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/
+
+Public Suffix List
+OkHttp includes the compiled list as okhttp3/internal/publicsuffix/publicsuffixes.gz.
+The list is distributed under the Mozilla Public License 2.0. Source and updates:
+https://publicsuffix.org/list/public_suffix_list.dat
+https://github.com/publicsuffix/list
+Unmodified OkHttp resource and its upstream notice:
+https://github.com/square/okhttp/tree/parent-4.12.0/okhttp/src/main/resources/okhttp3/internal/publicsuffix
+
+The corresponding texts are included as assets/legal/LICENSE (Apache 2.0),
+assets/third-party/BSL-1.0.txt and assets/third-party/MPL-2.0.txt.
+Each license applies to its respective material.

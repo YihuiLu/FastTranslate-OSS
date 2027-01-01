@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>FastTranslate</AssemblyName>
+    <Version>1.0.1</Version>
+    <Product>FastTranslate</Product>
+    <ApplicationIcon>Assets/FastTranslate.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(DistributionNotices)" LogicalName="FastTranslate.Windows.Notices.txt" Condition="'$(DistributionNotices)' != ''" />
+    <None Include="../../LICENSE;../../NOTICE;../../THIRD_PARTY_NOTICES.md"
+          Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" Condition="'$(DistributionNotices)' == ''" />
+    <None Update="NAudio-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Resource Include="Assets/FastTranslate.png" />
+    <EmbeddedResource Include="Assets/FastTranslate.ico" LogicalName="FastTranslate.Windows.FastTranslate.ico" />
+    <InternalsVisibleTo Include="DesktopChecks" />
+    <InternalsVisibleTo Include="LiveChecks" />
+    <InternalsVisibleTo Include="ProviderChecks" />
+  </ItemGroup>
+</Project>

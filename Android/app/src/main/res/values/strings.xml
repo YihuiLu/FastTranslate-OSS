@@ -1,0 +1,10 @@
+<resources>
+    <string name="language_pair">"中文  ⇄  %1$s"</string>
+    <string name="slider_value">"%1$s    %2$d%3$s"</string>
+    <string name="checking_text">"正在检测翻译 · %1$s"</string>
+    <string name="estimate_minutes">"收音时长     %1$d 分钟"</string>
+    <string name="estimate_model">"估算模型    %1$s"</string>
+    <string name="estimate_rate">识别 ¥0.00033 / 秒。每百万 Token 输入、输出分别为 %1$s。</string>
+    <string name="estimate_total">"约 ¥%1$s"</string>
+    <string name="translation_heading">%1$s%2$s</string>
+</resources>

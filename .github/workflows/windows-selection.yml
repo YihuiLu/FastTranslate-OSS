@@ -1,0 +1,59 @@
+name: Windows selection
+on:
+  push:
+    branches: [main, "feature/windows-*", "fix/windows-*"]
+    paths: [Windows/**, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
+  pull_request:
+    branches: [main]
+    paths: [Windows/**, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selection:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Check selection policy, monitor placement and translation
+        run: dotnet run --project Windows/CoreChecks -c Release
+      - name: Build the interactive compatibility checks
+        run: dotnet build Windows/LiveChecks -c Release
+      - name: Check provider fixture directions offline
+        run: dotnet run --project Windows/ProviderChecks -c Release
+      - name: Read a synthetic WPF window through UI Automation
+        run: dotnet run --project Windows/DesktopChecks -c Release
+      - name: Publish Windows x64 preview
+        run: dotnet publish Windows/SelectionProbe -r win-x64 -c Release --self-contained false -p:DebugType=None -p:DebugSymbols=false --artifacts-path build/win-obj -o build/preview
+      - if: github.event.repository.private && github.event_name == 'push' && github.event.repository.name != 'FastTranslate-OSS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FastTranslate-Windows-x64-preview
+          path: build/preview/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build self-contained installer and checksum
+        shell: powershell
+        run: |
+          ./Windows/Build-Setup.ps1
+          $installer = Get-Item build/windows-setup/FastTranslate-Setup-*-x64.exe
+          if (@($installer).Count -ne 1) { throw 'Expected one Windows installer' }
+          ./Windows/Test-ReleaseChecks.ps1 -UnsignedInstaller $installer.FullName
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Set-Content -Encoding ascii "$($installer.FullName).sha256"
+      - if: github.event.repository.private && github.event_name == 'push' && github.event.repository.name != 'FastTranslate-OSS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FastTranslate-Windows-x64-setup
+          path: |
+            build/windows-setup/FastTranslate-Setup-*-x64.exe
+            build/windows-setup/FastTranslate-Setup-*-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 7

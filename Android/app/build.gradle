@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Share the project's license and notices with both APK variants.
+// 两种 APK 构建共用仓库根目录的许可证与声明。
+def legalAssets = layout.buildDirectory.dir('generated/legalAssets')
+def collectLegalAssets = tasks.register('collectLegalAssets', Sync) {
+    into(legalAssets)
+    into('legal') {
+        from rootProject.file('../LICENSE'), rootProject.file('../NOTICE'), rootProject.file('../THIRD_PARTY_NOTICES.md')
+    }
+}
+
+android {
+    namespace 'com.fasttranslate.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.fasttranslate.mobile'
+        minSdk 29
+        targetSdk 36
+        versionCode 6
+        versionName '1.0.5'
+        testInstrumentationRunner 'com.fasttranslate.mobile.MeetingPilot'
+    }
+
+    buildFeatures { buildConfig true }
+
+    sourceSets.main.assets.srcDir(legalAssets)
+    sourceSets.test.resources.srcDir('../../Quality/v1')
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') { dependsOn collectLegalAssets }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation('com.google.code.gson:gson:2.11.0') { transitive = false }
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

@@ -1,0 +1,33 @@
+name: 翻译问题或功能需求
+description: 报告复现步骤、用例和验收条件，适用于各端
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 影响平台
+      options:
+        - macOS
+        - Android
+        - Windows
+        - 跨平台
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用和系统版本
+      description: 多端都有问题时请分别填写。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景和实际表现
+      description: 请注明操作步骤、语言方向、音源和模型。请勿上传密钥、真实聊天内容、录音或私人会议资料。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果与验收条件
+      description: 如涉及翻译质量，请附脱敏的原文、实际译文和期望译法。跨平台问题请分端说明。
+    validations:
+      required: true

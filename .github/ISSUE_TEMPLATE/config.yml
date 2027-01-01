@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私密报告安全问题
+    url: https://github.com/YihuiLu/FastTranslate-OSS/security/advisories/new
+    about: 请勿在公开议题中披露凭据、漏洞细节或用户数据。

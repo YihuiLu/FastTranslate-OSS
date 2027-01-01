@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>FastTranslate · 等待测试页获得焦点</title>
+<style>
+  :root { color-scheme: light dark; --paper: #fff; --ink: #172f4b; --faint: #4d647a; --line: #d1dfea; --accent: #166761; --bg: #f4f8fc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #172639; --ink: #e5edf7; --faint: #b9c9d9; --line: #41536a; --accent: #77e3ce; --bg: #0e1825; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+  main { width: min(640px, 94%); margin: 6vh auto; }
+  header { font-weight: 600; letter-spacing: .04em; color: var(--accent); }
+  h1 { font-size: 26px; margin: .35em 0 .8em; }
+  label, section { display: block; padding: 14px 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+  section:focus-within, label:focus-within { border-color: var(--accent); }
+  small, p { color: var(--faint); font-size: 14px; }
+  div, input { display: block; margin: 6px 0 0; padding: 6px 0; border: 0; background: transparent; width: 100%; color: inherit; font: 20px/1.4 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+  div:focus, input:focus { outline: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>FastTranslate · 本机取词验收</header>
+  <h1 id="status">等待测试页获得焦点</h1>
+  <section>
+    <small>网页正文</small>
+    <div id="read" tabindex="0">Before <span id="sample">Lens 光轴 42</span> After</div>
+  </section>
+  <label><small>可编辑文本</small><input id="edit" value="Before Lens 光轴 42 After" autocomplete="off" spellcheck="false"></label>
+  <label><small>模拟密码框</small><input id="password" type="password" value="synthetic" autocomplete="off" readonly></label>
+  <p>此页只使用合成内容。首次获得焦点时建立一次选区，之后可手动改变或取消选区。重新加载可重置。</p>
+</main>
+<script>
+  const mode = location.hash.slice(1) || "read";
+  const run = new URLSearchParams(location.search).get("run") || "";
+  const labels = new Map([["read", "网页正文"], ["edit", "输入框"], ["empty", "空选区"], ["password", "密码框"]]);
+  const statusLine = document.getElementById("status");
+  let initialized = false;
+
+  function selectOnce() {
+    if (initialized || document.visibilityState !== "visible" || !document.hasFocus()) return;
+    initialized = true;
+    if (!labels.has(mode) || !/^[a-zA-Z0-9_-]{0,48}$/.test(run)) {
+      statusLine.textContent = "测试参数无效";
+      return;
+    }
+    const target = document.getElementById(mode === "empty" ? "edit" : mode);
+    target.focus();
+    if (document.activeElement !== target) {
+      statusLine.textContent = "控件未获得焦点，请重新加载";
+      return;
+    }
+    if (mode === "read") {
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById("sample"));
+      const selected = window.getSelection();
+      selected.removeAllRanges();
+      selected.addRange(range);
+    } else if (mode === "password") {
+      target.select();
+    } else {
+      const start = "Before ".length;
+      const end = mode === "empty" ? start : start + document.getElementById("sample").textContent.length;
+      target.setSelectionRange(start, end);
+    }
+    statusLine.textContent = "选区已准备好 · " + labels.get(mode);
+    document.title = "FT-Live-" + mode + (run ? "-" + run : "");
+  }
+  window.addEventListener("focus", selectOnce);
+  document.addEventListener("visibilitychange", selectOnce);
+  selectOnce();
+</script>
+</body>
+</html>

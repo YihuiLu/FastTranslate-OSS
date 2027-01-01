@@ -1,0 +1,26 @@
+.build/
+build/
+.DS_Store
+
+# Local credentials and exports / 本地凭据与导出文件
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.pass
+*apiKey*.csv
+*.dpapi
+*.apk
+*.aab
+*.aiff
+*.wav
+*.m4a
+*.xcuserstate
+__pycache__/

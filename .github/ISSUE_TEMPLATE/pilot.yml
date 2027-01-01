@@ -1,0 +1,43 @@
+name: 同传试用反馈
+description: 记录长会、断线恢复、升级或安装过程中遇到的问题
+body:
+  - type: markdown
+    attributes:
+      value: |
+        公开反馈仅使用虚构样例和统计数据。请勿附带密钥、个人路径、语音、会议原文、聊天截图或原始日志。
+        安全问题请改用 [私密漏洞报告](https://github.com/YihuiLu/FastTranslate-OSS/security/advisories/new)。
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options: [macOS, Windows, Android]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 应用版本、系统、实机或模拟器、会话时长
+      placeholder: 例如 macOS，本机源码构建，合成输入，连续 60 分钟
+    validations:
+      required: true
+  - type: textarea
+    id: action
+    attributes:
+      label: 操作和预期结果
+      description: 请说明音源、识别与翻译类型、是否自动保存、发生在第几分钟、能否复现。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 实际结果和影响
+      description: 可附断线次数、重启后记录条数、末句和顺序是否正确、能否恢复。请勿直接贴日志。
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 公开范围
+      options:
+        - label: 已移除凭据、私人内容与可识别身份的信息
+          required: true
