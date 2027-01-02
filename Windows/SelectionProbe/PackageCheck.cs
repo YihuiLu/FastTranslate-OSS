@@ -36,7 +36,7 @@ internal static class PackageCheck
                 using var window = new Probe(true, Path.Combine(sandbox.FullName, "settings.json"));
                 window.ShowMainWindow();
                 var surface = window.View;
-                bool loaded = surface.ProductVersion.Text == "FastTranslate " + Setup.Version && surface.BrandIcon.Source != null;
+                bool loaded = surface.ProductVersion.Text == "FastTranslate " + Setup.InstallVersion && surface.BrandIcon.Source != null;
                 window.ExitApplication();
                 return loaded ? 0 : 5;
             }
@@ -59,14 +59,14 @@ internal static class PackageCheck
         string previous = Install("previous");
         string link = Path.Combine(folders[0], "FastTranslate.lnk");
         var oldLink = File.ReadAllBytes(link);
-        string destination = Path.Combine(root, "Programs", "FastTranslate", Setup.Version);
+        string destination = Path.Combine(root, "Programs", "FastTranslate", Setup.InstallVersion);
         bool failed = false;
         notices.Position = 0;
         try { Setup.Install(source, notices, destination, [folders[0], previous]); }
         catch (IOException) { failed = true; }
         if (!failed || !File.ReadAllBytes(link).SequenceEqual(oldLink)) return 6;
-        string target = Install(Setup.Version);
-        if (Install(Setup.Version) != target || !File.Exists(previous) || ResidentSettings.Load(settings) != saved)
+        string target = Install(Setup.InstallVersion);
+        if (Install(Setup.InstallVersion) != target || !File.Exists(previous) || ResidentSettings.Load(settings) != saved)
             return 6;
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true)!)!;
         foreach (var folder in folders)

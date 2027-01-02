@@ -2,7 +2,6 @@
 import argparse
 import base64
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +33,7 @@ def main():
     if beta.ROOT in key.parents or key.stat().st_mode & 0o077:
         cli.error("Keep the signing key private outside the repository / 请将签名密钥保存在仓库外并限制访问权限")
     version, code = beta.versions()
-    if not re.fullmatch("v" + re.escape(version) + r"-beta\.[1-9][0-9]*", args.tag):
+    if args.tag != beta.release_tag() or "-beta." not in args.tag:
         cli.error("Unexpected tag")
     folder = args.directory
     if folder.resolve() in args.output.resolve().parents:
@@ -42,7 +41,7 @@ def main():
     beta.verify_inputs(folder, version, code)
     if beta.manifest(folder, version).encode() != (folder / beta.SUMS).read_bytes():
         cli.error("Checksum mismatch")
-    record = dict(schema=1, version=version, tag=args.tag, packages=packages(folder, version))
+    record = dict(schema=1, version=version, tag=args.tag, notes=beta.notes(), packages=packages(folder, version))
     raw = json.dumps(record, separators=(",", ":"), sort_keys=True).encode()
     signature = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", key], input=raw)
     envelope = json.dumps(dict(payload=base64.b64encode(raw).decode(),

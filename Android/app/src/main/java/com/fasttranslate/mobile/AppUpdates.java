@@ -1,12 +1,14 @@
 package com.fasttranslate.mobile;
 
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.MediaStore;
 import java.io.*;
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -17,6 +19,11 @@ final class AppUpdates {
     private static final String LAST_CHECK = "updates_last_check";
     private static final String LAST_DAY = "updates_report_day";
     private static final String LAST_VERSION = "updates_report_version";
+    private static final String SIGNED_OFFER = "updates_signed_offer";
+    private static final String QUIET_TAG = "updates_quiet_tag";
+    private static final String QUIET_UNTIL = "updates_quiet_until";
+    private static final String READY_HASH = "updates_ready_hash";
+    private static final String READY_ID = "updates_ready_id";
     private static final String HOST = "https://translate.maker3dtech.com";
     private static final Executor WORKER = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean downloading = new AtomicBoolean();
@@ -57,12 +64,47 @@ final class AppUpdates {
         }
     }
 
-    private static AndroidRelease latest() throws Exception {
+    static boolean shouldRemind(String tag, String quietTag, long until, long now) {
+        return !tag.equals(quietTag) || now >= until;
+    }
+
+    static boolean visible(SharedPreferences prefs, AndroidRelease release) {
+        return release != null && shouldRemind(release.tag(), prefs.getString(QUIET_TAG, ""),
+                prefs.getLong(QUIET_UNTIL, 0), System.currentTimeMillis());
+    }
+
+    static void defer(SharedPreferences prefs, AndroidRelease release, boolean skip) {
+        prefs.edit().putString(QUIET_TAG, release.tag()).putLong(QUIET_UNTIL,
+                skip ? Long.MAX_VALUE : System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1)).apply();
+    }
+
+    static void accept(SharedPreferences prefs) {
+        prefs.edit().remove(QUIET_TAG).remove(QUIET_UNTIL).apply();
+    }
+
+    private static byte[] latest() throws Exception {
         var request = new Request.Builder().url(HOST + "/updates/v1.json").build();
         try (var response = CLIENT.newCall(request).execute()) {
             if (response.code() != 200) throw new IOException();
-            return AndroidRelease.read(response.peekBody(AndroidRelease.MAX_FEED + 1L).bytes());
+            return response.peekBody(AndroidRelease.MAX_FEED + 1L).bytes();
         }
+    }
+
+    // An app restart or permission change must not discard an authenticated offer.
+    // 应用重启或授权发生变化后，重新验证上次保存的清单。
+    static void restore(SharedPreferences prefs, Consumer<AndroidRelease> result) {
+        WORKER.execute(() -> {
+            if (available == null && prefs.contains(SIGNED_OFFER)) {
+                try {
+                    var release = AndroidRelease.read(prefs.getString(SIGNED_OFFER, "").getBytes(StandardCharsets.UTF_8));
+                    if (release.newerThan(BuildConfig.RELEASE_TAG)) available = release;
+                    else prefs.edit().remove(SIGNED_OFFER).remove(READY_ID).remove(READY_HASH).apply();
+                } catch (Exception invalid) {
+                    prefs.edit().remove(SIGNED_OFFER).remove(READY_ID).remove(READY_HASH).apply();
+                }
+            }
+            result.accept(available);
+        });
     }
 
     static void check(SharedPreferences prefs, boolean automatic, Consumer<String> result) {
@@ -73,14 +115,21 @@ final class AppUpdates {
                         || !prefs.edit().putLong(LAST_CHECK, now).commit()) return;
             }
             AndroidRelease release;
+            byte[] envelope;
             try {
-                release = latest();
+                envelope = latest();
+                release = AndroidRelease.read(envelope);
             } catch (Exception invalid) {
                 if (!automatic) result.accept("无法获取通过验证的版本信息，请稍后再试");
                 return;
             }
             if (automatic && !prefs.getBoolean(ENABLED, true)) return;
-            available = release.newerThan(BuildConfig.VERSION_NAME) ? release : null;
+            available = release.newerThan(BuildConfig.RELEASE_TAG) ? release : null;
+            if (available != null) {
+                prefs.edit().putString(SIGNED_OFFER, new String(envelope, StandardCharsets.UTF_8)).apply();
+            } else {
+                prefs.edit().remove(SIGNED_OFFER).remove(READY_ID).remove(READY_HASH).apply();
+            }
             result.accept(available == null ? "已是最新版本" : "");
             if (automatic) {
                 try { count(prefs); } catch (IOException ignored) {}
@@ -88,24 +137,45 @@ final class AppUpdates {
         });
     }
 
-    static boolean download(ContentResolver resolver, AndroidRelease release, Consumer<Boolean> result) {
-        if (!release.newerThan(BuildConfig.VERSION_NAME) || !downloading.compareAndSet(false, true)) return false;
+    static boolean isDownloading() { return downloading.get(); }
+
+    static boolean hasDownload(SharedPreferences prefs, AndroidRelease release) {
+        return release.sha256().equals(prefs.getString(READY_HASH, "")) && prefs.getLong(READY_ID, 0) > 0;
+    }
+
+    static boolean download(ContentResolver resolver, SharedPreferences prefs, AndroidRelease release, Consumer<Uri> result) {
+        if (!release.newerThan(BuildConfig.RELEASE_TAG) || !downloading.compareAndSet(false, true)) return false;
         WORKER.execute(() -> {
-            boolean saved = false;
+            Uri saved = null;
             try {
+                if (hasDownload(prefs, release)) {
+                    var uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            prefs.getLong(READY_ID, 0));
+                    // Recheck a saved file after returning from Settings or a previous cancellation.
+                    // 用户授权返回或此前取消安装后，重新校验文件。
+                    try (var input = resolver.openInputStream(uri)) {
+                        if (input == null) throw new IOException();
+                        release.copyVerified(input, null);
+                        saved = uri;
+                        return;
+                    } catch (Exception changed) {
+                        prefs.edit().remove(READY_ID).remove(READY_HASH).apply();
+                    }
+                }
                 for (boolean mirror : new boolean[]{false, true}) {
                     var request = new Request.Builder().url(release.url(mirror)).build();
                     try (var response = DOWNLOAD.newCall(request).execute()) {
                         if (response.code() != 200 || response.body() == null) continue;
-                        save(resolver, release, response.body().byteStream());
-                        saved = true;
+                        saved = save(resolver, release, response.body().byteStream());
+                        prefs.edit().putString(READY_HASH, release.sha256())
+                                .putLong(READY_ID, ContentUris.parseId(saved)).apply();
                         break;
                     } catch (IOException unavailable) {
                         if (mirror) break;
                     }
                 }
             } catch (Exception invalid) {
-                saved = false;
+                saved = null;
             } finally {
                 downloading.set(false);
                 result.accept(saved);

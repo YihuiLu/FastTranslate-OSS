@@ -27,8 +27,8 @@ public final class MainActivity extends Activity implements Session.Observer {
     private ImageView overlay, speaker;
     private Ui.Wave hero, meter;
     private Transcript transcript;
-    private boolean pendingOverlay, starting, moveOnOverlay, resumed, manualUpdate;
-    private TextView update;
+    private boolean pendingOverlay, starting, moveOnOverlay, resumed;
+    private UpdateFlow updates;
     private long exportId;
     private int renderedAction = -1;
     private final Runnable tick = new Runnable() {
@@ -75,10 +75,11 @@ public final class MainActivity extends Activity implements Session.Observer {
         TextView brand = ui.add(header, ui.label("FastTranslate", 21, ui.ink, true), 0, WRAP, 1);
         brand.setLetterSpacing(-.035f);
         brand.setTypeface(Typeface.DEFAULT_BOLD);
-        update = ui.add(header, ui.button("有新版", 0, ui.accent, ui.tint, this::offerUpdate), WRAP, 38, 0);
+        var update = ui.add(header, ui.button("有新版", 0, ui.accent, ui.tint, () -> updates.offer()), WRAP, 38, 0);
         update.setTextSize(13);
         ui.pad(update, 8, 0);
         update.setVisibility(View.GONE);
+        updates = new UpdateFlow(this, update, panels.drafts);
         ui.add(header, ui.tool(R.drawable.history, "翻译记录", ui.ink, 0, panels::history), 46, 46, 0);
         ui.add(header, ui.tool(R.drawable.sliders, "设置", ui.ink, 0, panels::settings), 46, 46, 0);
         ui.gap(page, compact ? 3 : 14);
@@ -173,14 +174,8 @@ public final class MainActivity extends Activity implements Session.Observer {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        showUpdate();
+        updates.resume(getIntent());
         if (session.overlay && !moveOnOverlay) command(LiveService.RETURN);
-        if (!BuildConfig.DEBUG && Intent.ACTION_MAIN.equals(getIntent().getAction())
-                && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)
-                && !ActivityManager.isRunningInUserTestHarness() && !ActivityManager.isUserAMonkey()
-                && canUpdate() && prefs.getBoolean(AppUpdates.ENABLED, true)) {
-            AppUpdates.check(prefs, true, ignored -> main.post(this::showUpdate));
-        }
     }
 
     @Override protected void onPause() {
@@ -188,53 +183,11 @@ public final class MainActivity extends Activity implements Session.Observer {
         super.onPause();
     }
 
-    private boolean canUpdate() {
+    boolean canUpdate() {
         return resumed && !isFinishing() && !isDestroyed() && !session.active && !session.finishing && !starting;
     }
 
-    private void showUpdate() {
-        update.setVisibility(canUpdate() && AppUpdates.available != null ? View.VISIBLE : View.GONE);
-    }
-
-    void checkUpdate() {
-        if (!canUpdate()) { toast("请先结束当前同传"); return; }
-        if (manualUpdate) return;
-        manualUpdate = true;
-        toast("正在检查更新…");
-        AppUpdates.check(prefs, false, message -> main.post(() -> {
-            manualUpdate = false;
-            if (!canUpdate()) return;
-            showUpdate();
-            if (message.isEmpty()) offerUpdate();
-            else toast(message);
-        }));
-    }
-
-    private void offerUpdate() {
-        var release = AppUpdates.available;
-        if (!canUpdate() || release == null) return;
-        new AlertDialog.Builder(this).setTitle("发现新版 " + release.tag())
-                .setMessage("从 GitHub 或 Gitee 下载到系统「下载」目录。核对签名清单和安装包后，由你手动确认安装。")
-                .setNegativeButton("稍后", null)
-                .setPositiveButton("下载更新", (dialog, which) -> {
-                    if (!canUpdate()) return;
-                    boolean started = AppUpdates.download(getContentResolver(), release,
-                            saved -> main.post(() -> downloaded(release, saved)));
-                    toast(started ? "正在下载并校验安装包…" : "正在下载更新");
-                }).show();
-    }
-
-    private void downloaded(AndroidRelease release, boolean saved) {
-        if (!canUpdate()) return;
-        if (!saved) { toast("下载或校验失败，请稍后重试"); return; }
-        new AlertDialog.Builder(this).setTitle("安装包已校验")
-                .setMessage("请先保存工作。在系统「下载」目录中打开 " + release.name() + "，选择更新。请保留旧版应用和数据。")
-                .setNegativeButton("稍后", null)
-                .setPositiveButton("打开下载目录", (dialog, which) -> {
-                    try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
-                    catch (ActivityNotFoundException missing) { toast("请在文件管理器中打开「下载」目录"); }
-                }).show();
-    }
+    void checkUpdate() { updates.check(); }
 
     @Override public void onStop() {
         panels.drafts.flush();
@@ -259,7 +212,7 @@ public final class MainActivity extends Activity implements Session.Observer {
         if (session.active || !session.status.isEmpty()) starting = false;
         LanguagePlan plan = Prefs.plan(prefs, true);
         language.setText(plan.title());
-        showUpdate();
+        updates.render();
         int input = prefs.getInt("input", 0);
         source.setText(Panels.sources[input]);
         source.setCompoundDrawables(ui.icon(input == 2 ? R.drawable.phone : R.drawable.mic, ui.accent, 20),
@@ -397,6 +350,7 @@ public final class MainActivity extends Activity implements Session.Observer {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == UpdateFlow.INSTALL_SOURCE) updates.returnedFromSettings();
         if (code == SCREEN && result == RESULT_OK && data != null) launch(data);
         if (code == FLOAT && Settings.canDrawOverlays(this)) floating();
         if (code == EXPORT && result == RESULT_OK && data != null && data.getData() != null && exportId != 0) {

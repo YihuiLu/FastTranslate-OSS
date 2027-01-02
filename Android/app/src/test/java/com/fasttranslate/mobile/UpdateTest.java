@@ -26,12 +26,43 @@ public class UpdateTest {
         assertTrue(RELEASE.url(true).startsWith("https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/"));
     }
 
+    @Test public void betaSerialAndStableOrder() {
+        assertTrue(BuildConfig.RELEASE_TAG.startsWith("v" + BuildConfig.VERSION_NAME));
+        assertTrue(RELEASE.newerThan("v1.10.1-beta.1"));
+        assertFalse(RELEASE.newerThan("v1.10.1-beta.2"));
+        assertFalse(RELEASE.newerThan("v1.10.1-beta.10"));
+        assertFalse(RELEASE.newerThan("v1.10.1"));
+        assertFalse(RELEASE.newerThan("v1.10.1-beta.01"));
+        assertFalse(RELEASE.newerThan("v1.10.1-beta.99999999999"));
+        assertTrue(new AndroidRelease("1.10.1", "v1.10.1-beta.10", 3, HASH).newerThan(RELEASE.tag()));
+        var stable = new AndroidRelease("1.10.1", "v1.10.1", 3, HASH);
+        assertTrue(stable.newerThan("v1.10.1-beta.999999999"));
+        assertFalse(stable.newerThan("v1.10.1"));
+        assertFalse(stable.newerThan("v1.10.2-beta.1"));
+        assertTrue(RELEASE.newerThan("v1.10.0"));
+    }
+
+    @Test public void notesAndReminderLimits() {
+        var notes = "译".repeat(799) + "🌐";
+        assertEquals(notes, new AndroidRelease("1.10.1", "v1.10.1", 3, HASH, notes).notes());
+        assertThrows(IllegalArgumentException.class,
+                () -> new AndroidRelease("1.10.1", "v1.10.1", 3, HASH, notes + "升"));
+        assertFalse(AppUpdates.shouldRemind(RELEASE.tag(), RELEASE.tag(), 125, 124));
+        assertTrue(AppUpdates.shouldRemind(RELEASE.tag(), RELEASE.tag(), 125, 125));
+        assertFalse(AppUpdates.shouldRemind(RELEASE.tag(), RELEASE.tag(), Long.MAX_VALUE, 125));
+        assertTrue(AppUpdates.shouldRemind("v1.10.1", RELEASE.tag(), Long.MAX_VALUE, 125));
+        assertTrue(AppUpdates.shouldRemind("v1.10.1-beta.3", RELEASE.tag(), Long.MAX_VALUE, 125));
+    }
+
     @Test public void rejectsForgedUpdatesAndChangedPackages() throws Exception {
         assertThrows(IOException.class, () -> AndroidRelease.read(new byte[65537]));
         assertThrows(GeneralSecurityException.class, () -> AndroidRelease.authenticate(new byte[]{1}, new byte[384]));
         var output = new ByteArrayOutputStream();
         RELEASE.copyVerified(new ByteArrayInputStream("abc".getBytes()), output);
         assertArrayEquals("abc".getBytes(), output.toByteArray());
+        RELEASE.copyVerified(new ByteArrayInputStream("abc".getBytes()), null);
+        assertThrows(GeneralSecurityException.class, () ->
+                RELEASE.copyVerified(new ByteArrayInputStream("abd".getBytes()), null));
         assertThrows(GeneralSecurityException.class, () ->
                 RELEASE.copyVerified(new ByteArrayInputStream("abd".getBytes()), output));
         assertThrows(IOException.class, () -> RELEASE.copyVerified(new ByteArrayInputStream("ab".getBytes()), output));

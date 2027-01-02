@@ -26,6 +26,28 @@ def versions(root=ROOT):
     return version, code
 
 
+def release_tag(root=ROOT):
+    version, _ = versions(root)
+    mac = plistlib.loads((root / "Resources/Info.plist").read_bytes())["FTReleaseTag"]
+    win, = ET.parse(root / "Windows/SelectionProbe/SelectionProbe.csproj").findall(
+        ".//AssemblyMetadata[@Include='ReleaseTag']")
+    android, = re.findall(r"""^\s*buildConfigField\s+'String',\s*'RELEASE_TAG',\s*'"([^"]+)"'\s*$""",
+                          (root / "Android/app/build.gradle").read_text(), re.M)
+    if (not re.fullmatch("v" + re.escape(version) + r"(?:-beta\.[1-9][0-9]{0,8})?", mac)
+            or mac != win.get("Value") or mac != android):
+        raise ValueError("Build tag mismatch / 三端内置发行标签不一致")
+    return mac
+
+
+def notes(root=ROOT):
+    message = (root / "Docs/UpdateNotes.txt").read_text(encoding="utf-8").strip()
+    if not message or len(message.encode("utf-16-le")) > 1600 or any(
+            (ord(ch) < 32 and ch != "\n") or ord(ch) == 127 or 0x202a <= ord(ch) <= 0x202e
+            or 0x2066 <= ord(ch) <= 0x2069 for ch in message):
+        raise ValueError("Invalid release notes / 更新说明为空、超长或包含控制字符")
+    return message
+
+
 def names(version):
     return [f"FastTranslate-macOS-{version}-arm64.dmg", f"FastTranslate-Setup-{version}-x64.exe",
             f"FastTranslate-Android-{version}.apk", "Install.md"]
@@ -82,7 +104,9 @@ def main():
     parser.add_argument("--tag")
     args = parser.parse_args()
     version, code = versions()
-    if args.tag and not re.fullmatch("v" + re.escape(version) + r"-beta\.[1-9]\d*", args.tag):
+    tag = release_tag()
+    notes()
+    if args.tag and (args.tag != tag or "-beta." not in tag):
         parser.error("Tag does not match release version")
     if args.action == "version":
         print(version, code)

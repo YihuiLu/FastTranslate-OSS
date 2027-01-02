@@ -53,6 +53,8 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     private TimeSpan nextSave;
     private int revision;
     private int savedRevision;
+    internal bool HasUnsavedRows => Rows.Count != 0 && revision != savedRevision;
+    internal void MarkSaved() => savedRevision = revision;
     private Task saving = Task.CompletedTask;
     internal string SaveWarning { get; private set; } = "";
     private readonly List<Task> translations = [];

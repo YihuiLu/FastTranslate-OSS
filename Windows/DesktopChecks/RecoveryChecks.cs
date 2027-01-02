@@ -134,6 +134,16 @@ internal static partial class Program
         try { Run("v2", [folders[0], source]); }
         catch (IOException) { failed = true; }
         Check(failed && File.ReadAllBytes(link).SequenceEqual(shortcut), "shortcut rollback when second destination fails");
+        failed = false;
+        var before = folders.Select(f => File.ReadAllBytes(Path.Combine(f, "FastTranslate.lnk"))).ToArray();
+        try
+        {
+            Setup.Install(source, new MemoryStream([4, 5, 6]), Path.Combine(folder, "v2"), folders,
+                _ => throw new IOException("Startup failed"));
+        }
+        catch (IOException) { failed = true; }
+        Check(failed && folders.Select((f, i) => File.ReadAllBytes(Path.Combine(f, "FastTranslate.lnk")).SequenceEqual(before[i])).All(equal => equal),
+            "failed restart restores both original shortcuts");
         string next = Run("v2", folders);
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true)!)!;
         Check(File.Exists(old) && File.Exists(next) && folders.All(f =>

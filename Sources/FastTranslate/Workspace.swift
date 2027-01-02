@@ -59,6 +59,7 @@ struct WorkspaceView: View {
                 FTIconButton("使用指南", "questionmark.circle") { navigation.showWelcome = true }
             }.padding(.horizontal, 22).frame(height: 65)
             Divider()
+            UpdateBanner()
             KeychainNotice()
             CaptureBanner(session: controller.session, controller: controller, page: navigation.page)
             // Keep unsaved editor and service fields alive when moving between tasks. / 切换任务时保留编辑器和配置草稿。

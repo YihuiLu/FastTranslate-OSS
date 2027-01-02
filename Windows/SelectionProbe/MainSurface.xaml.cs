@@ -71,7 +71,7 @@ internal partial class MainSurface : UserControl
     internal MainSurface()
     {
         InitializeComponent();
-        ProductVersion.Text = "FastTranslate " + Setup.Version;
+        ProductVersion.Text = "FastTranslate " + Setup.InstallVersion;
         Theme.SelectionChanged += (_, _) => ApplyTheme(Theme.SelectedIndex);
         Loaded += (_, _) =>
         {

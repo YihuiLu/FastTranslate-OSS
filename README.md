@@ -1,10 +1,10 @@
-[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1)
+[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.1-beta.1)
 
 # FastTranslate · 免费开源的多语言 AI 同传软件
 
 法国同事说法语，你用日语答，双方都能看到原话和译文。多人开会时，可以把不同语言的发言统一译成中文。看外语网课能开悬浮字幕，读邮件可以在电脑上划词翻译。
 
-**1.3.0 · Mac、Windows、Android 均可自由配对。** 百炼线上方案覆盖 26 种语音语言（粤语另列，共 27 个入口），文字翻译有 92 个选项，含简繁体等变体。[查一对语言能怎么用](https://translate.maker3dtech.com/#languages) · [语种分级和实测限制](Docs/Languages.md)
+**Mac、Windows、Android 均可自由配对。** 百炼线上方案覆盖 26 种语音语言（粤语另列，共 27 个入口），文字翻译有 92 个选项，含简繁体等变体。[查一对语言能怎么用](https://translate.maker3dtech.com/#languages) · [语种分级和实测限制](Docs/Languages.md)
 
 **[AI 会议同传](#ai-会议同传)　·　[视频即时翻译](#视频即时翻译)　·　[面对面翻译](#面对面翻译)　·　[划词翻译](#划词翻译)**
 
@@ -18,14 +18,14 @@
 
 ## 下载公开测试版
 
-| 适用设备 · 1.3.0 | GitHub 下载 | [Gitee 国内备用](https://gitee.com/yifeilu/FastTranslate-OSS) |
+| 适用设备 · 1.3.1 | GitHub 下载 | [Gitee 国内备用](https://gitee.com/yifeilu/FastTranslate-OSS) |
 | --- | --- | --- |
-| Mac · Apple 芯片，macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) |
-| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) |
+| Mac · Apple 芯片，macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-macOS-1.3.1-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-macOS-1.3.1-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Setup-1.3.1-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Setup-1.3.1-x64.exe) |
+| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Android-1.3.1.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Android-1.3.1.apk) |
+| 文件校验 | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/SHA256SUMS.txt) |
 
-1.3.0 起可以自动检查更新并校验下载，安装由你确认。在设置里关闭自动检查会同时停止[匿名汇总计数](PRIVACY.md)。
-| 文件校验 | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) |
+**1.3.1 更新更省心。** 可先看更新说明，选立即更新、稍后提醒或跳过这版。同传期间暂缓安装。Mac 和 Windows 支持安装失败回退，Android 交给系统确认。从 1.3.0 升级仍按旧版提示完成本次安装。[升级与恢复](Docs/Upgrade.md) · [关闭自动检查和汇总计数](PRIVACY.md)
 
 Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。首次安装请先看[安装教程](Docs/Install.md)，核对下载文件的 SHA-256 校验值。
 

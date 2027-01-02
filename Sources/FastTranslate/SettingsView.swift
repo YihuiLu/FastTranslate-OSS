@@ -88,7 +88,10 @@ struct SettingsView: View {
                 case .plans: TranslationPlansView()
                 case .models: LocalModelsView()
                 case .estimate: CostEstimateView()
-                case .support: ProjectSupportView()
+                case .support:
+                    ProjectSupportView {
+                        textService.changed || textService.busy != nil || !bailianKey.isEmpty || testingBailian
+                    }
                 case .benchmark: BenchmarkView(benchmark: benchmark)
                 case .services: services
                 default:

@@ -26,6 +26,8 @@ internal partial class CaptionSurface : UserControl
     private string? notice;
     private DateTime nextUpdate;
     internal CaptionOverlay Overlay { get; }
+    internal bool UpdateBusy => Running || installation != null;
+    internal bool Unsaved => session?.HasUnsavedRows == true;
     internal bool Running => session?.Active == true || retry != null;
     internal event Action? Updated;
     internal event Action? PreferencesChanged;
@@ -78,7 +80,7 @@ internal partial class CaptionSurface : UserControl
         Save.Click += (_, _) =>
         {
             if (session == null || Running) return;
-            try { archive.Save(session.Snapshot()); Feedback("已保存至本机会议记录"); }
+            try { archive.Save(session.Snapshot()); session.MarkSaved(); Feedback("已保存至本机会议记录"); }
             catch (TranslationException e) { Feedback(e.Message); }
         };
         timer.Tick += (_, _) => Tick();

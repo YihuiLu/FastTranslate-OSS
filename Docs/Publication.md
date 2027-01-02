@@ -1,6 +1,25 @@
 # 源码与安装包发布核对
 
-[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.3.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
+[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.3.1 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
+
+## 发布自动化
+
+发布在有本地签名能力的 Mac 上执行。GitHub Actions 做构建与公开附件复核，工作流不接触发布私钥。准备好下节的构建工具，以及已授权的 Git、GitHub CLI、Gitee SSH 和官网 SSH。下列指令操作本项目的公开仓库与站点。其他部署者应先改为自己的仓库、域名、服务和公钥。
+
+1. 三端分别设置同一版本与发行标签。递增 Android versionCode 和 Mac 构建号。更新 `Docs/UpdateNotes.txt` 中应用内展示的纯文本摘要、`Docs/Release.md` 中的双语发行说明、安装教程和下载链接。先构建三个安装包，放入空的 `build/distribution`。本地定制包放在别处。
+2. 在短期分支运行 `python3 Scripts/publish_beta.py prepare build/distribution`。自动核对版本、清单、安装包与 APK 签名，生成安装指南副本、校验文件并更新官网的三个摘要。若安装包变化，用新空目录重新准备。用这些安装包做跨版本验收，核对实测包摘要，确认旧版可恢复，检查公开差异，再将变更合并到主线。
+3. 在干净的主线运行 `python3 Scripts/publish_beta.py publish build/distribution`。脚本检查远端主线与标签，快进同步源码与标签，在 GitHub 创建草稿、上传、回读五个文件，再作为预发布公开。中断后可继续补传缺少的文件，不替换既有附件。
+4. 在 Gitee 用已推送的同一标签创建预发布，使用相同的双语说明和五个附件。SSH 只同步源码与标签，发行附件需另行上传。可运行 `python3 Scripts/publish_beta.py audit build/distribution` 单独验证两个下载站。
+5. 在公开附件就绪后运行以下命令。脚本重新匿名下载两边的全部文件，核对通过才在本机签发更新清单。仅上传公开站点和签名后的清单。服务端锁定发布任务，保留原视频和旧版计数，按需重启计数服务，原子切换页面和清单。源站自检失败会恢复原入口。公网回读失败需先核对实际状态，避免误判已回滚。
+
+```sh
+python3 Scripts/publish_beta.py activate build/distribution \
+  --key "$FT_UPDATE_KEY" --ssh "$FT_PUBLISH_HOST" --identity "$FT_SSH_IDENTITY"
+```
+
+## Mac 本机定制通道
+
+已有定制用户从 1.3.0 首次升级需要按原构建方式手动更新。此后，每次在原签发机运行 `bash Scripts/bundle.sh` 并将生成的 ZIP 解到独立目录，再运行 `python3 Scripts/stage_mac_update.py /path/to/FastTranslate.app`。脚本验证已安装包与候选包、证书一致性、运行时、版本及构建号，在当前用户的应用支持目录按发行标签暂存。此包只供这台 Mac 使用。官网发布对应签名清单后，在应用里确认并更新。签名不一致或本机包缺失时保留原版本。不要上传定制包、签名材料和本机配置。
 
 ## 公开测试版构建和校验
 
@@ -11,8 +30,8 @@
 3. 在仓库根目录运行下列命令，目录名以 `build/distribution` 为例。脚本检查三端版本、文件集合、格式、APK 证书指纹、声明与安装教程，并生成清单。文件变化时须重新审查和构建，勿复用旧清单。
 
 ```sh
-python3 Scripts/beta.py prepare build/distribution --tag v1.3.0-beta.1
-python3 Scripts/beta.py verify build/distribution --tag v1.3.0-beta.1
+python3 Scripts/beta.py prepare build/distribution --tag v1.3.1-beta.1
+python3 Scripts/beta.py verify build/distribution --tag v1.3.1-beta.1
 ```
 
 4. 在 GitHub Releases 将标签指向公开源码提交，草稿只附上这五份文件。逐项比对远端摘要，再以预发布形式发布。发布后工作流会重新下载并验证全部附件。另从未登录环境抽查下载入口，核对清单和安装结果。已发布的标签和附件不覆盖，修订时使用新版本。
@@ -22,7 +41,7 @@ python3 Scripts/beta.py verify build/distribution --tag v1.3.0-beta.1
 五个发布文件核对后，在掌握更新签名私钥的发布机上运行以下命令。私钥保存在仓库外，权限仅限持有人，签名脚本同时检查 [客户端公钥](../Service/feed-public.txt)。清单单独部署到官网，不放进五个发行附件中。
 
 ```sh
-python3 Scripts/sign_feed.py build/distribution --tag v1.3.0-beta.1 --key "$FT_UPDATE_KEY" --output build/v1.json
+python3 Scripts/sign_feed.py build/distribution --tag v1.3.1-beta.1 --key "$FT_UPDATE_KEY" --output build/v1.json
 ```
 
 核对 GitHub 和 Gitee 原始附件后，将清单以只读权限原子替换到官网服务的 `/opt/fasttranslate/v1.json`，更新版本白名单，运行[检查与维护](../Service/README.md)。公开下载回读校验失败时保留上一版清单。

@@ -11,7 +11,10 @@ import java.util.regex.Pattern;
 
 // Only authenticated metadata may supply a version, size and SHA-256. URLs stay in the app.
 // 只接受已验签的版本、大小与 SHA-256，下载地址由应用构建。
-record AndroidRelease(String version, String tag, long size, String sha256) {
+record AndroidRelease(String version, String tag, long size, String sha256, String notes) {
+    AndroidRelease(String version, String tag, long size, String sha256) {
+        this(version, tag, size, sha256, "");
+    }
     static final int MAX_FEED = 64 * 1024;
     private static final String KEY =
             "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA+VpKqlQ+1p1M4gRfNWmHrtBUBERsLaPoISY7j6R+3xluZ3Og"
@@ -24,8 +27,11 @@ record AndroidRelease(String version, String tag, long size, String sha256) {
     private static final String NUMBER = "(?:0|[1-9][0-9]{0,8})";
     private static final String VERSION = NUMBER + "\\." + NUMBER + "\\." + NUMBER;
 
+    private static final String BETA = "(?:-beta\\.[1-9][0-9]{0,8})?";
+
     AndroidRelease {
-        if (!version.matches(VERSION) || !tag.matches("v" + Pattern.quote(version) + "(?:-beta\\.[1-9][0-9]{0,8})?")
+        if (!version.matches(VERSION) || !tag.matches("v" + Pattern.quote(version) + BETA)
+                || notes == null || notes.codePointCount(0, notes.length()) > 800
                 || size <= 0 || size > 200L * 1024 * 1024 || !sha256.matches("[0-9a-fA-F]{64}"))
             throw new IllegalArgumentException("无效的更新信息");
     }
@@ -42,7 +48,8 @@ record AndroidRelease(String version, String tag, long size, String sha256) {
         Object length = apk.get("size");
         if (!(length instanceof Integer || length instanceof Long)) throw new IOException();
         return new AndroidRelease((String) release.get("version"), (String) release.get("tag"),
-                ((Number) length).longValue(), (String) apk.get("sha256"));
+                ((Number) length).longValue(), (String) apk.get("sha256"),
+                release.has("notes") ? (String) release.get("notes") : "");
     }
 
     private static JSONObject json(byte[] bytes) throws Exception {
@@ -58,14 +65,20 @@ record AndroidRelease(String version, String tag, long size, String sha256) {
     }
 
     boolean newerThan(String installed) {
-        if (!installed.matches(VERSION)) return false;
+        if (installed.matches(VERSION)) installed = "v" + installed;
+        if (!installed.matches("v" + VERSION + BETA)) return false;
         String[] candidate = version.split("\\.");
-        String[] current = installed.split("\\.");
+        String[] current = installed.substring(1).split("-", 2)[0].split("\\.");
         for (int i = 0; i < 3; i++) {
             int comparison = Integer.compare(Integer.parseInt(candidate[i]), Integer.parseInt(current[i]));
             if (comparison != 0) return comparison > 0;
         }
-        return false;
+        return betaOrder(tag) > betaOrder(installed);
+    }
+
+    // Stable follows every beta with the same three-part version. / 相同三段版本号时，正式版排在所有测试版之后。
+    private static int betaOrder(String tag) {
+        return tag.contains("-beta.") ? Integer.parseInt(tag.substring(tag.lastIndexOf('.') + 1)) : Integer.MAX_VALUE;
     }
 
     String name() { return "FastTranslate-Android-" + version + ".apk"; }
@@ -83,7 +96,7 @@ record AndroidRelease(String version, String tag, long size, String sha256) {
             if (count > remaining) throw new IOException();
             remaining -= count;
             digest.update(buffer, 0, count);
-            output.write(buffer, 0, count);
+            if (output != null) output.write(buffer, 0, count);
         }
         if (remaining != 0) throw new IOException();
         var actual = new StringBuilder();

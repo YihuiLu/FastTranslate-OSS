@@ -163,6 +163,7 @@ struct TranslationPlansView: View {
 }
 
 struct ProjectSupportView: View {
+    let editingService: () -> Bool
     private let repo = URL(string: "https://github.com/YihuiLu/FastTranslate-OSS")!
 
     var body: some View {
@@ -170,9 +171,9 @@ struct ProjectSupportView: View {
             VStack(alignment: .leading, spacing: 16) {
                 FTBrand()
                 Text("开源 AI 同传，直连不加价。").font(.title2.bold())
-                Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Apache-2.0")
+                Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "FTReleaseTag") as? String ?? "") · Apache-2.0")
                     .foregroundStyle(.secondary)
-                UpdateSettings()
+                UpdateSettings(editingService: editingService)
                 Divider()
                 HStack(spacing: 20) {
                     Link("查看源码 ↗", destination: repo)

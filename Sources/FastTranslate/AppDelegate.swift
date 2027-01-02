@@ -29,6 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         setupStatusItem()
         registerSelectionShortcut()
         AppUpdates.shared.start()
+        if ProcessInfo.processInfo.environment["FASTTRANSLATE_UPDATE_RESULT"] != nil {
+            SettingsNavigation.shared.section = .support
+            openSettings()
+        }
 
         if AXIsProcessTrusted() { SelectionMonitor.shared.start() }
         // 常驻轮询权限状态：授权后自动开始工作，被撤销时菜单状态同步变化
@@ -247,7 +251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func menuWillOpen(_ menu: NSMenu) {
         SelectionMonitor.shared.cancelPendingCapture()
-        menu.item(withTag: 107)?.title = AppUpdates.shared.available.map { "发现新版本 \($0.tag)…" } ?? "检查更新…"
+        menu.item(withTag: 107)?.title = AppUpdates.shared.notification.map { "发现新版本 \($0.tag)…" } ?? "检查更新…"
         let titles = ["翻译所选文字", selectionHotKey.activeShortcut == .off ? "" : selectionHotKey.activeShortcut.title]
         menu.item(withTag: 101)?.title = titles.filter { !$0.isEmpty }.joined(separator: "   ")
         if let service = menu.item(withTag: 104) {

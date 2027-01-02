@@ -6,12 +6,13 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>FastTranslate</AssemblyName>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <Product>FastTranslate</Product>
     <Copyright>Copyright 2026-2027 FastTranslate contributors</Copyright>
     <ApplicationIcon>Assets/FastTranslate.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="ReleaseTag" Value="v1.3.1-beta.1" />
     <EmbeddedResource Include="../../Quality/v1/cases.json" LogicalName="FastTranslate.Windows.TranslationCases.json" />
     <EmbeddedResource Include="$(DistributionNotices)" LogicalName="FastTranslate.Windows.Notices.txt" Condition="'$(DistributionNotices)' != ''" />
     <None Include="../../LICENSE;../../NOTICE;../../THIRD_PARTY_NOTICES.md"

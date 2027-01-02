@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -11,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace FastTranslate.Windows;
 
-internal sealed record ReleasePackage(string Version, string Tag, long Size, string Digest)
+internal sealed record ReleasePackage(string Version, string Tag, long Size, string Digest, string Notes = "")
 {
     internal string Filename => $"FastTranslate-Setup-{Version}-x64.exe";
     internal Uri Source(bool mirror) => new((mirror ? "https://gitee.com/yifeilu/" : "https://github.com/YihuiLu/") +
@@ -48,27 +49,49 @@ internal sealed record ReleasePackage(string Version, string Tag, long Size, str
         var root = payload.RootElement;
         var package = root.GetProperty("packages").GetProperty("windows");
         return Validate(root.GetProperty("schema").GetInt32(), root.GetProperty("version").GetString(),
-            root.GetProperty("tag").GetString(), package.GetProperty("size").GetInt64(), package.GetProperty("sha256").GetString());
+            root.GetProperty("tag").GetString(), package.GetProperty("size").GetInt64(), package.GetProperty("sha256").GetString(),
+            root.TryGetProperty("notes", out var notes) ? notes.GetString() : null);
     }
 
-    internal static ReleasePackage Validate(int schema, string? version, string? tag, long size, string? digest)
+    internal static ReleasePackage Validate(int schema, string? version, string? tag, long size, string? digest, string? notes = null)
     {
         if (schema != 1 || size is <= 0 or > 200 * 1024 * 1024 || version == null || tag == null || digest == null ||
             !Regex.IsMatch(version, Numeric) ||
             !Regex.IsMatch(tag, @"\Av" + Regex.Escape(version) + @"(?:-beta\.[1-9][0-9]{0,8})?\z") ||
             !Regex.IsMatch(digest, @"\A[0-9a-fA-F]{64}\z")) throw new InvalidDataException();
-        return new(version, tag, size, digest);
+        if (notes != null && (notes.Length > 1600 || System.Linq.Enumerable.Count(notes.EnumerateRunes()) > 800 ||
+            Regex.IsMatch(notes, @"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]")))
+            throw new InvalidDataException();
+        return new(version, tag, size, digest, notes?.Trim() ?? "");
     }
 
-    internal bool NewerThan(string current) => Regex.IsMatch(current, Numeric) &&
-        System.Version.Parse(Version) > System.Version.Parse(current);
+    // A stable build supersedes every beta sharing its numeric version.
+    // 正式版比相同数字版本的全部测试版都新。
+    internal static bool IsNewer(string candidate, string installed)
+    {
+        static (System.Version Number, int Beta)? Read(string value)
+        {
+            var match = Regex.Match(value, @"\Av?(" + Part + @"\." + Part + @"\." + Part +
+                @")(?:-beta\.([1-9][0-9]{0,8}))?\z");
+            return match.Success ? (System.Version.Parse(match.Groups[1].Value),
+                match.Groups[2].Success ? int.Parse(match.Groups[2].Value) : int.MaxValue) : null;
+        }
+        return Read(candidate) is { } next && Read(installed) is { } current &&
+            (next.Number > current.Number || (next.Number == current.Number && next.Beta > current.Beta));
+    }
+
+    internal bool NewerThan(string current) => IsNewer(Tag, current);
 }
 
-internal sealed record UpdateState(bool Enabled, DateTimeOffset? Attempted, DateOnly? Reported, string? Version)
+internal sealed record UpdateState(bool Enabled, DateTimeOffset? Attempted, DateOnly? Reported, string? Version,
+    string? DismissedTag = null, DateTimeOffset? RemindAfter = null)
 {
     internal bool Due(DateTimeOffset now) =>
         Enabled && (Attempted == null || now - Attempted >= TimeSpan.FromHours(24)) &&
         Reported != DateOnly.FromDateTime(now.LocalDateTime);
+
+    internal bool Suppressed(string tag, DateTimeOffset now) =>
+        DismissedTag == tag && (RemindAfter == null || now < RemindAfter);
 
     internal string EventFor(string current) => Version == null ? "first" : Version == current ? "active" : "upgrade";
 
@@ -136,6 +159,18 @@ internal sealed class UpdateService(string directory, HttpClient? testClient = n
         Persist(UpdateState.Load(StatePath(root)) with { Enabled = enabled });
     }
 
+    internal void Dismiss(string tag, bool skip)
+    {
+        using var guard = LockState();
+        var saved = UpdateState.Load(StatePath(root));
+        var now = DateTimeOffset.Now;
+        Persist(saved with
+        {
+            DismissedTag = tag, RemindAfter = skip ? null : now.AddHours(24),
+            Attempted = skip ? saved.Attempted : now
+        });
+    }
+
     internal async Task<ReleasePackage?> CheckAsync(bool automatic, CancellationToken token)
     {
         var now = DateTimeOffset.Now;
@@ -159,7 +194,7 @@ internal sealed class UpdateService(string directory, HttpClient? testClient = n
             try
             {
                 state = UpdateState.Load(StatePath(root));
-                if (!state.Enabled) return release.NewerThan(Current) ? release : null;
+                if (!state.Enabled) return null;
                 deadline.CancelAfter(TimeSpan.FromSeconds(4));
                 var message = JsonSerializer.SerializeToUtf8Bytes(
                     new { platform = "windows", @event = state.EventFor(Current), version = Current });
@@ -177,7 +212,8 @@ internal sealed class UpdateService(string directory, HttpClient? testClient = n
             }
             catch (Exception) { /* Reporting is optional. / 汇总失败不影响更新。 */ }
         }
-        return release.NewerThan(Current) ? release : null;
+        if (automatic && (token.IsCancellationRequested || !state.Enabled || state.Suppressed(release.Tag, now))) return null;
+        return release.NewerThan(Setup.UpdateTag) ? release : null;
     }
 
     private async Task<HttpResponseMessage> InstallerResponse(Uri address, CancellationToken token)
@@ -202,7 +238,7 @@ internal sealed class UpdateService(string directory, HttpClient? testClient = n
 
     internal async Task<string> DownloadAsync(ReleasePackage package, IProgress<int> progress, CancellationToken token)
     {
-        if (!package.NewerThan(Current)) throw new InvalidDataException();
+        if (!package.NewerThan(Setup.UpdateTag)) throw new InvalidDataException();
         string folder = Path.Combine(root, "Updates", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string target = Path.Combine(folder, package.Filename);

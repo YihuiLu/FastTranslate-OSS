@@ -23,6 +23,7 @@ final class DraftStore {
     private boolean enabled;
     private SavedDraft pending;
     private long revision;
+    private boolean saveFailed;
 
     static DraftStore get(Application context) {
         if (instance == null) instance = new DraftStore(context);
@@ -56,6 +57,7 @@ final class DraftStore {
         io.execute(() -> {
             try {
                 storage.clear(prefs.edit().putBoolean(ENABLED, value));
+                saveFailed = false;
             } catch (Exception failure) {
                 warn("草稿设置保存失败，请检查存储空间后重试");
             }
@@ -82,10 +84,23 @@ final class DraftStore {
         io.execute(() -> {
             try {
                 storage.save(draft.encode());
+                saveFailed = false;
                 main.post(() -> scheduleExpiry(stamp, draft));
             } catch (Exception failure) {
+                saveFailed = true;
                 warn("无法加密保存草稿，请先复制原文");
             }
+        });
+    }
+
+    // Wait for earlier writes and refuse installation if the draft changed or saving failed.
+    // 等待此前写入完成，草稿变化或保存失败时不进入安装。
+    void beforeUpdate(Consumer<Boolean> result) {
+        flush();
+        long stamp = revision;
+        io.execute(() -> {
+            boolean ok = !saveFailed;
+            main.post(() -> result.accept(stamp == revision && (!enabled || ok)));
         });
     }
 
@@ -124,7 +139,7 @@ final class DraftStore {
     }
 
     private void delete() {
-        try { storage.clear(); }
+        try { storage.clear(); saveFailed = false; }
         catch (Exception failure) { warn("草稿删除失败，请检查存储空间后重试"); }
     }
 

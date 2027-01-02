@@ -62,6 +62,20 @@ internal static partial class Program
             var example = ReleasePackage.Validate(1, "2.10.0", "v2.10.0-beta.2", 200, digest);
             Check(example.NewerThan("2.9.10") && !example.NewerThan("2.10.0") && !example.NewerThan("3.0.0"),
                 "numeric versions never offer a downgrade or reinstall");
+            Check(example.NewerThan("v2.10.0-beta.1") && !example.NewerThan("v2.10.0-beta.2") &&
+                !example.NewerThan("v2.10.0-beta.10") &&
+                ReleasePackage.IsNewer("v2.10.0-beta.10", "2.10.0-beta.2") &&
+                ReleasePackage.IsNewer("v2.10.0", "2.10.0-beta.999") &&
+                !ReleasePackage.IsNewer("v2.10.0-beta.10", "2.10.0") &&
+                !ReleasePackage.IsNewer("v2.10.0-beta.02", "v2.10.0-beta.1"),
+                "ordered beta sequence and stable precedence, no beta rollback");
+            Check(Setup.UpdateTag == "v" + Setup.InstallVersion && Setup.UpdateTag.StartsWith("v" + Setup.Version),
+                "build tag matches the installed release directory");
+            foreach (string badNotes in new[] { "hidden\u202E", new string('x', 801) })
+            {
+                try { ReleasePackage.Validate(1, "2.10.0", example.Tag, 200, digest, badNotes); throw new InvalidOperationException(); }
+                catch (InvalidDataException) { }
+            }
             foreach (string invalid in new[] { "v2.10.0-beta.0", "v2.10.0/other", "v2.10.0-beta.2\n", "v2.9.1" })
             {
                 try { ReleasePackage.Validate(1, "2.10.0", invalid, 32, digest); throw new InvalidOperationException(); }
@@ -75,6 +89,9 @@ internal static partial class Program
                 state.EventFor("1.0.0") == "first" && (state with { Version = "1.0.0" }).EventFor("1.0.0") == "active" &&
                 (state with { Version = "1.0.0" }).EventFor("1.1.0") == "upgrade",
                 "daily gate and aggregate event selection");
+            var snoozed = state with { DismissedTag = example.Tag, RemindAfter = clock.AddDays(1) };
+            Check(snoozed.Suppressed(example.Tag, clock) && !snoozed.Suppressed(example.Tag, clock.AddDays(1)) &&
+                !snoozed.Suppressed("v2.10.0", clock), "reminders expire and cannot hide a newer release");
             var fake = new UpdatesFixture();
             using var client = new HttpClient(fake);
             var service = new UpdateService(directory.FullName, client);
@@ -111,6 +128,13 @@ internal static partial class Program
             fake.Installer = File.ReadAllBytes(Path.Combine(folder, "fixture.txt"));
             var release = await service.CheckAsync(false, default) ?? throw new InvalidOperationException();
             Check(fake.Event == null, "new signed version detected without installation or reporting");
+            service.Dismiss(release.Tag, true);
+            Check(UpdateState.Load(path).Suppressed(release.Tag, clock.AddMonths(1)) &&
+                await service.CheckAsync(false, default) == release && fake.Event == null,
+                "skipping persists but manual checks still offer that exact release without reporting");
+            new UpdateState(true, null, null, null, release.Tag).Save(path);
+            service = new UpdateService(directory.FullName, client);
+            Check(await service.CheckAsync(true, default) == null, "skip suppresses only automatic offers");
             foreach (var pair in new[] { ((string?)null, "first"), (Setup.Version, "active"), ("0.0.0", "upgrade") })
             {
                 new UpdateState(true, null, null, pair.Item1).Save(path);
@@ -180,6 +204,17 @@ internal static partial class Program
                 while (!view.CheckUpdate.IsEnabled && timeout.ElapsedMilliseconds < 2000) Forms.Application.DoEvents();
                 Check(view.DownloadUpdate.IsVisible && fake.Calls.Count == 1 && fake.Event == null,
                     "manual update reveals a user-controlled download with no reporting");
+                Press(view.SnoozeUpdate);
+                Check(!view.DownloadUpdate.IsVisible && UpdateState.Load(Path.Combine(directory.FullName, "updates.json")).RemindAfter > DateTimeOffset.Now,
+                    "later hides the current offer until the next day");
+                Press(view.CheckUpdate);
+                timeout.Restart();
+                while (!view.CheckUpdate.IsEnabled && timeout.ElapsedMilliseconds < 2000) Forms.Application.DoEvents();
+                Press(view.OpenText);
+                Check(view.UpdateBar.IsVisible, "home notice makes the available update discoverable");
+                Press(view.ViewUpdate);
+                Check(view.About.IsVisible && view.DownloadUpdate.IsVisible && view.ReleaseNotes.Text.Length != 0,
+                    "notice opens the verified release notes and update action");
                 if (Environment.GetEnvironmentVariable("FT_CAPTURE_TEST_VIEWS") == "1")
                 {
                     form.ClientSize = form.LogicalToDeviceUnits(new System.Drawing.Size(1080, 800));
@@ -193,6 +228,26 @@ internal static partial class Program
                     png.Save(output);
                 }
             }
+            view.SourceText.Text = "Private unsent text";
+            Check(form.CanRestartForUpdate() && new DraftStore(directory.FullName).Restore(DateTimeOffset.UtcNow)?.Text == view.SourceText.Text,
+                "update restart verifies an encrypted draft can be restored");
+            view.KeepDraft.IsChecked = false;
+            Check(!form.CanRestartForUpdate(), "unsaved plaintext blocks automatic restart");
+            view.SourceText.Clear();
+            view.Glossary.Text = "new text";
+            Check(!form.CanRestartForUpdate(), "unsaved terminology blocks automatic restart");
+            view.Glossary.Clear();
+            var captions = form.EnsureCaptions();
+            bool blocked = false;
+            var options = new CaptionOptions(-1, true, "系统声音", 1, TranslationModel.Flash, TranslationDirection.Auto,
+                false, false, TranslationDomain.General, new LocalSpeechOptions(LocalSpeechModel.Models[0], false), true);
+            captions.BeginSession(options, "", null, (_, _) =>
+            {
+                blocked = !form.CanRestartForUpdate() && !view.UpdateBar.IsVisible;
+                captions.StartOrStop();
+                return Task.CompletedTask;
+            });
+            Check(blocked && !captions.Running, "an active meeting blocks both update prompts and application restarts");
             form.ExitApplication();
         }
         finally { directory.Delete(true); }

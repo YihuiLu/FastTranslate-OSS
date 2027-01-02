@@ -172,6 +172,10 @@ final class ManualDraft: ObservableObject {
         persist(nil)
     }
 
+    var canRestartForUpdate: Bool {
+        !unlocking && writer == nil && (pending == nil || (enabled && !failed))
+    }
+
     func flush() { io.sync {} }
     func forgetKey() { store.forget() }
 

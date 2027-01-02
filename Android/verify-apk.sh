@@ -15,7 +15,8 @@ trap 'rm -rf "$scratch"' EXIT
 grep -Fq "package: name='com.fasttranslate.mobile' versionCode='$3' versionName='$2' " "$scratch/meta"
 grep -Fxq "sdkVersion:'29'" "$scratch/meta"
 grep -Fxq "targetSdkVersion:'36'" "$scratch/meta"
-if grep -Eq '^application-debuggable|^uses-permission:.*(WRITE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES)' "$scratch/meta"; then
+grep -Fxq "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'" "$scratch/meta"
+if grep -Eq '^application-debuggable|^uses-permission:.*(WRITE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|android\.permission\.INSTALL_PACKAGES)' "$scratch/meta"; then
   echo 'Unexpected debug flag or permission / 包含调试标记或非预期权限' >&2
   exit 1
 fi

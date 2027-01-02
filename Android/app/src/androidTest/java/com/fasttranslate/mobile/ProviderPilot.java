@@ -74,6 +74,16 @@ final class ProviderPilot {
         var resolver = context.getContentResolver();
         var sample = new AndroidRelease("0.0.1", "v0.0.1", 3,
                 "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        var reminders = context.getSharedPreferences("pilot_reminders", Context.MODE_PRIVATE);
+        check(AppUpdates.visible(reminders, sample), "first reminder");
+        AppUpdates.defer(reminders, sample, false);
+        check(!AppUpdates.visible(reminders, sample), "later");
+        AppUpdates.defer(reminders, sample, true);
+        check(!AppUpdates.visible(reminders, sample), "skip this version");
+        var next = new AndroidRelease("0.0.2", "v0.0.2-beta.1", 3, sample.sha256());
+        check(AppUpdates.visible(reminders, next), "a different version is visible");
+        AppUpdates.accept(reminders);
+        check(AppUpdates.visible(reminders, sample), "manual retry");
         try {
             AppUpdates.save(resolver, sample, new java.io.ByteArrayInputStream("abd".getBytes()));
             throw new AssertionError("corrupt download");

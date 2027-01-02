@@ -28,6 +28,21 @@ internal static class Setup
         }
     }
 
+    internal static string UpdateTag
+    {
+        get
+        {
+            var assembly = typeof(Setup).Assembly;
+            var tag = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "ReleaseTag").Value;
+            string numeric = assembly.GetName().Version!.ToString(3);
+            if (tag == null || !Regex.IsMatch(tag, @"\Av" + Regex.Escape(numeric) + @"(?:-beta\.[1-9][0-9]{0,8})?\z"))
+                throw new InvalidDataException();
+            return tag;
+        }
+    }
+
+    internal static string InstallVersion => Version.Contains("-preview.") ? Version : UpdateTag[1..];
+
     internal static bool TryRun(string[] args)
     {
         var source = Environment.ProcessPath!;
@@ -38,16 +53,21 @@ internal static class Setup
             Environment.ExitCode = PackageCheck.Run(source, args[0] == "--check-package");
             return true;
         }
+        int parent = 0;
+        bool updating = installer && args is ["--apply-update", var id] && int.TryParse(id, out parent) && parent > 0;
         if (args.Length != 0)
         {
             // Require an exact explicit switch and the standalone installer. Never accept a custom target.
             // 只接受独立安装器与完整的显式参数，不接受自定义目标路径。
-            if (!unattended || !installer) { Environment.ExitCode = 2; return true; }
+            if ((!unattended && !updating) || !installer) { Environment.ExitCode = 2; return true; }
         }
         if (!installer) return false;
         using var notices = typeof(Setup).Assembly.GetManifestResourceStream("FastTranslate.Windows.Notices.txt");
         if (notices == null) { Environment.ExitCode = 2; return true; }
-        string title = "安装 FastTranslate " + Version;
+        string title = "安装 FastTranslate " + InstallVersion;
+        string? previous = null;
+        bool Running() => Process.GetProcessesByName("FastTranslate").Any(p =>
+            unattended || p.SessionId == Process.GetCurrentProcess().SessionId);
         using var mutex = new System.Threading.Mutex(false, @"Local\FastTranslate.Setup");
         try
         {
@@ -56,27 +76,35 @@ internal static class Setup
                 if (!mutex.WaitOne(0)) { Environment.ExitCode = 3; return true; }
             }
             catch (System.Threading.AbandonedMutexException) { }
-            bool Running() => Process.GetProcessesByName("FastTranslate").Any(p =>
-                unattended || p.SessionId == Process.GetCurrentProcess().SessionId);
+            if (updating)
+            {
+                previous = UpdateHandoff.WaitForExit(source, parent);
+                if (previous == null) { Environment.ExitCode = 3; return true; }
+            }
             while (Running())
             {
+                if (updating) throw new IOException();
                 if (unattended) { Environment.ExitCode = 3; return true; }
                 if (MessageBox.Show("请先保存原文、结束同传，再右键托盘图标退出 FastTranslate。安装程序不会关闭正在运行的应用。",
                     title, MessageBoxButtons.RetryCancel, MessageBoxIcon.Information) != DialogResult.Retry) return true;
             }
-            if (!unattended && MessageBox.Show("为当前用户安装 FastTranslate，更新桌面和开始菜单快捷方式。\n\n保留原来的设置、密钥、会议记录及旧版本。安装完成后启动应用。\n\n请先阅读 Windows SDK 组件许可 https://aka.ms/WinSDKLicenseURL\n同意适用于这些组件的条款后，点击「确定」安装。",
+            if (!unattended && !updating && MessageBox.Show("为当前用户安装 FastTranslate，更新桌面和开始菜单快捷方式。\n\n保留原来的设置、密钥、会议记录及旧版本。安装完成后启动应用。\n\n请先阅读 Windows SDK 组件许可 https://aka.ms/WinSDKLicenseURL\n同意适用于这些组件的条款后，点击「确定」安装。",
                 title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information, MessageBoxDefaultButton.Button2) != DialogResult.OK) return true;
             var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!Path.IsPathFullyQualified(folder) || Running()) throw new IOException();
-            var destination = Path.Combine(folder, "Programs", "FastTranslate", Version);
-            var path = Install(source, notices, destination,
-                [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)]);
-            if (!unattended)
-                Process.Start(new ProcessStartInfo(path) { WorkingDirectory = destination, UseShellExecute = true });
+            var destination = Path.Combine(folder, "Programs", "FastTranslate", InstallVersion);
+            Install(source, notices, destination,
+                [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)],
+                unattended ? null : UpdateHandoff.Launch);
         }
         catch (Exception)
         {
-            if (!unattended)
+            if (previous != null)
+            {
+                try { if (!Running()) UpdateHandoff.Launch(previous); }
+                catch (Exception) { /* Keep the old installation available. / 仍可手动打开旧版本。 */ }
+            }
+            if (!unattended && (!updating || previous != null))
                 MessageBox.Show("安装或启动未完成。请检查磁盘空间、安装目录权限和同版本文件，退出 FastTranslate 后重试。原有版本仍可单独启动。",
                     title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Environment.ExitCode = 1;
@@ -90,7 +118,7 @@ internal static class Setup
         return SHA256.HashData(file);
     }
 
-    internal static string Install(string source, Stream notices, string target, string[] shortcutFolders)
+    internal static string Install(string source, Stream notices, string target, string[] shortcutFolders, Action<string>? launch = null)
     {
         string exe = Path.Combine(target, "FastTranslate.exe");
         string staging = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -139,6 +167,7 @@ internal static class Setup
                 }
                 finally { File.Delete(temp); }
             }
+            launch?.Invoke(exe);
             return exe;
         }
         catch

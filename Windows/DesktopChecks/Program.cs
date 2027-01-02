@@ -25,6 +25,8 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--fixture") return RunFixture();
         try
         {
+            if (args is ["--upgrade-check", var old, var fromHash, var next, var toHash])
+                return CheckReleaseUpgrade(old, fromHash, next, toHash);
             if (args is ["--draft-window", var folder]) return RunDraftWindow(folder);
             if (args is ["--soak"]) return CheckSoak();
             if (args is ["--soak" or "--audio-soak" or "--mixed-soak", var minutes])

@@ -1,6 +1,10 @@
 import AppKit
 import whisper
 
+if CommandLine.arguments.dropFirst().elementsEqual([UpdateInstaller.helperMode]) {
+    exit(UpdateInstaller.finishInHelper())
+}
+
 // Exercise the linked framework without opening windows, preferences or the Keychain.
 // 通过已链接框架检查运行环境，不打开窗口、偏好设置或钥匙串。
 if CommandLine.arguments.dropFirst().elementsEqual(["--version"]) {

@@ -13,7 +13,11 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'SetupSignature.ps1')
 $project = Join-Path $PSScriptRoot 'SelectionProbe\SelectionProbe.csproj'
-$version = ([xml](Get-Content -Raw -LiteralPath $project)).Project.PropertyGroup.Version
+$manifest = [xml](Get-Content -Raw -LiteralPath $project)
+$version = $manifest.Project.PropertyGroup.Version
+$tag = $manifest.SelectSingleNode("//AssemblyMetadata[@Include='ReleaseTag']").Value
+if ($tag -cnotmatch ('\Av' + [regex]::Escape($version) + '(?:-beta\.[1-9][0-9]{0,8})?\z')) { throw 'Invalid Windows release tag.' }
+$installVersion = $tag.Substring(1)
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a three-part Windows version.' }
 $name = "FastTranslate-Setup-$version-x64.exe"
 
@@ -24,7 +28,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Verify') {
     Assert-SetupIdentity $setup.FullName $version
     Assert-PublisherSignature $setup.FullName $tool $Publisher $Thumbprint
     if ($CheckInstalled) {
-        $installed = Join-Path $env:LOCALAPPDATA "Programs\FastTranslate\$version\FastTranslate.exe"
+        $installed = Join-Path $env:LOCALAPPDATA "Programs\FastTranslate\$installVersion\FastTranslate.exe"
         Assert-InstalledCopy $setup.FullName $installed
         Assert-PublisherSignature $installed $tool $Publisher $Thumbprint
     }
@@ -45,7 +49,7 @@ if (!$cert.HasPrivateKey -or $cert.Subject -cne $Publisher -or $cert.Thumbprint 
 Assert-CertificateUsage $cert '1.3.6.1.5.5.7.3.3'
 $tool = Resolve-WindowsSignTool $SignToolPath
 $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
-$destination = Join-Path $root $version
+$destination = Join-Path $root $installVersion
 if (Test-Path -LiteralPath $destination) { throw 'Release directory already exists. Verify it or choose a new output directory.' }
 $staging = Join-Path $root ([guid]::NewGuid().ToString('N'))
 $bundle = Join-Path $staging 'bundle'

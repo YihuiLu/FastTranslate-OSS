@@ -1,15 +1,15 @@
 # FastTranslate for Windows / Windows 同传与翻译
 
-[1.3.0 公开测试版](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) 提供 Windows 11 x64 自包含安装包，附带 .NET 运行时。本地转写无需密钥。联网翻译需自行配置百炼或其他文字服务的密钥。项目自有代码采用 [Apache-2.0](../LICENSE)。
+[1.3.1 公开测试版](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.1-beta.1) 提供 Windows 11 x64 自包含安装包，附带 .NET 运行时。本地转写无需密钥。联网翻译需自行配置百炼或其他文字服务的密钥。项目自有代码采用 [Apache-2.0](../LICENSE)。
 
 > 先在「AI 同传」选两种语言，或把多种发言统一译为同一种语言。阅读外文时，在「文本翻译」选择目标，划词工具条也会沿用。
 
 ## 安装、升级与回退
 
-1. 从 [GitHub Releases](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) 下载 `FastTranslate-Setup-1.3.0-x64.exe` 和 `SHA256SUMS.txt` 到同一目录，保留原文件名。在该目录打开 PowerShell 校验文件。
+1. 从 [GitHub Releases](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.1-beta.1) 下载 `FastTranslate-Setup-1.3.1-x64.exe` 和 `SHA256SUMS.txt` 到同一目录，保留原文件名。在该目录打开 PowerShell 校验文件。
 
    ~~~powershell
-   $file = 'FastTranslate-Setup-1.3.0-x64.exe'
+   $file = 'FastTranslate-Setup-1.3.1-x64.exe'
    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
    if ((Get-Content -LiteralPath .\SHA256SUMS.txt) -notcontains "$hash  $file") {
        throw 'SHA-256 mismatch'
@@ -17,19 +17,20 @@
    ~~~
 
 2. 此测试版**未签名**，系统可能提示未知发布者或 [SmartScreen 警告](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)。SHA-256 仅用于比对下载内容。来源不明、校验失败或设备策略阻止时，请停止安装，不要关闭防护。另见[三端安装教程](../Docs/Install.md)。
-3. 升级前先保留旧版的未发送原文、结束同传，再右键托盘图标退出。1.0.0 及以前的版本退出时会丢弃内存草稿。安装程序检测到同会话有 FastTranslate 运行时会等待用户重试，不会结束旧进程。
-4. 双击安装包，阅读 [Windows SDK 组件许可](https://aka.ms/WinSDKLicenseURL)，同意后点击「确定」。安装无需管理员权限。程序和依赖声明写入 `%LOCALAPPDATA%\Programs\FastTranslate\1.3.0`，更新当前用户的桌面与开始菜单快捷方式后启动。安装时核验复制文件的哈希。重复安装可修复快捷方式，遇到同版本但内容不同的文件时会停止。安装过程保留密钥、设置、草稿、同传记录及旧程序。
+3. 从 1.3.0 或更早版本升级时，本次仍需手动安装。请先保留旧版的未发送原文、结束同传，再右键托盘图标退出。1.0.0 及以前的版本退出时会丢弃内存草稿。安装程序检测到同会话有 FastTranslate 运行时会等待用户重试，不会结束旧进程。
+4. 双击安装包，阅读 [Windows SDK 组件许可](https://aka.ms/WinSDKLicenseURL)，同意后点击「确定」。安装无需管理员权限。程序和依赖声明写入 `%LOCALAPPDATA%\Programs\FastTranslate\1.3.1-beta.1`，更新当前用户的桌面与开始菜单快捷方式后启动。安装时核验复制文件的哈希。重复安装可修复快捷方式，遇到同版本但内容不同的文件时会停止。安装过程保留密钥、设置、草稿、同传记录及旧程序。
 5. 如需回退，先退出，从旧版目录运行 `FastTranslate.exe`，按需恢复指向旧目录的快捷方式。回退前请自行保留所需文字。独立包的运行时随程序更新，获取修复需使用新版本。
 
 也可构建便携版，需要先安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)，解压整个压缩包，保留 DLL 和 JSON 文件，双击 `FastTranslate.exe`。
 
 ## Updates and aggregate usage / 更新和使用统计
 
-「设置 → 关于与支持」可关闭自动检查，或随时点击「检查更新」。默认在启动或返回应用时检查，每个 Windows 用户每 24 小时至多自动检查一次，包括失败的尝试。同传进行中会跳过自动检查。
+从 1.3.1 开始，正常安装的版本可在应用内更新。默认在启动、返回应用或结束同传时检查，每个 Windows 用户每 24 小时最多自动检查一次，包括失败的尝试。同传期间隐藏更新提醒，取消尚未交接的更新。可在「设置 → 关于与支持」关闭自动检查，或在空闲时点击「检查更新」。
 
-- 客户端从项目官网获取签名清单，验证签名后再比较版本。只有发现数字版本更高的发行版才会显示新版提示。
-- 点击「下载并校验」后从 GitHub Releases 下载，失败时尝试 Gitee。通过清单中的大小和 SHA-256 校验后，点击「打开所在文件夹」即可看到安装包。请先保存文字、结束同传、从托盘退出，再手动安装。应用不会自动退出、打开 EXE 或跳过系统安全提示。
-- 自动检查成功时，向项目官网提交一次汇总事件，仅包含平台、软件版本和首次启动、升级或活跃三者之一。不会发送设备标识、音频、文字或密钥。手动检查不计数，关闭自动检查可同时停止统计。本机在 `%LOCALAPPDATA%\FastTranslate\updates.json` 保存开关、上次尝试时间、统计日期和版本。首次启动指该用户配置首次成功报告，重装后沿用配置或清空配置都会影响计数。
+- 发现新版时，点顶部「查看更新」阅读已验签的版本说明。选「稍后提醒」会推迟约 24 小时，「跳过此版」只隐藏该标签的自动提醒。手动检查仍能查看跳过的版本。数字版本相同时按测试版序号比较，正式版优先于同版本的任何测试版。不同版本分别安装，旧程序保留。
+- 结束同传并保存记录。未发送的原文若无法从加密草稿恢复，或仍有未保存的术语、译文，应用会提示先处理。点击「立即更新并重启」后从 GitHub Releases 下载，失败时尝试 Gitee。应用按官网签名清单核对大小和 SHA-256，保留 Windows 安全提示。安装器就绪且再次确认当前工作可安全退出后，应用才退出、安装并重启。快捷方式更新或启动检查失败时尝试恢复原快捷方式和旧版本。若系统阻止安装，请保持安全设置并检查来源。
+- 便携版只提供「下载并校验」。点击「打开所在文件夹」，按上方步骤手动安装。
+- 自动检查成功时，向项目官网提交一次汇总事件，仅包含平台、软件版本和首次启动、升级或活跃三者之一。不会发送设备标识、音频、文字或密钥。手动检查不计数，关闭自动检查可同时停止统计。本机在 `%LOCALAPPDATA%\FastTranslate\updates.json` 保存开关、上次尝试时间、统计日期、版本及提醒偏好。首次启动指该用户配置首次成功报告，重装后沿用配置或清空配置都会影响计数。
 
 ## First use / 首次使用
 
@@ -177,13 +178,14 @@ dotnet publish Windows/SelectionProbe -c Release -r win-x64 --self-contained fal
 - 要独立验收打包产物，在 PowerShell 执行下方命令。`--check-package` 在临时目录验证内嵌许可、首次安装、失败回滚、模拟升级、同版本修复、快捷方式和已安装副本的 `--check-startup` 启动检查。使用临时设置，不写入真实安装目录，不采集声音或调用翻译接口。
 
   ~~~powershell
-  $file = '.\build\windows-setup\FastTranslate-Setup-1.3.0-x64.exe'
+  $file = '.\build\windows-setup\FastTranslate-Setup-1.3.1-x64.exe'
   $check = Start-Process -FilePath $file -ArgumentList '--check-package' -Wait -PassThru
   if ($check.ExitCode -ne 0) { throw "Package check failed ($($check.ExitCode))" }
   ~~~
 
 - 自动部署前请阅读 [Windows SDK 组件声明](SelectionProbe/WindowsSDK-NOTICE.txt)。仅在已同意适用许可、明确需要为当前用户安装且已退出应用的情况下，给安装包传入 `--install-current-user`。此参数会实际安装并更新快捷方式，跳过确认且不启动应用。成功退出码为 0，参数错误为 2，应用或安装程序正在运行时为 3。不会申请管理员权限。
-- 可选本地识别实测使用 `dotnet run --project Windows/DesktopChecks -c Release -- --local-asr FastTranslate-Setup-1.3.0-x64.exe ggml-base.bin hello.wav`。参数可使用绝对路径。提供 16 kHz、16 位单声道、不超过 11 秒的合成英文 WAV，例如 “Hello everyone. The battery level is eighty five percent. We can ship the first hundred units on Friday.”。测试只读取该文件，不打开麦克风。将 `--local-asr` 改为 `--live-hybrid` 会把通过样例校验的转写文字发送至百炼，使用已保存密钥，可能产生费用。
+- 在 Windows 桌面做跨版本验证时，先核对前后两个可信安装包及其 SHA-256，并保留与各自安装包同目录的 `ThirdPartyNotices.txt`。执行 `dotnet run --project Windows/DesktopChecks -c Release -- --upgrade-check OLD_EXE OLD_SHA256 NEW_EXE NEW_SHA256`。测试在临时目录安装两版、分别执行内建启动检查，模拟启动失败并验证快捷方式回退、再次升级及加密草稿保留。不会更新本机实际快捷方式。
+- 可选本地识别实测使用 `dotnet run --project Windows/DesktopChecks -c Release -- --local-asr FastTranslate-Setup-1.3.1-x64.exe ggml-base.bin hello.wav`。参数可使用绝对路径。提供 16 kHz、16 位单声道、不超过 11 秒的合成英文 WAV，例如 “Hello everyone. The battery level is eighty five percent. We can ship the first hundred units on Friday.”。测试只读取该文件，不打开麦克风。将 `--local-asr` 改为 `--live-hybrid` 会把通过样例校验的转写文字发送至百炼，使用已保存密钥，可能产生费用。
 - 多语言同传实测可使用 `dotnet run --project Windows/DesktopChecks -c Release -- --live-multilingual fr.wav ja.wav`。用法语和日语各合成一句「明天下午三点开会」的 16 kHz、16 位单声道 WAV，每段短于 10 秒。测试读取两段文件并实时发送到百炼，检查法日文字、语音双向翻译，不打开麦克风，使用已保存密钥，可能产生费用。
 - 可选实机验证仅在有权使用的独立、安静桌面执行。运行 `dotnet run --project Windows/DesktopChecks -c Release -- --live-caption-ui english.wav chinese.wav` 时会使用已保存百炼密钥、播放两段测试语音、把系统输出送往百炼并计费。样本先包含英文 battery，再包含中文「开会」或「会议」。不要在其他应用正在播放声音时运行。默认不写截图和同传记录。
 - ProviderChecks 默认离线。加上 `-- --live --model flash` 或 `-- --live --model plus` 时发送两条预设电池电量测试句，检查翻译方向、百分比、电池术语和表情。加上 `-- --live-actions` 时分别测试库存摘要和备份解释，检查关键数字、否定含义和关键词。这些线上检查会使用已保存的密钥并可能产生服务费用。受信任的本地凭据管理器也可通过匿名管道向已构建的 ProviderChecks.exe 提供单条密钥，参数为 `--import-stdin`，不会覆盖已有的不同凭据。不要在命令参数中填写密钥。

@@ -49,8 +49,9 @@ android {
         applicationId 'com.fasttranslate.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 9
-        versionName '1.3.0'
+        versionCode 10
+        versionName '1.3.1'
+        buildConfigField 'String', 'RELEASE_TAG', '"v1.3.1-beta.1"'
         testInstrumentationRunner 'com.fasttranslate.mobile.MeetingPilot'
     }
 

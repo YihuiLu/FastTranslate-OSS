@@ -1,10 +1,10 @@
-**English** / [简体中文](README.md) · [Install](Docs/Install.en.md) · [Gallery](Docs/Gallery.en.md) · [Costs](Docs/Pricing.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1)
+**English** / [简体中文](README.md) · [Install](Docs/Install.en.md) · [Gallery](Docs/Gallery.en.md) · [Costs](Docs/Pricing.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.1-beta.1)
 
 # FastTranslate · Free, open-source AI translation with live captions
 
 Speak Japanese and let your colleague reply in French. Both of you see the original words and the translation. Follow a multilingual meeting in one language, add captions to a lecture or translate a sentence in an email on your computer.
 
-**New in 1.3.0 on Mac, Windows and Android.** Choose any pair from 26 spoken languages via Alibaba Cloud, with Cantonese listed separately for 27 speech options. Qwen-MT Flash offers 92 text options, including writing variants. [Check a pair (Chinese)](https://translate.maker3dtech.com/#languages) · [Language tiers and test limits](Docs/Languages.md)
+**On Mac, Windows and Android.** Choose any pair from 26 spoken languages via Alibaba Cloud, with Cantonese listed separately for 27 speech options. Qwen-MT Flash offers 92 text options, including writing variants. [Check a pair (Chinese)](https://translate.maker3dtech.com/#languages) · [Language tiers and test limits](Docs/Languages.md)
 
 **[Live meeting translation](#live-meeting-translation) · [Live video subtitles](#live-video-subtitles) · [Face-to-face translation](#face-to-face-translation) · [Translate selected text](#translate-selected-text)**
 
@@ -20,14 +20,14 @@ Both videos have Mandarin narration. The app and website are in Chinese. For set
 
 ## Download the public beta
 
-| Supported devices · 1.3.0 | GitHub | [Gitee mirror for mainland China](https://gitee.com/yifeilu/FastTranslate-OSS) |
+| Supported devices · 1.3.1 | GitHub | [Gitee mirror for mainland China](https://gitee.com/yifeilu/FastTranslate-OSS) |
 | --- | --- | --- |
-| Mac · Apple silicon, macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) |
-| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) |
+| Mac · Apple silicon, macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-macOS-1.3.1-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-macOS-1.3.1-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Setup-1.3.1-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Setup-1.3.1-x64.exe) |
+| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Android-1.3.1.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Android-1.3.1.apk) |
+| Checksums | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/SHA256SUMS.txt) |
 
-From 1.3.0, the app can check for updates daily and verify downloads. You choose when to install. [Turn off automatic checks and aggregate counts](PRIVACY.md).
-| Checksums | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) |
+**Updating in 1.3.1.** Read the release notes, update now, ask for a reminder, or skip a release. Installation waits until interpreting ends. Desktop builds support rollback on installation failure. Android opens the system confirmation screen. Follow the previous installer instructions for the first upgrade from 1.3.0. [Turn off automatic checks and aggregate counts](PRIVACY.md).
 
 The Mac app is ad hoc signed and unnotarized. The Windows installer is unsigned. Follow the [installation guide](Docs/Install.en.md) to verify the SHA-256 checksum before opening your download.
 

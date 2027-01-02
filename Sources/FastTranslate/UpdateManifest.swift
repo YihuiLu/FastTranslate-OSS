@@ -5,16 +5,30 @@ import CryptoKit
 struct UpdateVersion: Comparable {
     private let parts: [Int]
 
-    init?(_ value: String) {
+    private let beta: Int?
+
+    init?(_ value: String, tag: String? = nil) {
         let fields = value.split(separator: ".", omittingEmptySubsequences: false)
         guard fields.count == 3 else { return nil }
         let numbers = fields.compactMap { Int($0) }
         guard numbers.count == 3, numbers.allSatisfy({ $0 >= 0 }),
               numbers.map(String.init).joined(separator: ".") == value else { return nil }
         parts = numbers
+        if let tag, tag != "v\(value)" {
+            let prefix = "v\(value)-beta."
+            guard tag.hasPrefix(prefix),
+                  let number = Int(tag.dropFirst(prefix.count)), (1...999_999_999).contains(number),
+                  tag == prefix + String(number) else { return nil }
+            beta = number
+        } else {
+            beta = nil
+        }
     }
 
-    static func < (lhs: Self, rhs: Self) -> Bool { lhs.parts.lexicographicallyPrecedes(rhs.parts) }
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        if lhs.parts != rhs.parts { return lhs.parts.lexicographicallyPrecedes(rhs.parts) }
+        return (lhs.beta ?? .max) < (rhs.beta ?? .max)
+    }
 }
 
 enum UpdateFailure: Error { case invalid, transfer, mismatch }
@@ -39,6 +53,7 @@ struct UpdateManifest: Decodable {
     let version: String
     let tag: String
     let packages: Packages
+    var notes: String? = nil
 
     static let maxEnvelope = 64 * 1024
     static let maxPackage = 200 * 1024 * 1024
@@ -46,8 +61,8 @@ struct UpdateManifest: Decodable {
 
     // Verify the exact decoded bytes before parsing, including all whitespace.
     // 验签覆盖解码后的全部原始字节（含空白），通过后才解析清单。
-    static func newer(_ data: Data, than installed: String) throws -> Self? {
-        guard data.count <= maxEnvelope, let current = UpdateVersion(installed) else { throw UpdateFailure.invalid }
+    static func newer(_ data: Data, than installed: String, installedTag: String? = nil) throws -> Self? {
+        guard data.count <= maxEnvelope, let current = UpdateVersion(installed, tag: installedTag) else { throw UpdateFailure.invalid }
         let envelope = try JSONDecoder().decode(Envelope.self, from: data)
         let attributes = [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeyClass: kSecAttrKeyClassPublic] as CFDictionary
         guard let der = Data(base64Encoded: publicKey),
@@ -57,16 +72,15 @@ struct UpdateManifest: Decodable {
               SecKeyVerifySignature(key, .rsaSignatureMessagePKCS1v15SHA256, payload as CFData, signature as CFData, nil),
               String(data: payload, encoding: .utf8) != nil else { throw UpdateFailure.invalid }
         let manifest = try JSONDecoder().decode(Self.self, from: payload)
-        guard manifest.isValid, let next = UpdateVersion(manifest.version) else { throw UpdateFailure.invalid }
+        guard manifest.isValid, let next = UpdateVersion(manifest.version, tag: manifest.tag) else { throw UpdateFailure.invalid }
         return next > current ? manifest : nil
     }
 
     var isValid: Bool {
-        guard schema == 1, UpdateVersion(version) != nil,
+        guard schema == 1, UpdateVersion(version, tag: tag) != nil, (notes?.count ?? 0) <= 800,
               (1...Self.maxPackage).contains(packages.mac.size),
               packages.mac.sha256.wholeMatch(of: #/[A-Fa-f0-9]{64}/#) != nil else { return false }
-        let prefix = "v\(version)-beta."
-        return tag == "v\(version)" || (tag.hasPrefix(prefix) && tag.dropFirst(prefix.count).wholeMatch(of: #/[1-9][0-9]*/#) != nil)
+        return true
     }
 
     var fileName: String { "FastTranslate-macOS-\(version)-arm64.dmg" }

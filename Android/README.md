@@ -23,17 +23,17 @@ FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「
 
 ## 安装与覆盖升级
 
-**Android 1.3.0 公开测试版**，构建号 9，适用于 Android 10 及以上系统。[下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) · [查看测试版与校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) · [三端安装指南](../Docs/Install.md)
+**Android 1.3.1 公开测试版**，构建号 10，适用于 Android 10 及以上系统。[下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.1-beta.1/FastTranslate-Android-1.3.1.apk) · [查看测试版与校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.1-beta.1) · [三端安装指南](../Docs/Install.md)
 
-1. 在 GitHub Releases 下载 `FastTranslate-Android-1.3.0.apk`，对照该版本的 SHA-256。附件内的源码压缩包无法直接安装。更新前先结束同传并导出重要会议。升级 1.0.4 及更早版本时请先另存尚未翻译的文字。
+1. 在 GitHub Releases 下载 `FastTranslate-Android-1.3.1.apk`，对照该版本的 SHA-256。附件内的源码压缩包无法直接安装。更新前先结束同传并导出重要会议。升级 1.0.4 及更早版本时请先另存尚未翻译的文字。
 2. 在手机文件管理器中打开 APK，选择安装或更新。如系统要求允许安装未知来源应用，只为打开本文件的应用临时授予权限，完成后关闭。请勿关闭系统安全检查。
-3. 打开「设置」，滑到底部确认版本 1.3.0。首次使用可以先点「先体验离线示例」，无需账号、麦克风权限或 API 密钥。升级后检查语言、外观、翻译草稿和会议记录，按需核对原有服务配置。
+3. 打开「设置」，滑到底部确认版本 1.3.1。首次使用可以先点「先体验离线示例」，无需账号、麦克风权限或 API 密钥。升级后检查语言、外观、翻译草稿和会议记录，按需核对原有服务配置。
 4. 如系统报告签名冲突、包异常或构建号过低，请停止安装并核对来源。不要卸载旧版或清除数据，否则本机密钥、草稿和历史记录可能丢失。自行签名的安装包通常不能覆盖项目发布包。
 
 项目使用独立保管的 Android 发布密钥，沿用 1.0.5 的签名。已安装 Android SDK 的开发者可用 [apksigner](https://developer.android.com/studio/command-line/apksigner) 核对安装包签名。
 
 ```sh
-apksigner verify --verbose --print-certs FastTranslate-Android-1.3.0.apk
+apksigner verify --verbose --print-certs FastTranslate-Android-1.3.1.apk
 ```
 
 发布证书 SHA-256 指纹为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`。文件校验值随每个构建变化，证书指纹用于核对发布身份。仓库不包含私钥或共享服务凭据。
@@ -44,7 +44,11 @@ apksigner verify --verbose --print-certs FastTranslate-Android-1.3.0.apk
 
 自动检查成功后，每个本机配置每天最多发送一次平台、应用版本和事件类型（首次启动、升级或活跃）。请求不携带翻译内容、密钥或设备标识。计数反映本机配置的启动情况，重新安装或清除数据可能重复计入首次启动。联网时更新服务可以看到连接来源 IP。
 
-发现更新后，点击「有新版」并确认才会下载。应用验证版本清单的数字签名，核对文件大小和 SHA-256，再将安装包放入系统「下载」目录。请保存工作，打开已校验的 APK 并按系统提示更新。应用不会自动安装或退出。
+主界面出现「有新版」后，点开查看更新说明，可选「立即更新」「明天提醒」或「跳过此版」。跳过仅针对这一版，手动检查仍可查看。数字版本相同时，按测试版序号比较，正式版排在所有测试版之后。
+
+点「立即更新」后，应用验证签名清单、安装包大小和 SHA-256，等待已开启的本机草稿保护完成写入，再打开系统安装确认。如未开启草稿保护，请先另存未译原文。若下载期间开始同传，请结束后点「安装新版」继续。每次重新使用已下载文件都会再次校验。
+
+从 1.3.1 起，APK 声明 `REQUEST_INSTALL_PACKAGES` 权限。首次在应用内更新时，系统可能要求允许 FastTranslate 安装来自此来源的应用。授权后返回，核对系统提示并选择「更新」，完成后可关闭该权限。不授权时仍可用文件管理器打开「下载」中的安装包。请勿卸载旧版。1.3.0 用户需要先按旧版提示手动打开安装包，升级后才能使用新的安装流程。
 
 ## 构建与测试
 
@@ -52,7 +56,7 @@ apksigner verify --verbose --print-certs FastTranslate-Android-1.3.0.apk
 
 ```sh
 ./gradlew testReleaseUnitTest lintRelease assembleRelease
-./verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 1.3.0 9 unsigned
+./verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 1.3.1 10 unsigned
 ```
 
 未签名安装包仅用于构建验证，不能直接安装。校验程序检查包名、版本、签名状态、对齐、第三方许可及非预期内容。使用独立保存的签名证书签名，更新已有应用时使用原证书。开发调试可用 `./gradlew assembleDebug`，调试版和正式版签名不同，请用独立模拟器。
@@ -93,7 +97,7 @@ Gradle 8.14 包装器包含 Apache-2.0 许可，并固定[官方发行包校验�
 ./package-release.sh /path/to/previous-signed.apk
 ```
 
-脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/FastTranslate-Android-1.3.0.apk`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
+脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/FastTranslate-Android-1.3.1.apk`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
 
 ## 使用
 

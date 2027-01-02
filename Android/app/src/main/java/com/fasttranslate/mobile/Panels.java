@@ -342,7 +342,7 @@ final class Panels {
         row("费用估算", "按时长查看  ›", services::pricing);
         row("试译对比", "译文和耗时  ›", services::compare);
         row("离线示例", "体验同传  ›", this::demo);
-        row("检查更新", "当前 " + BuildConfig.VERSION_NAME + "  ›", app::checkUpdate);
+        row("检查更新", "当前 " + BuildConfig.RELEASE_TAG + "  ›", app::checkUpdate);
         toggle("自动检查更新", AppUpdates.ENABLED, true);
         note("每天最多自动检查一次。成功后仅统计平台、版本和首次启动、升级或活跃，不含内容或设备标识。关闭后停止统计，手动检查不上报。");
         row("行业与术语", "›", this::terms);
@@ -357,7 +357,7 @@ final class Panels {
         note("先预译，定稿后校正。开启会增加翻译用量。模型、术语和预译从下次同传生效。");
         TextView support = ui.add(body, ui.label("支持项目  ·  打赏暂未开放", 14, ui.muted, true), MATCH, 48, 0);
         support.setEnabled(false);
-        note("FastTranslate " + BuildConfig.VERSION_NAME + "   ·   公开测试版 · Apache-2.0\n使用自己的密钥直连服务商，FastTranslate 不加价。语音发送到百炼，文字发送到所选翻译服务。");
+        note("FastTranslate " + BuildConfig.RELEASE_TAG + "   ·   Apache-2.0\n使用自己的密钥直连服务商，FastTranslate 不加价。语音发送到百炼，文字发送到所选翻译服务。");
     }
 
     private void theme() {

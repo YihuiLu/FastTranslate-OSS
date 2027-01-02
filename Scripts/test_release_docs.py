@@ -10,7 +10,7 @@ import beta
 class ReleaseDocumentationTests(unittest.TestCase):
     def test_beta_downloads(self):
         version, _ = beta.versions()
-        target = f"v{version}-beta.1"
+        target = beta.release_tag()
         expected = set(beta.names(version)) - {"Install.md"} | {beta.SUMS}
         for doc in ("README.md", "README.en.md", "Docs/Install.md", "Docs/Install.en.md"):
             with self.subTest(doc=doc):

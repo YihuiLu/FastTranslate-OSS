@@ -1,6 +1,6 @@
 # Windows 发行签名与验收
 
-[1.3.0 公开测试版](README.md) 提供未签名安装包和 SHA-256 校验值。签名证书不随源码提供。`Build-Setup.ps1` 生成未签名的单文件程序。`Release-Setup.ps1` 只有在可信身份、时间戳和安装包的签名均通过检查后才会生成带校验值的发行目录。
+[1.3.1 公开测试版](README.md) 提供未签名安装包和 SHA-256 校验值。签名证书不随源码提供。`Build-Setup.ps1` 生成未签名的单文件程序。`Release-Setup.ps1` 只有在可信身份、时间戳和安装包的签名均通过检查后才会生成带校验值的发行目录。
 
 ## 在没有发行证书时运行检查
 
@@ -17,7 +17,7 @@ if (@($installer).Count -ne 1) { throw 'Expected exactly one local installer.' }
 
 ## 构建带签名的安装包
 
-1. 从已审查的提交在受控 Windows 构建机上工作。不要给来自外部拉取请求的代码开放签名权限。确认 `SelectionProbe/SelectionProbe.csproj` 里的三段式版本号高于已分发的构建。签名会改变文件字节，同版本不同内容会被安装程序拒绝。
+1. 从已审查的提交在受控 Windows 构建机上工作。不要给来自外部拉取请求的代码开放签名权限。确认 `SelectionProbe/SelectionProbe.csproj` 里的 `Version` 与 `ReleaseTag` 一致，且版本高于已分发的构建。同数字版本可递增测试序号或发布正式版。签名会改变文件字节，同版本不同内容会被安装程序拒绝。
 2. 准备受支持的公开信任代码签名证书。脚本按完整 Subject 和 40 位证书指纹定位 Windows 个人证书存储区中的证书，签名由证书关联的密钥提供程序完成。默认使用 `CurrentUser\My`，机器证书需显式传入 `-Store LocalMachine`。指纹仅用于选证，文件与时间戳摘要均使用 SHA-256。不要导出私钥到项目，不要将 PFX、密码、令牌或硬件 PIN 传入脚本。
 3. 从证书签发机构获取对应 RFC 3161 时间戳服务地址，优先选择 HTTPS。确认发布者全名与证书匹配，使用独立可信渠道取得指纹。下例只输入公开的证书信息和时间戳地址。
 
@@ -30,7 +30,7 @@ $tsa = Read-Host 'Public RFC 3161 timestamp service URL'
 .\Windows\Release-Setup.ps1 @identity -TimestampUrl $tsa
 ```
 
-构建路径会先检查证书状态、用途和预期身份，再执行全新本地构建与签名。它仅接受 SignTool 成功退出，任何签名或验签警告都会导致失败。成功后 `build/windows-signed/<版本号>/` 同时包含安装包及**签名后**的 SHA-256 文件。已存在的同版本目录不会被覆盖。脚本不发布文件，不更改系统信任设置。
+构建路径会先检查证书状态、用途和预期身份，再执行全新本地构建与签名。它仅接受 SignTool 成功退出，任何签名或验签警告都会导致失败。成功后 `build/windows-signed/<含测试序号的版本号>/` 同时包含安装包及**签名后**的 SHA-256 文件。已存在的同版本目录不会被覆盖。脚本不发布文件，不更改系统信任设置。
 
 ## 在干净的目标机上复核
 

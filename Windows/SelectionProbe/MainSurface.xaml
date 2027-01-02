@@ -340,6 +340,13 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{DynamicResource Hover}" Padding="19,7">
+            <DockPanel>
+                <Button x:Name="ViewUpdate" DockPanel.Dock="Right" Content="查看更新" Style="{StaticResource PrimaryButton}"/>
+                <Button x:Name="SnoozeBanner" DockPanel.Dock="Right" Content="稍后提醒" Style="{StaticResource ActionButton}" Margin="0,0,12,0"/>
+                <TextBlock x:Name="UpdateTitle" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </Border>
         <Border x:Name="ActiveBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{DynamicResource Hover}" Padding="19,5">
             <DockPanel>
                 <Button x:Name="StopSession" DockPanel.Dock="Right" Content="结束同传" Background="#D3374C" Style="{StaticResource PrimaryButton}" Tag="M2,2 H14 V14 H2 Z"/>
@@ -891,7 +898,17 @@
                                     </DockPanel>
                                     <TextBlock Style="{StaticResource Paragraph}" Margin="0,8,0,5" Text="仅统计平台、版本和首次启动、升级或活跃，不含内容和设备标识。关闭后停止统计，手动检查不计数。"/>
                                     <TextBlock x:Name="UpdateStatus" Style="{StaticResource Paragraph}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                                    <Button x:Name="DownloadUpdate" HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Content="下载更新"/>
+                                    <StackPanel x:Name="UpdateOffer" Visibility="Collapsed">
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <TextBlock x:Name="NewVersion" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ReleaseNotes" Style="{StaticResource Paragraph}" TextWrapping="Wrap" Margin="0,8,0,12"/>
+                                        <TextBlock x:Name="UpdatePolicy" Style="{StaticResource Paragraph}" TextWrapping="Wrap"/>
+                                        <WrapPanel Margin="0,12,0,0">
+                                            <Button x:Name="DownloadUpdate" Style="{StaticResource PrimaryButton}" Content="立即更新"/>
+                                            <Button x:Name="SnoozeUpdate" Style="{StaticResource ActionButton}" Margin="10,0,0,0" Content="稍后提醒"/>
+                                            <Button x:Name="SkipUpdate" Style="{StaticResource ActionButton}" Margin="10,0,0,0" Content="跳过此版"/>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource SettingsCard}">

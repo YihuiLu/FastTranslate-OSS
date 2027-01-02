@@ -41,6 +41,7 @@ internal sealed partial class Probe
     private void UpdateSessionBar()
     {
         bool active = captions?.Running == true;
+        refreshUpdate?.Invoke();
         View.ActiveBar.Visibility = active && View.Captions.Visibility != Wpf.Visibility.Visible
             ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
         View.CurrentStatus.Text = LocalOnly ? "仅本地转写  ·  不上传音频和文字" : "AI 同传进行中  ·  " + Destination;
