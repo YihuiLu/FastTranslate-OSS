@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 190" width="1200" height="190" role="img" aria-labelledby="pricing">
+  <title id="pricing">Estimated cost for one hour in Beijing · ¥1.1880 + ¥0.0318 + ¥0.00 ≈ ¥1.22</title>
+  <rect width="1200" height="190" rx="26" fill="#102343"/>
+  <rect x="896" y="15" width="289" height="160" rx="19" fill="#1e3c6a"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">
+    <text x="164" y="65" font-size="23" font-weight="500" fill="#c2d6ef">Speech recognition</text>
+    <text x="164" y="132" font-size="48" font-weight="700" fill="white">¥1.1880</text>
+    <text x="457" y="65" font-size="23" font-weight="500" fill="#c2d6ef">Translation</text>
+    <text x="457" y="132" font-size="48" font-weight="700" fill="white">¥0.0318</text>
+    <text x="748" y="65" font-size="23" font-weight="500" fill="#6ce7d1">App markup</text>
+    <text x="748" y="132" font-size="48" font-weight="700" fill="#6ce7d1">¥0.00</text>
+    <text x="1040" y="65" font-size="23" font-weight="500" fill="#c2d6ef">1 hr · estimated</text>
+    <text x="1040" y="132" font-size="58" font-weight="700" fill="white">¥1.22</text>
+    <g font-size="42" fill="#90b5e6"><text x="315" y="110">+</text><text x="610" y="110">+</text><text x="866" y="110">≈</text></g>
+  </g>
+</svg>

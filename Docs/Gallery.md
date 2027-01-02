@@ -1,0 +1,75 @@
+[English](Gallery.en.md) / **简体中文** · [项目首页](../README.md) · [下载安装](Install.md)
+
+# 同一段对话，在三种设备上怎么看？
+
+客户问周五能不能发第一批货。供应商确认首批 100 台已经备好，答应发货后把快递单号发过去。下面用这段对话展示三端的使用方式，点击静态图可以放大查看。
+
+## Mac
+
+单栏按时间顺序读，双栏把英译中和中译英分开，双方的发言更容易对照。[看字幕逐句出现，再切到双栏](Media/mac-live.gif)
+
+| 按发言顺序看 | 按翻译方向看 |
+| --- | --- |
+| ![Mac 深色主窗连续显示四句对话和译文](Media/mac-conversation.webp) | ![双栏左侧为英译中，右侧为中译英](Media/mac-parallel.webp) |
+
+收到跟进邮件，选中索要快递单号的那一句，就能在旁边读到译文。[看完整划词过程](Media/mac-selection.gif)
+
+| 选中文字后出现五项操作 | 点击翻译后原地显示结果 |
+| --- | --- |
+| ![划词工具条有翻译、总结、解释、复制和朗读](Media/mac-select-toolbar.webp) | ![示例邮件旁显示中文译文，可复制和继续追问](Media/mac-select-result.webp) |
+
+会后打开保存的记录，核对交货时间和数量。[看如何搜索 tracking](Media/mac-history.gif)
+
+| 双语记录 | 会后总结示例 |
+| --- | --- |
+| ![Mac 按时间显示四句发言和译文](Media/mac-record.webp) | ![发货时间和后续安排的示例总结显示在原始发言上方](Media/mac-summary.webp) |
+
+## Windows
+
+说话时能看到正在识别的文字，定稿后译文紧跟着出现。只想看中文或英文译文时，可以隐藏原文。
+
+![Windows 同传逐句显示原话和翻译，随后切换到仅显示译文](Media/windows-live.gif)
+
+| 浅色主窗 | 深色主窗 |
+| --- | --- |
+| ![Windows 浅色主题同传对话](Media/windows-main.webp) | ![Windows 深色主题下的同一段对话](Media/windows-main-dark.webp) |
+
+| 悬浮窗 | 极简模式 |
+| --- | --- |
+| ![浅色悬浮字幕带有字号和透明度控制](Media/windows-light.webp) | ![深色极简悬浮窗显示发货后补单号的承诺](Media/windows-minimal.webp) |
+
+[看悬浮窗切换效果](Media/windows-overlay.gif) · [Windows 设置与使用](../Windows/README.md)
+
+## Android
+
+面对面交流时选麦克风，看视频时可以切到内部声音，前提是播放应用允许采集。每台设备各自保存配置和记录。
+
+| 首页 | 逐句对照 | 深色主题 |
+| --- | --- | --- |
+| ![选择语言、音源或离线示例](Media/android-start.webp) | ![手机上四句双语发言和输入音量指示](Media/android-conversation.webp) | ![夜间使用的深色对话页面](Media/android-dark.webp) |
+
+<p align="center">
+  <a href="Media/android-live.gif"><img src="Media/android-live.gif" width="40%" alt="中英文逐词识别，逐句定稿"></a>
+  &nbsp;&nbsp;
+  <a href="Media/android-split.webp"><img src="Media/android-split.webp" width="40%" alt="分屏模式下，上方连续展示原文，下方展示译文"></a>
+</p>
+
+## 费用估算
+
+把十分钟电话改成四小时培训，看看识别和翻译各要花多少钱。试算不发起付费请求，也不会修改日常配置。[查看计算依据](Services.md#费用估算)
+
+![Windows 费用估算器改变收音时长，识别和翻译费用跟着变化](Media/windows-cost.gif)
+
+[Windows 一小时费用明细](Media/windows-cost.webp) · [Android 一小时费用明细](Media/android-cost.webp)
+
+<p align="center">
+  <a href="Media/android-cost.gif"><img src="Media/android-cost.gif" width="40%" alt="在 Android 费用估算页拖动时长滑块或选择预设时长"></a>
+</p>
+
+## 素材是怎么拍的
+
+- 画面来自 FastTranslate 1.1.0 在 macOS、Windows 11 和 Android 模拟器上运行的客户端界面。首图把三端截图排在一起，各设备独立运行，不会跨端同步会议。
+- 为保护隐私，演示使用预设的双语对话、示例总结和模拟音量，直接交给客户端界面显示。划词背景是示例邮件。素材不含真实客户信息、密钥或私人会议内容。
+- Android 费用动图录自公开测试版。其他动图由客户端在不同状态下的截图按顺序合成，节奏为方便阅读做过调整。演示不能用来判断识别准确率、实际延迟或真实账单。
+
+[下载体验](Install.md) · [返回首页](../README.md)

@@ -15,7 +15,7 @@
 1. 确定 [Apple Developer Program](https://developer.apple.com/programs/enroll/) 主体，准备启用双重认证的 Apple 账户。机构核对法定身份、签约权限与适用的 D‑U‑N‑S 信息。
 2. 由 Account Holder 按 [Developer ID 证书流程](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) 申请 **Developer ID Application**。本项目发行 DMG。Apple Development、Developer ID Installer、临时签名及自行信任的本地证书均不符合此流程。用钥匙串在签名机上生成 CSR，安装匹配私钥的证书与合适的中间证书。
 3. 使用完整 Xcode。核对 `security find-identity -v -p codesigning`，确认签名团队与提交公证的账户一致。使用 `xcrun notarytool store-credentials` 的交互提示在钥匙串创建专用配置。只在本机填写应用专用密码或正确授权的 App Store Connect 凭据。
-4. 在可信构建环境拉取经审查的完整源码，按[构建说明](../README.md#构建与安装)准备工具。签名期间不要更换分支、并行改写构建输入或更新依赖。
+4. 在可信构建环境拉取经审查的完整源码，按[构建说明](Build.md#构建与安装)准备工具。签名期间不要更换分支、并行改写构建输入或更新依赖。
 
 ### 预检和发行
 

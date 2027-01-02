@@ -1,0 +1,53 @@
+# FastTranslate 1.1.0 public beta
+
+[Overview](../README.en.md) · [Installation guide in Chinese / 中文安装指南](Install.md)
+
+The interface is in Chinese. Look for the labels in bold below.
+
+## Download and verify
+
+Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
+
+| Device | Download |
+| --- | --- |
+| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) |
+| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) |
+
+Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.1.0.apk` before transferring the verified file to your phone.
+
+**Mac Terminal**
+
+```sh
+shasum -a 256 FastTranslate-macOS-1.1.0-arm64.dmg
+```
+
+**Windows PowerShell**
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.1.0-x64.exe | Format-List
+```
+
+Compare all 64 hexadecimal digits with the matching filename's entry. A checksum cannot establish publisher identity. Stop on a mismatch, an untrusted source, a malware warning or a policy block. Keep security protections enabled.
+
+## Install
+
+**Mac.** Drag FastTranslate from the DMG to Applications, eject the image and launch from Applications. This build has an ad hoc signature and no Apple notarization. If macOS cannot verify the developer, review [Apple's guidance](https://support.apple.com/en-us/102445). Grant Accessibility access for text selection tools as needed.
+
+**Windows.** This unsigned installer includes .NET and may trigger a [SmartScreen warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). If you trust the download and accept the [Windows SDK component terms](https://aka.ms/WinSDKLicenseURL), run the EXE. It installs for your account without administrator rights.
+
+**Android.** Open the project-signed APK. If prompted, allow installation from your file manager temporarily. Choose Update for an existing installation. On a [signature conflict](https://developer.android.com/studio/publish/app-signing), stop and check the source. Uninstalling or clearing data could erase your records.
+
+## Try a conversation
+
+1. In the welcome screen's offline sample, select **Next line / 下一句** to preview captions without a key, microphone or internet connection.
+2. For live captions, open **Settings / 设置 → Services and models / 服务与模型**. Save your own [Alibaba Cloud Model Studio API key](https://www.alibabacloud.com/help/en/model-studio/get-api-key) for the **Beijing** region on each device. Test speech recognition and translation separately. Tests may incur charges.
+3. Open **Live captions / AI 同传** on desktop or use the Android home screen. Choose your microphone, select **Start / 开始同传** and say “Can we ship on Friday?” Try **Floating captions / 悬浮字幕**, then select **End / 结束同传** to stop listening.
+
+## Common questions
+
+**Why do I see the original without a translation?** Check translation model access and account balance. A compatible Chat Completions endpoint handles text only. Speech recognition needs separate configuration.
+
+**What does an hour cost?** In the Beijing region, 3,600 seconds of [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) plus 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) cost an estimated **CNY 1.22**. Your provider bills you directly. FastTranslate adds no markup. [Usage and pricing assumptions](Services.md)
+
+**What leaves my device?** Online recognition sends audio to your speech provider. Online translation sends text to your translation provider, even when you download and use Whisper locally on Mac. [Privacy details](../PRIVACY.md)

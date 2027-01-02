@@ -31,4 +31,4 @@
 - 桌面默认显示最近 180 条，Android 显示最近 80 条。完整定稿按对应平台的记录选项保留。较长会议请在记录中核对首尾并导出。Mac 可在同传中加载更早的内容。
 - 断网后按平台策略有限次重试。短暂缓存无法覆盖长时间断网。未定稿的内容、未完成的译文和最近尚未写入的部分可能不完整，重要时间点需要复核。
 
-[Mac 构建说明](../README.md#构建与安装) · [Windows 安装与构建](../Windows/README.md) · [Android 签名与升级](../Android/README.md)
+[Mac 构建说明](Build.md#构建与安装) · [Windows 安装与构建](../Windows/README.md) · [Android 签名与升级](../Android/README.md)
