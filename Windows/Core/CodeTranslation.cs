@@ -17,6 +17,16 @@ internal static class CodeTranslation
     internal static string? LocalMeaning(string body)
     {
         if (body.Length == 0 || body.Length > Selection.MaximumLength) return null;
+        // Rich text can append an embedded object after a code line. Keep the actual selection intact.
+        // 富文本可能在代码行后附带嵌入对象，仅在解析边界时忽略，原始选区保持不变。
+        if (body.Contains('\uFFFC'))
+        {
+            int start = 0, end = body.Length;
+            static bool Padding(char c) => c == '\uFFFC' || char.IsWhiteSpace(c);
+            while (start < end && Padding(body[start])) start++;
+            while (end > start && Padding(body[end - 1])) end--;
+            body = body[start..end];
+        }
         if (body.Length >= 2 && body[0] == '`' && body[^1] == '`') body = body[1..^1].Trim();
         var result = new List<string>();
         foreach (string line in body.ReplaceLineEndings("\n").Split('\n'))

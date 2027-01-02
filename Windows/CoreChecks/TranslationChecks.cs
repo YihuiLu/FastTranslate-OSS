@@ -277,6 +277,13 @@ internal static class TranslationChecks
                 TranslationDirection.Auto, default, profile, glossary: glossary);
         check(!TranslationService.NeedsNetwork(statement) &&
             await Run(statement) == "导入 ctypes 模块，并用 c 作为它的别名。", "code meaning preserves module and alias");
+        const string richSelection = "import ctypes as c\n\uFFFC\n";
+        check(!TranslationService.NeedsNetwork(richSelection) &&
+            (await Run(richSelection)).Trim() == "导入 ctypes 模块，并用 c 作为它的别名。" &&
+            (await Run("\uFFFC\n" + statement)).Trim() == "导入 ctypes 模块，并用 c 作为它的别名。" &&
+            Selection.Validate(richSelection).Text == richSelection &&
+            TranslationService.NeedsNetwork("import c\uFFFCtypes as c"),
+            "ignore object markers only at code boundaries without changing the source selection");
         check((await Run("from os.path import join as concat")).Contains("从 os.path 模块导入 join，并用 concat") &&
             (await Run("import numpy as np\nfrom pathlib import Path")).Contains("np 作为它的别名。\n从 pathlib 模块导入 Path。"),
             "from imports and multi-line aliases");
