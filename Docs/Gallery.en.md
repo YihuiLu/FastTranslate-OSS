@@ -1,4 +1,4 @@
-**English** / [简体中文](Gallery.md) · [FastTranslate](../README.en.md) · [Get the public beta](Install.en.md)
+**English** / [简体中文](Gallery.md) · [FastTranslate](../README.en.md) · [Compare costs](Pricing.en.md) · [Get the public beta](Install.en.md)
 
 # One conversation, three screens
 
@@ -6,19 +6,19 @@ A buyer wants the first shipment on Friday. The supplier confirms 100 units and 
 
 ## Mac
 
-Follow each speaker in order or give each language direction its own column. [Watch the layout change](Media/mac-live.gif)
+With **live meeting translation**, follow the conversation in order or give each translation direction its own column. [Watch the layout change](Media/mac-live.gif)
 
 | Conversation | Two columns |
 | --- | --- |
 | ![Mac dark theme with four original sentences and translations](Media/mac-conversation.webp) | ![English to Chinese on the left and Chinese to English on the right](Media/mac-parallel.webp) |
 
-When the follow-up email arrives, select the request for a tracking number and choose Translate. [Watch the selection demo](Media/mac-selection.gif)
+Use **Translate selected text** to read the request for a tracking number in a follow-up email. [Watch the selection demo](Media/mac-selection.gif)
 
 | Five actions on the selection | Translation beside the original |
 | --- | --- |
 | ![Toolbar with translate, summarize, explain, copy and read aloud](Media/mac-select-toolbar.webp) | ![Chinese translation of a sentence from the sample email](Media/mac-select-result.webp) |
 
-The saved transcript keeps the terms of the order in both languages. [Watch a search for “tracking”](Media/mac-history.gif)
+**Meeting transcripts and summaries** make it easier to check what you agreed to. [Watch a search for “tracking”](Media/mac-history.gif)
 
 | Saved conversation | Sample meeting summary |
 | --- | --- |
@@ -34,6 +34,8 @@ The live view follows new sentences as they arrive. Hide the originals when you 
 | --- | --- |
 | ![Windows captions in the light theme](Media/windows-main.webp) | ![Windows captions in the dark theme](Media/windows-main-dark.webp) |
 
+Watch a talk with **live video subtitles** floating over the video.
+
 | Floating captions | Compact mode |
 | --- | --- |
 | ![Floating Windows panel with font size and opacity controls](Media/windows-light.webp) | ![The final promise in the compact dark panel](Media/windows-minimal.webp) |
@@ -42,11 +44,11 @@ The live view follows new sentences as they arrive. Hide the originals when you 
 
 ## Android
 
-Choose the microphone for a conversation or internal audio for media that allows capture. Each device has its own settings and history.
+Choose the microphone for **face-to-face translation** or internal audio for media that allows capture. The first screen shows a separate, built-in sample that needs no microphone. The other two show the shipping discussion.
 
-| Start screen | Conversation | Dark theme |
+| Offline sample | Conversation | Dark theme |
 | --- | --- | --- |
-| ![Choose a language, a source or an offline example](Media/android-start.webp) | ![Four bilingual lines and the input level indicator](Media/android-conversation.webp) | ![The same conversation in the dark theme](Media/android-dark.webp) |
+| ![A preset conversation about testing and battery life with a Next line button](Media/android-sample.webp) | ![Four bilingual lines and the input level indicator](Media/android-conversation.webp) | ![The same conversation in the dark theme](Media/android-dark.webp) |
 
 <p align="center">
   <a href="Media/android-live.gif"><img src="Media/android-live.gif" width="40%" alt="An Android conversation builds up one phrase at a time"></a>
@@ -56,7 +58,11 @@ Choose the microphone for a conversation or internal audio for media that allows
 
 ## Pricing
 
-Change the duration to see the estimated speech and translation charges. The calculator makes no paid requests and leaves your live settings alone. [Pricing assumptions](Services.md#费用估算)
+On **Mac**, keep the duration at 60 minutes and check **Local recognition / 本地识别**. The speech charge drops to zero while the text charge stays the same. To use it in a meeting, [enable local recognition separately](Install.en.md#use-whisper-on-mac).
+
+![The Mac calculator shows CNY 1.22 for cloud captions and CNY 0.03 for hybrid captions](Media/mac-cost.gif)
+
+On **Windows and Android**, try changing a ten-minute call into a four-hour workshop. All three calculators work without a paid request and leave your live settings alone. [Compare rates and monthly plans](Pricing.en.md)
 
 ![The Windows calculator changes the duration and updates both components of the estimate](Media/windows-cost.gif)
 
@@ -70,6 +76,6 @@ Change the duration to see the estimated speech and translation charges. The cal
 
 - These are FastTranslate 1.1.0 app views running on macOS, Windows 11 and an Android emulator. The cover combines separate captures. The app does not synchronize live sessions between devices.
 - The demos feed sample text, translations, a prepared summary and simulated audio levels into the app views. The selection demo uses a sample email. No private meetings, API credentials or customer messages appear here.
-- The Android calculator was recorded in the public beta. The other animations use a sequence of captured app states. Timing was edited for readability. These clips don't measure recognition accuracy, network latency or actual charges.
+- The Android offline sample and calculator were captured in the public beta. The Mac calculator clip shows the native view before and after clicking the checkbox. The other animations use a sequence of captured app states. Timing was edited for readability. These clips don't measure recognition accuracy, network latency or actual charges.
 
 [Download and try it](Install.en.md) · [Back to the overview](../README.en.md)

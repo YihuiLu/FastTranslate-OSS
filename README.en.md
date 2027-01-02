@@ -1,30 +1,52 @@
-**English** / [简体中文](README.md) · [Gallery](Docs/Gallery.en.md) · [Install](Docs/Install.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)
+**English** / [简体中文](README.md) · [Install](Docs/Install.en.md) · [Gallery](Docs/Gallery.en.md) · [Costs](Docs/Pricing.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)
 
-# ![FastTranslate — open-source AI translation and live bilingual captions on macOS, Android and Windows](Docs/Media/hero-en.webp)
+# ![FastTranslate · Open-source live translation for macOS, Android and Windows](Docs/Media/hero-en.webp)
 
-**An hour of bilingual captions for about CNY 1.22** in our [Beijing pricing example](#what-does-an-hour-cost). FastTranslate is a free, open-source app for live AI translation. Bring your own API key, connect directly to your provider and pay for what you use. We add no markup and charge no subscription.
+**FastTranslate is a free, open-source translation app.** Follow [meetings](#live-meeting-translation) and [videos](#live-video-subtitles) with bilingual captions, [talk face to face](#face-to-face-translation), [translate selected text](#translate-selected-text) and [look up what you agreed to](#meeting-transcripts-and-summaries).
+
+**Local speech recognition is free on Mac.** In hybrid mode you pay only for online text translation, about **CNY 0.03 per hour**. Cloud recognition and translation on Mac, Windows or Android cost about **CNY 1.22 per hour** in our [Beijing example](Docs/Pricing.en.md). Connect directly with an API key from your provider and pay them for what you use. FastTranslate charges no subscription or markup.
 
 **Get the 1.1.0 public beta**　[Mac · Apple silicon](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) · [Windows · x64](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) · [Android · APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk)
 
 The interface is in Chinese. The Mac app is ad hoc signed and unnotarized. The Windows installer is unsigned. Check the [installation guide](Docs/Install.en.md) and [SHA-256 checksums](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt) before opening a download.
 
-## Shipping Friday or arriving Friday?
+## What would eight hours of meetings cost?
 
-Sometimes the only word you miss on a call is the one that matters. FastTranslate keeps the original sentence next to the translation so you can check what was actually said. On Mac, switch to two columns to follow each side of the conversation.
+Two one-hour calls a week for four weeks come to about **CNY 0.25** in hybrid mode on Mac or **CNY 9.76** in the cloud. If you have calls most workdays, see the 20-hour column.
+
+![Monthly cost in CNY for 8 and 20 hours of bilingual captions. FastTranslate hybrid on Mac 0.25 and 0.64, cloud 9.76 and 24.40, Transync AI 39 and 75, Transpilot 59 and 139, XB Live Interpreter 69.80 and 119.70](Docs/Media/compare-en.svg)
+
+These examples cover one month of English–Chinese captions for an individual in mainland China. We compare estimated API charges with monthly plans and top-ups that cover the same hours. We exclude trials, annual discounts and existing credits. Some plans include extras like voice interpretation and meeting notes. Features, latency and translation quality vary.
+
+[Check the math and plans](Docs/Pricing.en.md) · [Transync AI](https://www.transyncai.com/zh/pricing/) · [Transpilot](https://transpilot.io/zh-cn/pricing) · [XB Live Interpreter](https://apps.apple.com/cn/app/%E5%B0%8F%E7%99%BD%E5%90%8C%E5%A3%B0%E4%BC%A0%E8%AF%91/id6807602149)
+
+## Why hybrid mode costs less on Mac
+
+Live captions take two steps. One model turns speech into text. A second translates it. In this example, transcription alone costs CNY 1.188 per hour in the cloud. Once you download Whisper on Mac and select **Local recognition / 本地识别**, the audio stays on your computer. **You only pay for text translation.**
+
+![One hour of captions. Local transcription is free and cloud transcription costs CNY 1.188. Add CNY 0.0318 for text translation for estimated totals of 0.03 and 1.22](Docs/Media/price-en.svg)
+
+Both examples use 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) per hour. Cloud mode adds 3,600 seconds of [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime). Speech density, previews, context and retries affect usage. Estimates exclude hardware and summaries.
+
+[Set up Whisper on Mac](Docs/Install.en.md#use-whisper-on-mac) · [Watch the calculators](Docs/Gallery.en.md#pricing) · [Try the offline sample](#your-first-session)
+
+## Live meeting translation
+
+**Shipping Friday or arriving Friday?** The one word you missed on a call can shift a delivery date by days. Check the original next to the translation. On Mac and Windows, meeting mode picks up your microphone and computer audio together. On Mac, you can also give each translation direction its own column.
 
 ![Mac captions fill in as the buyer asks about Friday and the supplier confirms the first 100 units, then switch to two columns](Docs/Media/mac-live.gif)
 
-*The app screens use a scripted conversation and sample translations. The clips are timed for reading. Each device runs independently.* [See the stills and how we captured them](Docs/Gallery.en.md)
+*The clips show running apps with sample dialogue and translations. Timing has been edited for readability. Each device runs independently and keeps its own history.* [See the gallery and capture notes](Docs/Gallery.en.md)
 
-## Leave the captions on top
+## Live video subtitles
 
-Watching a talk without subtitles? Select system audio on your computer and switch to floating captions. Make the type larger or hide the original when the slide gets crowded.
+Watching a talk without subtitles? Choose system audio on your computer and turn on floating captions. Move the text away from a chart or hide the original to give the slides more room. Android can also capture audio from apps that allow it.
 
 ![Windows floating captions switch to a larger font and then a compact translation-only view](Docs/Media/windows-overlay.gif)
 
-## Pass the phone across the table
+## Face-to-face translation
 
-On Android, choose the microphone and let each person speak in their own language. The split view keeps the two languages in separate sections. You can also listen to translations through your phone or capture audio from apps that allow it.
+Put an Android phone between you, choose your languages and turn on the microphone. Take turns speaking and follow both sides of the conversation. You can listen to the translations or split the screen into originals and translations.
 
 <p align="center">
   <a href="Docs/Media/android-live.gif"><img src="Docs/Media/android-live.gif" width="40%" alt="The Android app adds each line of a Chinese and English conversation as it is spoken"></a>
@@ -32,38 +54,28 @@ On Android, choose the microphone and let each person speak in their own languag
   <a href="Docs/Media/android-split.webp"><img src="Docs/Media/android-split.webp" width="40%" alt="The same exchange with original sentences at the top and translations below"></a>
 </p>
 
-## Reply without leaving the email
+## Translate selected text
 
-Select a sentence on Mac or Windows and choose **Translate**. The result appears next to the text. You can also summarize, explain, copy or read the selection aloud. On Windows, enable the toolbar from the main window or system tray first.
+Select a sentence in an email and click **Translate / 翻译** to see the translation next to it. The toolbar can also summarize, explain, copy or read text aloud. It works on Mac and Windows. On Windows, enable the toolbar in the main window or system tray first.
 
 ![In a sample email, selecting a request for a tracking number opens the five-action Mac toolbar and an inline Chinese translation](Docs/Media/mac-selection.gif)
 
-## Find the promise you made
+## Meeting transcripts and summaries
 
-The next morning, you remember a tracking number came up. Open the saved meeting on Mac and search for `tracking` in the original or translation. You can also generate a summary or export the conversation as Markdown.
+The next morning, you remember someone mentioned a tracking number. Search for `tracking` in the saved Mac transcript to find the promise in both languages. Export the conversation as Markdown or ask your configured chat service for a summary.
 
 ![A saved Mac meeting with a sample summary, then a search for tracking that returns the relevant sentence](Docs/Media/mac-history.gif)
 
-## What does an hour cost?
+## Your first session
 
-If you only need captions for one ten-minute call, a monthly plan is a hard sell. With FastTranslate you pay the provider for that call and can leave it at that. The built-in calculator works before you enter a key.
+1. **Preview the captions.** Choose **Next line / 下一句** in the offline sample. It uses preset text and needs no microphone, network or key.
+2. **Connect your account.** The app includes no API key or credits. Enter [your own Model Studio key for Beijing](https://www.alibabacloud.com/help/en/model-studio/get-api-key) under **Settings / 设置 → Services and models / 服务与模型**. A compatible Chat Completions API also works for text translation.
+3. **Choose an audio source.** On Mac, pick **Local recognition / 本地识别**, download Whisper under **Options / 同传选项** and choose Qwen-MT Flash for translation. All three platforms support cloud recognition. Check where your data will go, press **Start / 开始同传**, then **End / 结束同传** and save the transcript if you want to keep it.
 
-![One hour in Beijing costs an estimated CNY 1.1880 for speech recognition plus 0.0318 for translation, with zero markup, or about CNY 1.22](Docs/Media/price-en.svg)
-
-This example uses 3,600 seconds of [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) and 12,000 input plus 12,000 output tokens of [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) in Alibaba Cloud Model Studio's Beijing region. At the same pace, a 10-minute call is about **CNY 0.20** and a four-hour workshop about **CNY 4.88**. Region, model, previews, retries and actual usage affect your bill. Third-party gateways set their own rates.
-
-[Watch the calculator](Docs/Gallery.en.md#pricing) · [Rates and assumptions](Docs/Services.md#费用估算)
-
-## Try it without a key
-
-1. Open the offline example and choose **Next line / 下一句**. It uses preset text, leaves the microphone off and sends nothing.
-2. For a live session, add your [Beijing-region Model Studio key](https://www.alibabacloud.com/help/en/model-studio/get-api-key) under **Settings / 设置 → Services and models / 服务与模型**. Test recognition and translation separately. You can also choose a compatible text API.
-3. Choose an audio source, press **Start / 开始同传**, then **End / 结束同传** when you're done. Save the transcript if you want to revisit it.
-
-Online recognition sends audio to your speech provider. Online translation sends text to your translation provider. On Mac, you can download Whisper to transcribe audio locally. Translation can still use an online service. [Privacy](PRIVACY.md) · [Setup and troubleshooting](Docs/Install.en.md)
+Cloud speech recognition sends audio to your speech provider. Hybrid mode still needs an internet connection for translation. Your translation provider receives text, including previews and context when enabled. Get consent before you start. [Privacy](PRIVACY.md) · [Setup and troubleshooting](Docs/Install.en.md)
 
 ## Help improve FastTranslate
 
-[Report a problem](https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose) with your platform, app version and a short example you can safely share. Keep keys, recordings and private conversations out of public issues. [Report a security issue privately](SECURITY.md).
+[Report a problem](https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose) with your platform, app version and a short example you can safely share. Keep keys, recordings and private conversations out of public issues. [Report security issues privately](SECURITY.md).
 
 [Build from source](Docs/Build.md) · [Contribute](CONTRIBUTING.md) · [Apache 2.0](LICENSE) · [NOTICE](NOTICE) · [Third-party components](THIRD_PARTY_NOTICES.md)

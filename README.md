@@ -1,32 +1,52 @@
-[English](README.en.md) / **简体中文** · [图集](Docs/Gallery.md) · [安装](Docs/Install.md) · [发布说明](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)
+[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)
 
 # ![FastTranslate · 开源 AI 同传，支持 macOS、Android 和 Windows](Docs/Media/hero-zh.webp)
 
-**一小时双语同传，按[百炼北京区示例](#一小时的-122-元花在哪儿)估算约 1.22 元。** FastTranslate 是一款免费开源的 AI 同传工具。用自己的 API 密钥直连服务商，用多少付多少。我们不收会员费，也不在接口费上加价。
+**FastTranslate** 是一款免费开源的翻译工具，支持 [AI 会议同传](#ai-会议同传)、[视频即时翻译](#视频即时翻译)、[面对面翻译](#面对面翻译)、[划词翻译](#划词翻译)和[会议记录与总结](#会议记录与总结)。
+
+**Mac 本地识别免费，混合模式每小时约 0.03 元。** 这笔钱花在线上文字翻译上。Mac、Windows 和 Android 都支持全云端同传，按[百炼北京区相同用量](Docs/Pricing.md)估算，每小时约 **1.22 元**。用自己申请的 API 密钥直连服务商，按量付费，FastTranslate 不收会员费、不加价。
 
 **下载 1.1.0 公开测试版**　[Mac · Apple 芯片](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) · [Windows · x64](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) · [Android · APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk)
 
 Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。首次安装请先看[安装教程](Docs/Install.md)，核对 [SHA-256 校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt)。
 
-## 周五发货，还是周五到货？
+## 每周两场会，一个月多少钱？
 
-一场英文会议，可能只漏听了一个词，交货时间就差了好几天。FastTranslate 把原话和译文放在一起。听到 Friday，扫一眼原文，就知道对方说的是 ship 还是 arrive。
+每周两场，每场一小时，四周下来，Mac 混合模式的接口费约 **0.25 元**，全云端约 **9.76 元**。如果几乎每天都要开会，也可以直接看右边的 20 小时一栏。
 
-在 Mac 上，还可以把两个方向的对话分成左右两栏看。
+![每月 8 小时和 20 小时双语字幕费用，Mac 混合模式约 0.25 和 0.64 元，全云端约 9.76 和 24.40 元，同言翻译 39 和 75 元，Transpilot 59 和 139 元，小白同声传译 69.80 和 119.70 元](Docs/Media/compare-zh.svg)
+
+按中国大陆个人用户单月中英双语字幕比较。FastTranslate 估算接口费，其他产品按能覆盖该时长的月卡和加购包计算，未抵扣试用、年付优惠或已有余额。部分套餐还含语音同传、会议纪要等服务。图中只比较支出，各产品的功能、延迟和翻译质量会有差异。
+
+[查看套餐组合与计算过程](Docs/Pricing.md) · [同言翻译](https://www.transyncai.com/zh/pricing/) · [Transpilot](https://transpilot.io/zh-cn/pricing) · [小白同声传译](https://apps.apple.com/cn/app/%E5%B0%8F%E7%99%BD%E5%90%8C%E5%A3%B0%E4%BC%A0%E8%AF%91/id6807602149)
+
+## Mac 混合模式为什么便宜？
+
+同传要先把声音转成文字，再翻译文字。按下面的例子，一小时里光是线上语音识别就要 1.188 元。在 Mac 上下载 Whisper 并选中「本地识别」后，**音频留在电脑上，只需为线上文字翻译付费**。
+
+![一小时费用拆分。本地识别 0 元或云端识别 1.188 元，加上文字翻译 0.0318 元，分别约为 0.03 元和 1.22 元](Docs/Media/price-zh.svg)
+
+两种模式都按百炼 [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) 每小时输入、输出各 12,000 Token 估算。全云端另计 [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) 的 3,600 秒音频。实际用量会随语速、预译、上下文和重试变化。未计设备开销或会后总结。
+
+[在 Mac 开启本地识别](Docs/macOS.md#用-whisper-在本机识别) · [看三端费用估算演示](Docs/Gallery.md#费用估算) · [先试离线示例](#开始第一场同传)
+
+## AI 会议同传
+
+**周五发货，还是周五到货？** 听见 Friday，回头看一眼原文里的 ship 或 arrive，就能跟对方确认交期。Mac 和 Windows 的在线会议模式可以同时收听电脑声音和麦克风。Mac 还能按翻译方向分成两栏看。
 
 ![Mac 同传逐句显示周五发货和首批一百台的对话，随后切换为双栏](Docs/Media/mac-live.gif)
 
-*画面来自三端实际运行的客户端。对话和译文使用演示样例，动图节奏经过剪辑。三台设备各自运行，数据不会自动同步。* [查看高清截图与采集说明](Docs/Gallery.md)
+*演示来自实际运行的客户端，使用预设对话和译文。动图调整过节奏，三台设备各自运行，记录不会跨端同步。* [查看三端截图和采集说明](Docs/Gallery.md)
 
-## 视频没字幕？把翻译悬在画面上
+## 视频即时翻译
 
-听英文课程、看海外发布会时，选择电脑的系统声音，打开悬浮字幕。想看清投影片上的图表，就把字幕挪到一边，调大字号，或者只留一行译文。
+看没有中文字幕的课程或发布会，在电脑上选择系统声音，打开悬浮字幕。字幕挡住图表时，把它拖到空白处，或只显示译文。Android 也能翻译允许采集内部声音的应用。
 
 ![Windows 悬浮字幕调整字号、切换极简模式并隐藏原文](Docs/Media/windows-overlay.gif)
 
-## 面对面聊，把手机放在两个人中间
+## 面对面翻译
 
-在 Android 上选好语言，打开麦克风。你说中文，对方说英语，手机会把双方的话译给彼此。想让对方听到译文，可以打开播报。也可以像右图这样，把原文和译文分开看。
+把 Android 手机放在两个人中间，选好语言，打开麦克风。你说中文，对方说英语，双方都能看懂屏幕上的对话。还可以打开译文播报，或把原文和译文分屏显示。
 
 <p align="center">
   <a href="Docs/Media/android-live.gif"><img src="Docs/Media/android-live.gif" width="40%" alt="Android 双语对话逐句出现，先显示识别中的文字，再显示定稿和译文"></a>
@@ -34,38 +54,28 @@ Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。�
   <a href="Docs/Media/android-split.webp"><img src="Docs/Media/android-split.webp" width="40%" alt="Android 分屏模式，上方连续显示原文，下方显示对应译文"></a>
 </p>
 
-## 会后收到英文邮件，划一下就能看懂
+## 划词翻译
 
-选中一句话，点「翻译」，结果就出现在原文旁边。长邮件可以选「总结」，遇到不熟悉的术语可以点「解释」。工具条上还有复制和朗读。Mac 和 Windows 都能用，Windows 用户先从主窗或托盘开启「工具条」。
+会后收到一封英文邮件，选中一句话，点「翻译」，译文就出现在旁边。长邮件可以选「总结」，遇到生词点「解释」。工具条上还有复制和朗读。Mac 和 Windows 都能用，Windows 先从主窗或托盘开启「工具条」。
 
 ![在示例邮件中选中索要快递单号的英文，Mac 五项工具条和译文气泡依次出现](Docs/Media/mac-selection.gif)
 
-## 昨天答应客户的事，今天还能查到
+## 会议记录与总结
 
-只记得对方提过单号？打开 Mac 上保存的会议，搜 `tracking`，就能找到那句原话和译文。也可以生成会后总结，或把双语记录导出成 Markdown。
+昨天答应发快递单号，今天想再核对一下？在 Mac 保存的双语记录里搜 `tracking`，就能找到那句原话。还可以导出 Markdown，或调用配置的对话服务生成会议总结。
 
 ![Mac 会议记录展示示例总结，输入 tracking 后找到索要单号的原话](Docs/Media/mac-history.gif)
 
-## 一小时的 1.22 元花在哪儿？
+## 开始第一场同传
 
-偶尔接一通十分钟的跨国电话，值得为它买一个月的会员吗？用自己的账户接入，哪怕只开这一次，也能按实际用量付费。**还没填密钥，也可以先算算价格。**
+1. **先看效果。** 打开新手引导的离线示例，点「下一句」。这是预设对话，不收音、不联网，无需密钥。
+2. **连接自己的账户。** 安装包不含 API 密钥或赠送额度。在「设置 → 服务与模型」填入[自己申请的百炼北京地域密钥](https://help.aliyun.com/zh/model-studio/get-api-key)。文字翻译也可以用[兼容接口](Docs/Services.md#兼容接口)。
+3. **选择音源和识别方式。** Mac 可选「本地识别」，在「同传选项」下载 Whisper，翻译服务选「百炼 Qwen-MT Flash」。三端也可用线上识别。确认音源和数据去向，点「开始同传」，结束时点「结束同传」并按需保存。
 
-![百炼北京区一小时费用估算，语音识别 1.188 元，文字翻译 0.0318 元，软件加价 0 元，合计约 1.22 元](Docs/Media/price-zh.svg)
-
-上图按百炼北京区的 [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) 接收 3,600 秒音频、[Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) 翻译输入和输出各 12,000 Token 估算。按同样的用量比例，十分钟电话约 **0.20 元**，四小时培训约 **4.88 元**。地区、模型、预译、重试和实际用量都会影响账单。第三方网关可能另行收费。
-
-[看看不同时长的费用](Docs/Gallery.md#费用估算) · [查看单价和计算过程](Docs/Services.md#费用估算)
-
-## 第一次用，可以先不配密钥
-
-1. 打开新手引导里的离线示例，点「下一句」看看字幕效果。示例不收音、不联网。
-2. 要翻译自己的对话，在「设置 → 服务与模型」填入[百炼北京地域的 API 密钥](https://help.aliyun.com/zh/model-studio/get-api-key)，分别测试语音识别和翻译。文字翻译也可以用自己的兼容接口。
-3. 选好音源，点「开始同传」。聊完记得点「结束同传」，需要回看时保存记录。
-
-线上识别会把声音发给识别服务商，线上翻译会把文字发给翻译服务商。Mac 公开版可以下载 Whisper，在本机识别语音。文字翻译仍可能联网。[隐私说明](PRIVACY.md) · [服务配置](Docs/Services.md) · [安装与恢复](Docs/Upgrade.md)
+线上识别会发送音频。混合模式仍需联网翻译，文字会发给你选的翻译服务，包括启用的预译和上下文。请先征得参与者同意。[隐私说明](PRIVACY.md) · [服务配置](Docs/Services.md) · [升级与恢复](Docs/Upgrade.md)
 
 ## 一起把它做好
 
-遇到听错的词、别扭的译文，或者某个软件里划词没反应，欢迎[告诉我们](https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose)。请写明系统、版本和能复现问题的脱敏例句。请勿上传密钥、真实录音或私人聊天。[安全问题请私下报告](SECURITY.md)。
+听错了一个词、译文读着别扭，或者划词没反应？欢迎[告诉我们](https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose)。请附上系统、版本和脱敏例句，别上传密钥、真实录音或私人聊天。[安全问题请私下报告](SECURITY.md)。
 
 [Mac 使用指南](Docs/macOS.md) · [Windows](Windows/README.md) · [Android](Android/README.md) · [源码构建](Docs/Build.md) · [参与贡献](CONTRIBUTING.md) · [Apache 2.0](LICENSE) · [项目声明](NOTICE) · [第三方组件](THIRD_PARTY_NOTICES.md)

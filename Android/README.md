@@ -1,10 +1,12 @@
 # FastTranslate 安卓版
 
-FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「先体验离线示例」，无需密钥或录音权限。使用在线服务时，请填写自己的 API 密钥。客户端直连服务商，FastTranslate 不加价。语音通过阿里云百炼北京区识别，文字可用百炼或自定义兼容接口翻译。双语文字记录保存在本机，应用不保存录音文件。
+FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「先体验离线示例」，无需密钥或录音权限。安装包没有附带 API 密钥或额度。使用在线服务时，请自行申请并填写密钥。客户端直连服务商，FastTranslate 不加价。语音通过阿里云百炼北京区识别，文字可用百炼或自定义兼容接口翻译。双语文字记录保存在本机，应用不保存录音文件。
 
 [项目首页](../README.md) · [反馈安卓问题](https://github.com/YihuiLu/FastTranslate-OSS/issues) · [隐私说明](../PRIVACY.md)
 
-<img src="docs/home.png" width="280" alt="初次打开安卓同传主页，选择先体验离线示例或配置服务">
+<img src="../Docs/Media/android-sample.webp" width="280" alt="安卓内置离线示例使用预设对话，不收音、不联网">
+
+[面对面翻译演示](../Docs/Gallery.md#android) · [比较双语字幕费用](../Docs/Pricing.md)
 
 ## 安装与覆盖升级
 
