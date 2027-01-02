@@ -29,6 +29,11 @@ internal static class CaptionArchiveChecks
             check(markdown.Contains(line.Original) && markdown.Contains("> 电量为 85%" + Environment.NewLine + "> 示例"),
                 "caption export preserves bilingual text and quote line breaks");
 
+            var numeric = new CaptionLine(start, "42", "42", "法语 → 日语");
+            string numericText = CaptionArchive.Text(first with { Lines = [numeric] });
+            check(numericText.Contains("法语 → 日语") && numericText.Contains("> 42" + Environment.NewLine),
+                "identical source and translated numbers retain their own translated line and language label");
+
             var next = new CaptionLine(start.AddSeconds(2), "Second sentence", "");
             var revised = first with { Lines = [line, next] };
             bool blocked = false;

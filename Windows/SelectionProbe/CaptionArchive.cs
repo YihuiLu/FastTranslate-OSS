@@ -130,7 +130,7 @@ internal sealed class CaptionArchive(string? directory = null)
             if (!string.IsNullOrEmpty(line.Languages)) text.Append(" · ").Append(line.Languages);
             text.AppendLine().AppendLine()
                 .AppendLine(line.Original).AppendLine();
-            if (!string.IsNullOrWhiteSpace(line.Translation) && line.Translation != line.Original)
+            if (!string.IsNullOrWhiteSpace(line.Translation))
                 text.Append("> ").AppendLine(line.Translation.ReplaceLineEndings(Environment.NewLine + "> ")).AppendLine();
         }
         return text.ToString();
