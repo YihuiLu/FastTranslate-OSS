@@ -1,0 +1,71 @@
+"""Check the static site and release links. / 检查静态官网与发布链接。"""
+import re
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "Site"
+BASE = "https://blog.yifeilu.cn/fasttranslate/"
+RELEASES = "https://github.com/YihuiLu/FastTranslate-OSS/releases/download/"
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.links = []
+        self.ids = []
+        self.feed(path.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if key in {"src", "href", "poster"}:
+                self.links.append(value)
+            if key == "id":
+                self.ids.append(value)
+
+
+class SiteTests(unittest.TestCase):
+    def test_links(self):
+        pages = {file: Page(file) for file in SITE.rglob("*.html")}
+        self.assertIn(SITE / "guide/index.html", pages)
+        self.assertIn(SITE / "index.html", pages)
+        for file, page in pages.items():
+            self.assertEqual(len(page.ids), len(set(page.ids)))
+            for link in page.links:
+                url = urlsplit(link)
+                if url.scheme:
+                    self.assertEqual(url.scheme, "https")
+                    continue
+                dest = (file.parent / url.path).resolve() if url.path else file
+                if dest.is_dir():
+                    dest = dest / "index.html"
+                self.assertIn(SITE, dest.parents)
+                self.assertTrue(dest.is_file(), link)
+                if url.fragment:
+                    self.assertIn(url.fragment, pages[dest].ids)
+        css = (SITE / "style.css").read_text(encoding="utf-8")
+        js = (SITE / "main.js").read_text(encoding="utf-8")
+        for asset in re.findall(r"url\((assets/[^)]+)\)", css):
+            self.assertTrue((SITE / asset).is_file(), asset)
+        for image in re.findall(r'"((?:mac|android|windows)-[a-z-]+)"', js):
+            self.assertTrue((SITE / "assets" / (image + ".webp")).is_file(), image)
+
+    def test_release_and_demo(self):
+        home = (SITE / "index.html").read_text(encoding="utf-8")
+        guide = (SITE / "guide/index.html").read_text(encoding="utf-8")
+        packages = [link for link in Page(SITE / "index.html").links
+                    if link.endswith((".dmg", ".apk", ".exe"))]
+        self.assertEqual(len(packages), 3)
+        self.assertEqual(len(set(re.findall(r"<code>([a-f0-9]{64})</code>", home))), 3)
+        video = re.search(r'<video [^>]*src="([^"]+\.mp4)"', home).group(1)
+        self.assertTrue(video.startswith(BASE))
+        for readme in ["README.md", "README.en.md"]:
+            text = (ROOT / readme).read_text(encoding="utf-8")
+            self.assertIn(BASE + "guide/", text)
+            self.assertIn(video, text)
+            for package in packages:
+                self.assertTrue(package.startswith(RELEASES))
+                self.assertIn(package, text)
+                self.assertIn(package, guide)

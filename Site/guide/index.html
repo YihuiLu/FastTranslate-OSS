@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三分钟上手 · FastTranslate</title>
+<meta name="description" content="下载适合你设备的版本，体验双语字幕，配置百炼，完成第一次同传。">
+<meta name="theme-color" content="#0443a2">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website"><meta property="og:title" content="三分钟上手 · FastTranslate">
+<meta property="og:description" content="下载适合你设备的版本，体验双语字幕，配置百炼，完成第一次同传。">
+<meta property="og:image" content="https://blog.yifeilu.cn/fasttranslate/assets/share.jpg">
+<meta property="og:url" content="https://blog.yifeilu.cn/fasttranslate/guide/">
+<link rel="canonical" href="https://blog.yifeilu.cn/fasttranslate/guide/">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../style.css">
+<script src="../main.js" defer></script>
+</head>
+<body class="guide">
+<div class="band"><header class="wrap"><a class="brand" href="../"><img src="../assets/icon.png" width="40" height="40" alt="">FastTranslate</a>
+<nav aria-label="主导航"><a href="../#features">功能</a><a href="../#prices">费用</a><a class="guideLink" href="./">三分钟上手</a><a href="../#download">下载</a></nav>
+<a class="git" href="https://github.com/YihuiLu/FastTranslate-OSS" aria-label="GitHub 开源仓库"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.55v-2.1c-3.24.7-3.93-1.37-3.93-1.37-.52-1.36-1.28-1.72-1.28-1.72-1.06-.72.08-.71.08-.71 1.17.07 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.39.96.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.75 0-1.28.46-2.32 1.19-3.14-.11-.3-.51-1.5.12-3.1 0 0 .98-.31 3.19 1.19a11.06 11.06 0 0 1 5.82 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.8.12 3.1.74.82 1.19 1.86 1.19 3.14 0 4.47-2.72 5.45-5.31 5.74.42.36.79 1.06.79 2.15v3.15c0 .3.2.65.8.54A11.6 11.6 0 0 0 12 .7Z"/></svg><span>GitHub</span></a></header></div>
+<main class="wrap tutorial">
+<div class="intro"><span class="kicker">FastTranslate　/　1.2.0 公开测试版</span>
+<h1>三分钟，试一次 AI 同传</h1>
+<p>先看一段对话，再用自己的麦克风试一句。三分钟按已有百炼账号估计，注册和下载时间另计。</p>
+<div class="choices" aria-label="选择设备"><a id="mac" href="?device=mac">macOS</a><a id="win" href="?device=win">Windows</a><a id="android" href="?device=android">Android</a></div>
+</div>
+<section class="step">
+<div><span class="kicker">00:00</span><h2>装好客户端</h2>
+<div data-device="mac"><b class="os">macOS</b><p>Apple 芯片 · macOS 13.3+。先退出旧版，打开 DMG，把应用拖入「应用程序」，从那里启动。临时签名，未经 Apple 公证。含 Whisper，模型需另行下载。</p>
+<a class="blue button" href="https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg">下载 macOS 版 ↓</a></div>
+<div data-device="win"><b class="os">Windows</b><p>Windows 11 · x64。退出托盘中的旧版，运行 EXE，按提示安装后从开始菜单打开。安装包未签名，可能提示未知发布者。已包含 .NET 运行时。</p>
+<a class="blue button" href="https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe">下载 Windows 版 ↓</a></div>
+<div data-device="android"><b class="os">Android</b><p>Android 10 及以上。用系统浏览器下载并打开 APK。已有旧版就覆盖安装，保留配置和记录。项目证书签名。更新时选择覆盖安装，签名不符请停止。</p>
+<a class="blue button" href="https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk">下载 Android 版 ↓</a></div>
+<p class="hint">打开前请按<a href="https://github.com/YihuiLu/FastTranslate-OSS/blob/main/Docs/Install.md">安装说明</a>核对 <a href="https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt">SHA-256</a>。若来源可疑或提示存在威胁，请停止安装。</p></div>
+<div class="screens"><div data-device="mac"><b class="os">macOS</b><a class="screen" href="../assets/welcome.webp" target="_blank" rel="noopener"><img src="../assets/welcome.webp" alt="客户端界面，点按查看大图"></a></div>
+<div data-device="win"><b class="os">Windows</b><a class="screen" href="../assets/windows-main.webp" target="_blank" rel="noopener"><img src="../assets/windows-main.webp" alt="客户端界面，点按查看大图"></a></div>
+<div data-device="android"><b class="os">Android</b><a class="screen" href="../assets/android-sample.webp" target="_blank" rel="noopener"><img src="../assets/android-sample.webp" alt="客户端界面，点按查看大图"></a></div></div>
+</section>
+<section class="step"><div><span class="kicker">00:35</span><h2>听懂「周五」指哪天</h2>
+<p><span class="onScreen">点「下一句」，看看对方承诺的是发货还是到货。</span><span class="onPaper">客户问周五能否到货，答复说周五发货、周一到货。</span>这里是预置示例，不录音，也不调用接口。打开客户端的新手示例也可以先试一遍。</p></div>
+<div class="try"><div aria-live="polite"><div id="source" lang="en">Will it arrive on Friday?</div><strong id="target">周五能到货吗？</strong></div><button class="button white" id="next">下一句 →</button></div>
+</section>
+<section class="step"><div><span class="kicker">00:55</span><h2>申请自己的百炼密钥</h2>
+<p>已有北京地域的密钥就跳到下一步。首次使用，按<a href="https://help.aliyun.com/zh/model-studio/get-api-key" target="_blank" rel="noopener">百炼官方教程 ↗</a>登录并开通服务。线上调用按量计费，由百炼直接收取。</p></div>
+<div class="callout"><b>华北 2（北京）</b><p>进入「API Key」，点「创建 API-KEY」，选择有权限的业务空间，确认后立即复制并妥善保管。</p><p>只把密钥填进客户端。不要发给别人，也不要把它放进反馈截图。</p></div>
+</section>
+<section class="step"><div><span class="kicker">01:35</span><h2>让语音和翻译都连通</h2>
+<div data-device="mac"><b class="os">macOS</b><p>进入「设置 → 服务与密钥 → 百炼」。粘贴密钥并「保存到钥匙串」，分别点「测试翻译」和「测试语音识别」。</p></div>
+<div data-device="win"><b class="os">Windows</b><p>进入「设置 → 服务与密钥」，选择「配置百炼密钥」，粘贴后点「保存并使用」。依次「检测翻译」和「测试百炼连接」。</p></div>
+<div data-device="android"><b class="os">Android</b><p>打开「设置 → 翻译方案」，点「配置百炼密钥」，粘贴后检测，再点「保存并使用百炼」。检查语音识别和文字翻译两项。</p></div>
+<p class="hint">连接失败时，检查密钥地域、账户额度和模型权限。首次体验建议用百炼云端识别与翻译。<a href="https://github.com/YihuiLu/FastTranslate-OSS/blob/main/Docs/Services.md">服务配置详情 ↗</a></p></div>
+<div class="screens"><div data-device="mac"><b class="os">macOS</b><a class="screen" href="../assets/bailian.webp" target="_blank" rel="noopener"><img src="../assets/bailian.webp" alt="百炼配置入口，点按查看大图"></a></div>
+<div data-device="win"><b class="os">Windows</b><a class="screen" href="../assets/windows-plan.webp" target="_blank" rel="noopener"><img src="../assets/windows-plan.webp" alt="百炼配置入口，点按查看大图"></a></div>
+<div data-device="android"><b class="os">Android</b><a class="screen" href="../assets/android-plan.webp" target="_blank" rel="noopener"><img src="../assets/android-plan.webp" alt="百炼配置入口，点按查看大图"></a></div></div>
+</section>
+<section class="step"><div><span class="kicker">02:20</span><h2>说一句，核对时间</h2>
+<p>打开「AI 同传」，选择麦克风和中英互译。点「开始同传」，允许麦克风权限。对着设备说「会议改到下午三点」，稍等片刻，核对译文里的时间。</p>
+<p>点「结束同传」，确认收音停止，按需保存。正式会议请先征得参会人同意，云端模式会发送声音和文字给服务商。</p></div>
+<div class="try"><div lang="en">The meeting has been moved to <em>3 PM</em>.</div><strong>会议改到<em>下午三点</em>。</strong><small>译文示例 · 表达可以不同，时间要对</small></div>
+</section>
+<section class="step extra"><div><span class="kicker">03:00　/　下一步</span><h2>经常开会，怎么省钱？</h2>
+<div data-device="mac"><b class="os">macOS</b><p>在「设置 → 本地模型」下载并选用 Whisper Base，启用混合模式。确认识别在本机运行，文字翻译继续使用百炼。</p></div>
+<div data-device="win"><b class="os">Windows</b><p>在「设置 → 翻译方案」开启「在这台电脑上识别语音」，下载 Whisper Base。可优先选 GPU。回到同传，关闭「仅转写」才能显示译文。</p></div>
+<div data-device="android"><b class="os">Android</b><p>Android 当前使用云端识别。用完及时结束同传。长会议可以换用 Mac 或 Windows，下载 Whisper，让电脑本地识别声音，只把文字送去翻译。</p></div>
+<a class="textlink" href="../#prices">按会议时长算一算 →</a></div>
+<div class="screens"><div data-device="mac"><b class="os">macOS</b><a class="screen" href="../assets/mac-hybrid.webp" target="_blank" rel="noopener"><img src="../assets/mac-hybrid.webp" alt="电脑端的混合模式，点按查看大图"></a></div>
+<div data-device="win"><b class="os">Windows</b><a class="screen" href="../assets/windows-local.webp" target="_blank" rel="noopener"><img src="../assets/windows-local.webp" alt="电脑端的混合模式，点按查看大图"></a></div>
+<div data-device="android"><b class="os">Android</b><a class="screen" href="../assets/hybrid-cost.webp" target="_blank" rel="noopener"><img src="../assets/hybrid-cost.webp" alt="电脑端的混合模式，点按查看大图"></a></div></div>
+</section>
+<div class="printlink"><img width="78" height="78" src="../assets/site-qr.png" alt="官网二维码"><div><b>FastTranslate</b><br><a href="https://blog.yifeilu.cn/fasttranslate/">blog.yifeilu.cn/fasttranslate/</a></div></div>
+</main>
+<footer><div class="wrap"><div><b>FastTranslate</b>　Apache 2.0 开源</div><a href="https://github.com/YihuiLu/FastTranslate-OSS/blob/main/PRIVACY.md">隐私说明</a><a href="https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose">反馈问题</a><a href="https://github.com/YihuiLu/FastTranslate-OSS">GitHub ↗</a><a href="../">返回首页</a></div></footer>
+</body></html>

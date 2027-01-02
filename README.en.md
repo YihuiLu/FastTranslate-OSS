@@ -2,6 +2,8 @@
 
 # ![FastTranslate · Open-source live translation for macOS, Android and Windows](Docs/Media/hero-en.webp)
 
+[Website](https://blog.yifeilu.cn/fasttranslate/) · [30-second demo](https://blog.yifeilu.cn/fasttranslate/fasttranslate-1.2-demo.mp4) · [Three-minute guide](https://blog.yifeilu.cn/fasttranslate/guide/) · [Cost calculator](https://blog.yifeilu.cn/fasttranslate/#prices) (in Chinese)
+
 **FastTranslate is a free, open-source translation app.** Follow [meetings](#live-meeting-translation) and [videos](#live-video-subtitles) with bilingual captions, [talk face to face](#face-to-face-translation), [translate selected text](#translate-selected-text) and [look up what you agreed to](#meeting-transcripts-and-summaries).
 
 **Local speech recognition is free on Mac and Windows.** In hybrid mode you pay only for online text translation, about **CNY 0.03 per hour**. Cloud recognition and translation on Mac, Windows or Android cost about **CNY 1.22 per hour** in our [Beijing example](Docs/Pricing.en.md). Connect directly with an API key from your provider and pay them for what you use. FastTranslate charges no subscription or markup.

@@ -2,6 +2,8 @@
 
 # ![FastTranslate · 开源 AI 同传，支持 macOS、Android 和 Windows](Docs/Media/hero-zh.webp)
 
+[产品官网](https://blog.yifeilu.cn/fasttranslate/)　·　[看 30 秒演示](https://blog.yifeilu.cn/fasttranslate/fasttranslate-1.2-demo.mp4)　·　[三分钟上手](https://blog.yifeilu.cn/fasttranslate/guide/)　·　[按会议时长估算费用](https://blog.yifeilu.cn/fasttranslate/#prices)
+
 **FastTranslate** 是一款免费开源的翻译工具，支持 [AI 会议同传](#ai-会议同传)、[视频即时翻译](#视频即时翻译)、[面对面翻译](#面对面翻译)、[划词翻译](#划词翻译)和[会议记录与总结](#会议记录与总结)。
 
 **Mac 和 Windows 本地识别免接口费，混合模式每小时约 0.03 元。** 这笔钱花在线上文字翻译上。Mac、Windows 和 Android 都支持全云端同传，按[百炼北京区相同用量](Docs/Pricing.md)估算，每小时约 **1.22 元**。用自己申请的 API 密钥直连服务商，按量付费，FastTranslate 不收会员费、不加价。
