@@ -18,20 +18,64 @@ final class Prefs {
         return new CredentialStore(get(context));
     }
 
-    static final String CUSTOM = "use_compatible_text", URL = "compatible_url", MODEL = "compatible_model";
+    static final String CUSTOM = "use_compatible_text", URL = "compatible_url", PROVIDER = "text_provider";
 
-    static boolean custom(SharedPreferences prefs) { return prefs.getBoolean(CUSTOM, false); }
+    static TextProvider provider(SharedPreferences prefs) {
+        try {
+            return TextProvider.fromPreferences(prefs.getString(PROVIDER, ""), prefs.getBoolean(CUSTOM, false));
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
+    static boolean custom(SharedPreferences prefs) { return provider(prefs) != TextProvider.BAILIAN; }
+
+    static String providerName(SharedPreferences prefs) {
+        TextProvider provider = provider(prefs);
+        return provider == null ? "待配置" : provider.title;
+    }
 
     static String textHost(SharedPreferences prefs) {
-        if (!custom(prefs)) return "百炼";
-        try { return TranslationRoute.compatibleUrl(prefs.getString(URL, "")).host(); }
+        TextProvider provider = provider(prefs);
+        if (provider == null) return "待配置";
+        if (provider == TextProvider.BAILIAN) return "百炼";
+        try { return TranslationRoute.compatibleUrl(provider.address(prefs)).host(); }
         catch (IllegalArgumentException e) { return "兼容接口待配置"; }
     }
 
+    static SharedPreferences.Editor activate(SharedPreferences prefs, TextProvider provider) {
+        return prefs.edit().putString(PROVIDER, provider.id).remove(CUSTOM).putBoolean("confirmed", false);
+    }
+
     static TranslationRoute route(SharedPreferences prefs) throws java.io.IOException, java.security.GeneralSecurityException {
-        if (!custom(prefs)) return TranslationRoute.official(new CredentialStore(prefs).read(), model(prefs));
-        String url = TranslationRoute.compatibleUrl(prefs.getString(URL, "")).toString();
-        return TranslationRoute.compatible(url, new CredentialStore(prefs, url).read(), prefs.getString(MODEL, ""));
+        TextProvider provider = provider(prefs);
+        if (provider == null) throw new IllegalArgumentException("请重新选择翻译服务");
+        return route(prefs, provider, provider.model(prefs));
+    }
+
+    static TranslationRoute route(SharedPreferences prefs, TextProvider provider, String model)
+            throws java.io.IOException, java.security.GeneralSecurityException {
+        String key = provider.credentials(prefs).read();
+        return provider == TextProvider.BAILIAN ? TranslationRoute.official(key, model)
+                : TranslationRoute.compatible(provider.address(prefs), key, model);
+    }
+
+    static boolean reusedKey(SharedPreferences prefs, TextProvider provider, String key)
+            throws java.io.IOException, java.security.GeneralSecurityException {
+        for (TextProvider other : TextProvider.values()) {
+            if (other != provider && key.equals(other.credentials(prefs).read())) return true;
+        }
+        return false;
+    }
+
+    static void remove(SharedPreferences prefs, TextProvider provider) throws java.io.IOException {
+        SharedPreferences.Editor changes = prefs.edit().remove("confirmed");
+        if (provider == TextProvider.CUSTOM) changes.remove(URL);
+        if (provider != TextProvider.BAILIAN) {
+            if (provider == provider(prefs)) changes.putString(PROVIDER, TextProvider.BAILIAN.id).remove(CUSTOM);
+            changes.remove(provider.modelKey());
+        }
+        provider.credentials(prefs).clear(changes);
     }
 
     static ConversationLanguage partner(SharedPreferences prefs) {

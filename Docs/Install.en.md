@@ -1,4 +1,4 @@
-# FastTranslate 1.1.0 public beta
+# FastTranslate 1.2.0 public beta
 
 [Overview](../README.en.md) · [Installation guide in Chinese / 中文安装指南](Install.md)
 
@@ -6,26 +6,26 @@ The interface is in Chinese. Look for the labels in bold below.
 
 ## Download and verify
 
-Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
+Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
 
 | Device | Download |
 | --- | --- |
-| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) |
-| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) |
+| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
+| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
 
-Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.1.0.apk` before transferring the verified file to your phone.
+Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.2.0.apk` before transferring the verified file to your phone.
 
 **Mac Terminal**
 
 ```sh
-shasum -a 256 FastTranslate-macOS-1.1.0-arm64.dmg
+shasum -a 256 FastTranslate-macOS-1.2.0-arm64.dmg
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.1.0-x64.exe | Format-List
+Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.2.0-x64.exe | Format-List
 ```
 
 Compare all 64 hexadecimal digits with the matching filename's entry. A checksum cannot establish publisher identity. Stop on a mismatch, an untrusted source, a malware warning or a policy block. Keep security protections enabled.
@@ -41,23 +41,31 @@ Compare all 64 hexadecimal digits with the matching filename's entry. A checksum
 ## Try a conversation
 
 1. In the welcome screen's offline sample, select **Next line / 下一句** to preview captions without a key, microphone or internet connection.
-2. For live captions, open **Settings / 设置 → Services and models / 服务与模型**. Save your own [Alibaba Cloud Model Studio API key](https://www.alibabacloud.com/help/en/model-studio/get-api-key) for the **Beijing** region on each device. Test speech recognition and translation separately. Tests may incur charges.
+2. For live captions, open **Settings / 设置 → Translation plan / 翻译方案**. Save your own [Alibaba Cloud Model Studio API key](https://www.alibabacloud.com/help/en/model-studio/get-api-key) for the **Beijing** region on each device. Test speech recognition and translation separately. Tests may incur charges.
 3. Open **Live captions / AI 同传** on desktop or use the Android home screen. Choose your microphone, select **Start / 开始同传** and say “Can we ship on Friday?” Try **Floating captions / 悬浮字幕**, then select **End / 结束同传** to stop listening.
+
+For text, choose Model Studio, DeepSeek, SiliconFlow or a compatible Chat Completions service in **Services and keys / 服务与密钥** on desktop or **Translation plan / 翻译方案** on Android. Use a separate key for each provider. Cloud speech still needs a speech provider key.
+
+## Use Whisper on Windows
+
+1. In **Settings / 设置 → Translation plan / 翻译方案**, turn on **Local recognition / 在这台电脑上识别语音**.
+2. Open **Live captions / AI 同传**, download Whisper Base and start with the automatic GPU option. The initial Vulkan setup may take several seconds. You can switch to CPU if your driver lacks support.
+3. For original text alone choose **Transcribe only / 仅转写**. For bilingual captions, turn that option off and check the translation provider. Speech stays on your computer in both cases.
 
 ## Use Whisper on Mac
 
-Hybrid mode combines local recognition and online text translation. In the Mac public beta, you choose these settings separately.
+Hybrid mode combines local recognition and online text translation. Start with the hybrid plan, then check both services before recording.
 
-1. Under **Settings / 设置 → Services and models / 服务与模型**, enter your own Beijing key under **Alibaba Cloud Model Studio / 阿里云百炼**. Choose **Save to Keychain / 保存到钥匙串**. Under **Services by task / 按任务选择服务**, choose Qwen-MT Flash for translation.
-2. Press ⌘2 for **Live captions / AI 同传**. Choose an audio source and **Local recognition / 本地识别**. Open **Options / 同传选项 → Speech model / 识别模型**. Select Whisper Base and click **Download model / 下载模型**. The first download needs access to Hugging Face and is about 142 MB.
-3. Wait for **Model ready / 本地模型已就绪**. Check the **Audio stays on this Mac / 声音仅在本机识别** notice and the translation provider before starting. Online translation still needs a connection and sends text, including previews and context if enabled.
+1. Under **Settings / 设置 → Services and keys / 服务与密钥**, enter your own Beijing key under **Alibaba Cloud Model Studio / 阿里云百炼**. Choose **Save to Keychain / 保存到钥匙串**. Under **Services by task / 按任务分配**, choose Qwen-MT Flash for translation.
+2. Open **Settings / 设置 → Local models / 本地模型**. Select Whisper Base and click **Download and select / 下载并选择**. The first download needs access to Hugging Face and is about 142 MB.
+3. Click **Enable hybrid mode / 启用混合模式**, press ⌘2 and choose your audio source. Check the **Audio stays on this Mac / 声音仅在本机识别** notice and the translation provider before starting. Online translation still needs a connection and sends text, including previews and context if enabled.
 
-The **Local recognition / 本地识别** checkbox in the cost calculator only changes the estimate. [Watch it change](Gallery.en.md#pricing) · [Compare monthly costs](Pricing.en.md)
+The **Local recognition / 本地识别** control in the cost calculator only changes the estimate. [Watch it change](Gallery.en.md#pricing) · [Compare monthly costs](Pricing.en.md)
 
 ## Common questions
 
 **Why do I see the original without a translation?** Check translation model access and account balance. A compatible Chat Completions endpoint handles text only. Speech recognition needs separate configuration.
 
-**What does an hour cost?** In the Beijing region, 3,600 seconds of [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) plus 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) cost an estimated **CNY 1.22**. With local recognition on Mac, only the **CNY 0.03** estimated translation charge remains. Your provider bills you directly. FastTranslate adds no markup. [Usage and pricing assumptions](Pricing.en.md)
+**What does an hour cost?** In the Beijing region, 3,600 seconds of [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) plus 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) cost an estimated **CNY 1.22**. With local recognition on Mac or Windows, only the **CNY 0.03** estimated translation charge remains. Your provider bills you directly. FastTranslate adds no markup. [Usage and pricing assumptions](Pricing.en.md)
 
-**What leaves my device?** Online recognition sends audio to your speech provider. Online translation sends text to your translation provider, even when you download and use Whisper locally on Mac. [Privacy details](../PRIVACY.md)
+**What leaves my device?** Online recognition sends audio to your speech provider. Online translation sends text to your translation provider, even when you download and use Whisper locally on Mac or Windows. [Privacy details](../PRIVACY.md)

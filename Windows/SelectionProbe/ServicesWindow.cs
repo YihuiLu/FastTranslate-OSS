@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Channels;
@@ -11,13 +12,20 @@ namespace FastTranslate.Windows;
 
 internal sealed partial class Probe
 {
-    private CompatibleCredential customFile = null!;
+    private int activeProvider;
+    private CompatibleCredential[] stores = [];
+    private CompatibleCredential customFile => stores[activeProvider];
+    private CompatibleCredential editor => stores[Math.Max(0, View.Provider.SelectedIndex)];
+    private bool comparing;
     private bool useCustom;
     private Uri? currentAddress;
     private string currentModel = "";
     private CancellationTokenSource? testing;
     private int example;
     private readonly CostSurface costs = new();
+
+    private bool LocalOnly => View.LocalRecognition.IsChecked == true &&
+        (captions?.OfflineOnly.IsChecked ?? originalPreferences.TranscribeOnly);
 
     private string Destination => useCustom ? currentAddress?.Authority ?? "未配置的兼容接口" : "百炼（北京）";
 
@@ -34,7 +42,26 @@ internal sealed partial class Probe
     {
         string folder = settingsPath != null ? Path.GetDirectoryName(Path.GetFullPath(settingsPath))!
             : Path.GetDirectoryName(TranslationCredential.StoragePath)!;
-        customFile = new(Path.Combine(folder, "compatible.dpapi"));
+        var generic = new CompatibleCredential(Path.Combine(folder, "compatible.dpapi"));
+        stores = [generic, generic, new(Path.Combine(folder, "deepseek.dpapi")), new(Path.Combine(folder, "siliconflow.dpapi"))];
+        activeProvider = originalPreferences.TextProvider;
+        View.LocalRecognition.IsChecked = originalPreferences.LocalRecognition;
+        void SwitchPlan(object sender, Wpf.RoutedEventArgs args)
+        {
+            SavePreferences();
+            ShowServiceState();
+        }
+        View.LocalRecognition.Checked += SwitchPlan;
+        View.LocalRecognition.Unchecked += SwitchPlan;
+        View.PlanSetup.Click += (_, _) => ShowSettings(View.Providers);
+        View.PlanCaptions.Click += (_, _) => ShowCaptions();
+        View.PlanCost.Click += (_, _) => ShowCosts();
+        View.PlanCompare.Click += (_, _) => ShowSettings(View.Compare);
+        View.ProvidersTab.Click += (_, _) => ShowSettings(View.Providers);
+        View.CompareTab.Click += (_, _) => ShowSettings(View.Compare);
+        View.OpenGuide.Click += (_, _) => OpenGuide();
+        View.RunCompare.Click += async (_, _) => await CompareModels();
+        View.CancelCompare.Click += (_, _) => testing?.Cancel();
         if (settingsPath != null) history = new(Path.Combine(folder, "CaptionRecords"));
         useCustom = originalPreferences.UseCompatible;
         View.Costs.Content = costs;
@@ -53,11 +80,7 @@ internal sealed partial class Probe
         View.ShowWelcome.Click += (_, _) => Welcome();
         View.Connect.Click += (_, _) => ShowSettings();
         View.Demo.Click += (_, _) => ShowExample();
-        View.Provider.SelectionChanged += (_, _) =>
-        {
-            View.CustomKey.Clear();
-            ToggleFields();
-        };
+        View.Provider.SelectionChanged += (_, _) => LoadEditor();
         View.ManageBailian.Click += (_, _) =>
         {
             if (captions?.Running == true) return;
@@ -98,7 +121,7 @@ internal sealed partial class Probe
     {
         currentAddress = null;
         currentModel = "";
-        if (!customFile.IsSaved) return;
+        if (!useCustom || !customFile.IsSaved) return;
         try
         {
             var profile = customFile.Read();
@@ -116,14 +139,96 @@ internal sealed partial class Probe
         View.TextTest.Text = View.SpeechTest.Text = "未检测";
     }
 
+    private void LoadEditor()
+    {
+        View.CustomKey.Clear();
+        int index = View.Provider.SelectedIndex;
+        View.Address.IsReadOnly = index >= 2;
+        View.Address.Text = index switch { 2 => CompatibleProfile.DeepSeek, 3 => CompatibleProfile.SiliconFlow, _ => "" };
+        View.ApiModel.Text = index switch { 2 => CompatibleProfile.DeepSeekModel, 3 => CompatibleProfile.SiliconFlowModel, _ => "" };
+        ToggleFields();
+        if (index <= 0 || !editor.IsSaved) return;
+        try
+        {
+            var saved = editor.Read();
+            if (index >= 2 && saved.Endpoint.AbsoluteUri != View.Address.Text)
+                throw new TranslationException("已保存的服务地址不符，请重新配置。");
+            View.Address.Text = saved.Endpoint.AbsoluteUri;
+            View.ApiModel.Text = saved.Model;
+        }
+        catch (TranslationException e) { View.ServiceStatus.Text = e.Message; }
+    }
+
+    private void OpenGuide()
+    {
+        string url = View.Provider.SelectedIndex switch
+        {
+            2 => "https://platform.deepseek.com/api_keys",
+            3 => "https://cloud.siliconflow.cn/account/ak",
+            _ => "https://help.aliyun.com/zh/model-studio/get-api-key"
+        };
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception) { View.ServiceStatus.Text = "无法打开浏览器，请前往服务商官网。"; }
+    }
+
+    private void DescribeComparison()
+    {
+        if (comparing) return;
+        View.CompareInfo.Text = "点击后仅发送下方例句，分别请求百炼 Flash 和 " +
+            (useCustom ? $"{Destination} 的 {currentModel}" : "百炼 Plus") +
+            "，可能产生少量费用。需先配置百炼密钥。";
+        View.ResultA.Text = "Qwen-MT Flash";
+        View.ResultB.Text = useCustom ? currentModel : "Qwen-MT Plus";
+    }
+
+    private async Task CompareModels()
+    {
+        if (testing != null || captions?.Running == true) return;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(42));
+        comparing = true;
+        testing = deadline;
+        ShowServiceState();
+        string sample = View.CompareSource.Text;
+        async Task Run(UI.TextBlock target, string name, TranslationModel model, bool custom)
+        {
+            target.Text = name + "  ·  正在试译…";
+            var timer = Stopwatch.StartNew();
+            try
+            {
+                deadline.Token.ThrowIfCancellationRequested();
+                var result = await TranslationService.TranslateAsync(sample, custom ? "" : TranslationCredential.Read(),
+                    model, TranslationDirection.ToChinese, deadline.Token, custom ? SelectedProfile() : null);
+                target.Text = $"{name}  ·  {timer.ElapsedMilliseconds} ms\n{result}";
+            }
+            catch (OperationCanceledException) { target.Text = name + "  ·  已取消或超时"; }
+            catch (TranslationException error) { target.Text = name + "  ·  " + error.Message; }
+            catch (Exception) { target.Text = name + "  ·  请求失败，请检查网络。"; }
+        }
+        try
+        {
+            await Task.WhenAll(Run(View.ResultA, "Qwen-MT Flash", TranslationModel.Flash, false),
+                Run(View.ResultB, useCustom ? currentModel : "Qwen-MT Plus", TranslationModel.Plus, useCustom));
+        }
+        finally
+        {
+            comparing = false;
+            testing = null;
+            if (!IsDisposed && !Disposing) ShowServiceState();
+        }
+    }
+
     private void ToggleFields()
     {
-        bool custom = View.Provider.SelectedIndex == 1;
+        int provider = View.Provider.SelectedIndex;
+        bool custom = provider > 0;
         View.CustomFields.Visibility = View.RemoveService.Visibility = custom ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
+        View.OpenGuide.Visibility = provider == 1 ? Wpf.Visibility.Collapsed : Wpf.Visibility.Visible;
+        View.OpenGuide.Content = provider switch { 2 => "获取 DeepSeek 密钥 ↗", 3 => "前往硅基流动 ↗", _ => "百炼密钥获取指南 ↗" };
+        View.AddressHint.Text = provider == 1 ? "例如 https://api.example.com/v1/chat/completions" : "官方地址固定。自定义地址请选择兼容 API。";
         View.ServiceHint.Text = custom
-            ? "兼容接口接收文本、划词、总结、解释和同传文字。语音仍使用百炼，需单独配置百炼密钥。"
-            : "北京区按量结算。使用自己的百炼账户，FastTranslate 不加价。";
-        View.CustomHint.Text = currentAddress != null
+            ? "填写该服务的密钥，保存后再检测。划词、总结、解释和同传文字将发给它。线上识别仍需百炼密钥。"
+            : "在百炼开通北京地域的服务，创建密钥并保存，然后检测翻译和线上识别。切换回百炼请点「保存并使用」。";
+        View.CustomHint.Text = editor.IsSaved
             ? "地址不变时可留空沿用该地址的专用密钥。更换地址后必须重新填写。"
             : "请填写专用密钥。不会自动使用你的百炼密钥。";
         ShowServiceState();
@@ -139,7 +244,24 @@ internal sealed partial class Probe
         View.KeyStatus.Text = configured ? "已配置百炼密钥  ·  当前 Windows 用户加密保管" : "尚未配置百炼密钥";
         View.ManageBailian.Content = configured ? "管理百炼密钥" : "配置百炼密钥";
         View.ManageBailian.IsEnabled = View.ApplyService.IsEnabled = !locked;
-        View.RemoveService.IsEnabled = !locked && customFile.IsSaved;
+        bool local = View.LocalRecognition.IsChecked == true;
+        View.LocalRecognition.IsEnabled = !locked;
+        View.SchemeTitle.Text = local ? "混合模式  ·  本地识别" : useCustom ? "全线上  ·  百炼识别" : "全线上  ·  百炼推荐";
+        View.SchemeInfo.Text = (local ? "声音留在本机" : "声音发送到百炼北京区") + "，文字交给 " + Destination + " 翻译。";
+        View.PlanGuide.Text = (useCustom ? currentAddress != null : configured)
+            ? "文本翻译已配置。可在「服务与密钥」检测连接。" : "请先配置翻译服务的密钥。";
+        View.PlanGuide.Text += local ? " 在 AI 同传中下载 Whisper 模型并选择 GPU 或 CPU。"
+            : configured ? " 打开 AI 同传后选择收音来源。" : " 线上识别需要百炼北京区密钥。";
+        if (LocalOnly)
+        {
+            View.SchemeTitle.Text = "仅本地转写  ·  无接口费";
+            View.SchemeInfo.Text = "只在本机生成原文，音频和文字都不上传。";
+            View.PlanGuide.Text = "打开 AI 同传，下载或导入 Whisper。需要译文时取消「仅转写」，并配置文字翻译服务。";
+        }
+        View.PlanCaptions.Content = local ? "打开同传与本地模型" : "打开 AI 同传";
+        View.RunCompare.IsEnabled = !locked;
+        View.CancelCompare.IsEnabled = comparing;
+        View.RemoveService.IsEnabled = !locked && editor.IsSaved;
         View.CheckText.IsEnabled = View.CheckSpeech.IsEnabled = !locked;
         View.Provider.IsEnabled = View.CustomFields.IsEnabled = !locked;
         View.Model.Visibility = useCustom ? Wpf.Visibility.Collapsed : Wpf.Visibility.Visible;
@@ -212,21 +334,23 @@ internal sealed partial class Probe
         if (captions?.Running == true || testing != null) return;
         try
         {
-            bool custom = View.Provider.SelectedIndex == 1;
-            var profile = custom ? customFile.Prepare(View.Address.Text, View.ApiModel.Text, View.CustomKey.Password) : null;
+            int selected = View.Provider.SelectedIndex;
+            bool custom = selected > 0;
+            var profile = custom ? editor.Prepare(View.Address.Text, View.ApiModel.Text, View.CustomKey.Password) : null;
             string receiver = profile?.Authority ?? "dashscope.aliyuncs.com";
             if (custom || useCustom)
             {
                 string warning = mode == 2 ? "当前已开启自动翻译。切换后将恢复为工具条模式，需重新开启自动翻译。" : "";
                 if (MessageBox.Show(this,
-                    $"将文本翻译、划词、总结、解释和同传文字发送至 {receiver}，费用由所选服务商收取。语音识别仍使用百炼。{warning}确认使用？",
+                    $"将文本翻译、划词、总结、解释和同传文字发送至 {receiver}，费用由所选服务商收取。语音识别方式保持不变。{warning}确认使用？",
                     "确认文本服务", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                     MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 if (mode == 2) View.ToolbarMode.IsChecked = true;
             }
             CancelPreview();
             StopTranslation();
-            if (profile != null) customFile.Save(profile);
+            if (profile != null) editor.Save(profile);
+            activeProvider = selected;
             useCustom = custom;
             LoadProfile();
             bool saved = Persist();
@@ -243,17 +367,13 @@ internal sealed partial class Probe
     private void RemoveService()
     {
         if (captions?.Running == true || testing != null) return;
-        if (useCustom) { View.ServiceStatus.Text = "请先切换为百炼并保存，再移除兼容接口。"; return; }
+        if (activeProvider == View.Provider.SelectedIndex) { View.ServiceStatus.Text = "请先切换到另一服务并保存，再移除该配置。"; return; }
         if (MessageBox.Show(this, "从这台电脑移除兼容接口地址、模型和专用密钥？", "移除兼容接口",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         try
         {
-            customFile.Remove();
-            LoadProfile();
-            View.Address.Clear();
-            View.ApiModel.Clear();
-            View.CustomKey.Clear();
-            ToggleFields();
+            editor.Remove();
+            LoadEditor();
         }
         catch (TranslationException e) { View.ServiceStatus.Text = e.Message; }
     }

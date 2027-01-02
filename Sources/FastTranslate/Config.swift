@@ -101,6 +101,22 @@ enum Config {
         defaults: defaults, vault: SystemCredentialVault(), legacy: UserDefaults(suiteName: "com.local.aitranslate")
     )
 
+    static func applyFirstRunDefaults(to defaults: UserDefaults, previouslyImported: Bool) -> Bool {
+        let existingKeys = ["translationService", "baseURL", "model", "apiKey", "captionRecognitionSource",
+                            "triggerMode", "hasSeenGuide", "textProvider", "onlineRecognitionProvider",
+                            "onlineCaptionEndpoint", "onlineCaptionModel", "onlineCaptionAPIKey",
+                            "legacyCredentialImportPending", "dialogueProvider", "captionModelID",
+                            CredentialPurpose.compatible.referenceKey, CredentialPurpose.recognition.referenceKey]
+        guard !previouslyImported, existingKeys.allSatisfy({ defaults.object(forKey: $0) == nil }) else { return false }
+        defaults.set(TranslationService.qwenFlash.rawValue, forKey: "translationService")
+        defaults.set(CaptionRecognitionSource.online.rawValue, forKey: "captionRecognitionSource")
+        defaults.set(TextProvider.deepSeek.rawValue, forKey: "textProvider")
+        defaults.set(DialogueProvider.bailian.rawValue, forKey: "dialogueProvider")
+        defaults.set(TriggerMode.icon.rawValue, forKey: "triggerMode")
+        defaults.set(false, forKey: "captionAutoSave")
+        return true
+    }
+
     static func migrateLegacyDefaults() { credentials.importLegacyDefaults() }
     static func migrateCredentials() { credentials.migrate() }
 
@@ -110,16 +126,10 @@ enum Config {
     }
 
     static var compatibleRoute: (baseURL: String, model: String) { credentials.compatibleRoute }
-    static var compatibleCredentialIssue: String? { credentials.snapshot(.compatible).issue }
 
     static var compatibleAPI: CompatibleAPI {
-        let saved = credentials.snapshot(.compatible)
+        let saved = credentials.snapshot(credentials.textProvider.purpose)
         return CompatibleAPI(baseURL: saved.endpoint, model: saved.model, apiKey: saved.key, credentialIssue: saved.issue)
-    }
-
-    static func saveCompatibleAPI(_ value: CompatibleAPI) throws {
-        guard CompatibleAPI.validAddress(value.baseURL) else { throw TranslatorError.badURL }
-        try credentials.save(.compatible, endpoint: value.baseURL, model: value.model, key: value.apiKey)
     }
 
     static var translationService: TranslationService {

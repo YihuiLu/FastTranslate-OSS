@@ -75,7 +75,7 @@ public final class LiveService extends Service implements AudioInput.Sink, QwenC
                 return START_NOT_STICKY;
             }
             try { translations = Prefs.route(prefs); }
-            catch (Exception invalid) { end("请在服务与模型中检查翻译接口及密钥"); return START_NOT_STICKY; }
+            catch (Exception invalid) { end("请在「翻译方案」中检查翻译接口及密钥"); return START_NOT_STICKY; }
             if (playback) {
                 Intent data = command.getParcelableExtra("capture");
                 if (data == null) throw new SecurityException();

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Whisper.net.LibraryLoader;
 
 namespace FastTranslate.Windows;
 
@@ -22,7 +23,9 @@ internal static class PackageCheck
             if (stream == null) return 4;
             using var reader = new StreamReader(stream);
             var notices = reader.ReadToEnd();
-            string[] required = ["Apache License", "FastTranslate contributors", "NAudio.Core", "Mark Heath",
+            foreach (var library in new[] { RuntimeLibrary.Vulkan, RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx })
+                _ = LocalSpeechWorker.RuntimeRoot(library);
+            string[] required = ["Whisper.net.Runtime.Vulkan", "OpenAI Whisper", "The ggml authors", "Apache License", "FastTranslate contributors", "NAudio.Core", "Mark Heath",
                 "Microsoft.Windows.SDK.NET.dll", "WinRT.Runtime.dll", "https://aka.ms/WinSDKLicenseURL",
                 "Microsoft.NETCore.App.Runtime.win-x64", "Microsoft.WindowsDesktop.App.Runtime.win-x64"];
             if (required.Any(s => !notices.Contains(s, StringComparison.Ordinal))) return 4;

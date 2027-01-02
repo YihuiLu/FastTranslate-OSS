@@ -149,11 +149,14 @@ struct TranslationProfilePicker: View {
 }
 
 struct TranslationServicePicker: View {
+    @AppStorage("textProvider") private var active = TextProvider.custom
     @AppStorage("translationService") private var service = TranslationService.compatible
 
     var body: some View {
         Picker("翻译服务", selection: $service) {
-            ForEach(TranslationService.allCases) { Text($0.title).tag($0) }
+            ForEach(TranslationService.allCases) {
+                Text($0 == .compatible ? "通用 API · \(active.title)" : $0.title).tag($0)
+            }
         }
     }
 }

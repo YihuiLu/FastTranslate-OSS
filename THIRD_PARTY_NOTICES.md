@@ -11,6 +11,7 @@
 | [YaRN](https://github.com/jquesnelle/yarn) | ggml 内置的旋转位置编码扩展 | [MIT · Jeffrey Quesnelle and Bowen Peng](Resources/ThirdParty/YaRN-LICENSE.txt) |
 | [Whisper](https://github.com/openai/whisper) | 可选本地识别 | [MIT · OpenAI](Resources/ThirdParty/Whisper-LICENSE.txt) |
 | [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) | 可选本地识别 | [Apache-2.0](Resources/ThirdParty/Qwen3-ASR-LICENSE.txt)，另核对所用量化版本的模型卡 |
+| [Whisper.net 1.9.6](https://github.com/sandrohanea/whisper.net)、whisper.cpp、ggml、Microsoft.Extensions.AI.Abstractions | Windows 本地识别与 Vulkan、CPU 运行时，OpenAI Whisper 权重按需下载 | [MIT 与版权声明](Windows/SelectionProbe/Whisper-NOTICE.txt) |
 | [NAudio](https://github.com/naudio/NAudio) | Windows Core、Wasapi | [MIT 及版权声明](Windows/SelectionProbe/NAudio-LICENSE.txt) |
 | [Windows SDK for .NET](https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref) | Windows 文字识别与运行时 | [SDK 条款](https://aka.ms/WinSDKLicenseURL)、[分发清单](https://learn.microsoft.com/en-us/legal/windows-sdk/redist#microsoftwindowssdknetref)及[随包声明](Windows/SelectionProbe/WindowsSDK-NOTICE.txt) |
 | [OkHttp](https://github.com/square/okhttp) | Android 网络请求 | Apache-2.0，另见 [Android 依赖说明](Android/app/src/main/assets/third-party/NOTICE.txt)与附带许可 |

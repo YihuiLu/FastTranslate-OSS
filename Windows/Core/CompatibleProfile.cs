@@ -8,6 +8,10 @@ namespace FastTranslate.Windows;
 // 模型和密钥绑定到完整地址，语音识别从不复用兼容接口配置。
 public sealed class CompatibleProfile
 {
+    public const string DeepSeek = "https://api.deepseek.com/chat/completions";
+    public const string SiliconFlow = "https://api.siliconflow.cn/v1/chat/completions";
+    public const string DeepSeekModel = "deepseek-flash";
+    public const string SiliconFlowModel = "deepseek-ai/DeepSeek-V4-Flash";
     public Uri Endpoint { get; }
     public string Model { get; }
     public string Key { get; }
@@ -42,7 +46,7 @@ public readonly record struct UsageEstimate(decimal Speech, decimal Translation)
 {
     public decimal Total => decimal.Round(Speech + Translation, 2, MidpointRounding.AwayFromZero);
 
-    public static UsageEstimate Beijing(int minutes, int input, int output, TranslationModel model)
+    public static UsageEstimate Beijing(int minutes, int input, int output, TranslationModel model, bool localRecognition = false)
     {
         if (minutes is < 1 or > 240) throw new ArgumentOutOfRangeException(nameof(minutes));
         if (input is < 0 or > 100_000_000) throw new ArgumentOutOfRangeException(nameof(input));
@@ -53,6 +57,6 @@ public readonly record struct UsageEstimate(decimal Speech, decimal Translation)
             TranslationModel.Plus => (Input: 1.80m, Output: 5.40m),
             _ => throw new ArgumentOutOfRangeException(nameof(model))
         };
-        return new UsageEstimate(minutes * 60 * 0.00033m, (input * rates.Input + output * rates.Output) / 1_000_000m);
+        return new UsageEstimate(localRecognition ? 0m : minutes * 60 * 0.00033m, (input * rates.Input + output * rates.Output) / 1_000_000m);
     }
 }

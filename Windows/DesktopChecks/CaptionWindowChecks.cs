@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Controls;
 using FastTranslate.Windows;
 
 internal static partial class Program
@@ -25,6 +28,43 @@ internal static partial class Program
             Check(!captions.Running && !overlay.IsVisible && form.Visible && captions.Toggle.IsEnabled &&
                 captions.Setup.IsVisible && !captions.Live.IsVisible && captions.Archive.IsChecked == false,
                 "caption setup starts with no audio capture, translation or automatic archive");
+            form.View.LocalRecognition.IsChecked = true;
+            Check(captions.LocalPanel.IsVisible && captions.LocalMode.IsChecked == true &&
+                captions.Device.SelectedIndex == 0 && captions.SpeechModel.SelectedIndex == 0,
+                "caption panel follows the global plan with GPU preferred");
+            if (Environment.GetEnvironmentVariable("FT_CAPTURE_TEST_VIEWS") == "1")
+            {
+                var view = form.View;
+                form.ClientSize = new System.Drawing.Size(1190, 832);
+                captions.SystemOnly.IsChecked = true;
+                view.Theme.SelectedIndex = 1;
+                void Capture(string name)
+                {
+                    System.Windows.Forms.Application.DoEvents();
+                    view.UpdateLayout();
+                    var image = new RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                    image.Render(view);
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(image));
+                    using var output = File.Create($"windows-{name}.png");
+                    png.Save(output);
+                }
+                Capture("local");
+                Press(view.OpenSettings);
+                Capture("plans");
+                Press(view.OpenCost);
+                Capture("cost");
+                Press(view.OpenCaptions);
+            }
+            captions.SpeechModel.SelectedIndex = 1;
+            captions.Device.SelectedIndex = 1;
+            captions.OfflineOnly.IsChecked = true;
+            Check(ResidentSettings.Load(path) is { LocalRecognition: true, SpeechModel: 1, UseCpu: true, TranscribeOnly: true } &&
+                !captions.TranslationOptions.IsVisible && !captions.Drafts.IsEnabled,
+                "offline transcription persists separately and disables online translation controls");
+            captions.LocalMode.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+            Check(form.View.LocalRecognition.IsChecked == false && !ResidentSettings.Load(path).LocalRecognition &&
+                captions.TranslationOptions.IsVisible, "caption plan syncs back to global settings");
             form.ShowCaptions(true);
             Check(overlay.IsVisible && overlay.Topmost && !form.Visible && !captions.Running,
                 "floating and full captions are mutually exclusive before starting");

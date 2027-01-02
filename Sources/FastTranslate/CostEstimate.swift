@@ -42,11 +42,37 @@ struct CostEstimate: Equatable {
     }
 }
 
+struct EstimateScope: Equatable {
+    let local: Bool
+    let model: CostEstimate.Model
+    let referenceOnly: Bool
+
+    init(source: CaptionRecognitionSource, asr: OnlineRecognitionProvider, text: TranslationService) {
+        local = source == .local
+        model = text == .qwenPlus ? .plus : .flash
+        referenceOnly = !local && asr == .custom || text == .compatible
+    }
+}
+
 struct CostEstimateView: View {
     @State private var bill = CostEstimate()
     @State private var rawInput = "12000"
     @State private var rawOutput = "12000"
     @AppStorage("translationService") private var translationService = TranslationService.compatible
+
+    @ObservedObject private var session = CaptionWindowController.shared.session
+    @ObservedObject private var online = CaptionWindowController.shared.onlinePreferences
+    @State private var details = false
+
+    private var scope: EstimateScope {
+        EstimateScope(source: session.recognitionSource, asr: online.provider, text: translationService)
+    }
+
+    private func followPlan() {
+        bill.localRecognition = scope.local
+        bill.model = scope.model
+        duration(60)
+    }
 
     private func duration(_ value: Int) {
         bill.setDuration(value)
@@ -70,66 +96,82 @@ struct CostEstimateView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+        SettingsPage {
+            VStack(alignment: .leading, spacing: 13) {
                 HStack {
-                    Label("百炼北京区 · 参考单价", systemImage: "chart.bar")
+                    let changed = scope.model != bill.model || scope.local != bill.localRecognition
+                    Text(scope.referenceOnly || changed ? "百炼北京地域 · 参考方案" : "当前同传方案 · 百炼北京地域")
+                        .foregroundStyle(.white.opacity(0.80))
                     Spacer()
-                    Button("恢复一小时示例") { bill = CostEstimate(); duration(60) }
+                    Label("FastTranslate 加价 ¥0", systemImage: "checkmark.shield").foregroundStyle(.mint)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("收音时长").font(.headline)
-                        Spacer()
-                        Text("\(bill.minutes) 分钟").font(.title3.bold()).foregroundStyle(Color.ftBlue)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("约 ¥" + bill.displayTotal).font(.system(size: 32, weight: .bold))
+                    Text("/ \(bill.minutes) 分钟")
+                    Spacer()
+                    Text(bill.localRecognition ? "混合模式" : "云端模式").font(.headline)
+                }
+                Divider().overlay(.white.opacity(0.2))
+                HStack {
+                    Label(bill.localRecognition ? "本地识别" : "语音识别", systemImage: "waveform")
+                    Text(String(format: "¥%.4f", bill.recognition)).fontWeight(.semibold)
+                    Spacer()
+                    Label("\(bill.model.rawValue) 翻译", systemImage: "character.book.closed")
+                    Text(String(format: "¥%.4f", bill.translation)).fontWeight(.semibold)
+                }
+            }.monospacedDigit().modelHero()
+            if scope.referenceOnly {
+                Label("当前有第三方接口，费用请查对应服务商。这里仅比较百炼方案。", systemImage: "info.circle")
+                    .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    Text("模拟使用场景").font(.headline)
+                    Spacer()
+                    Button("重置为一小时") { followPlan() }.buttonStyle(.link)
+                }
+                HStack(spacing: 16) {
+                    Picker("识别", selection: $bill.localRecognition) {
+                        Text("百炼识别").tag(false)
+                        Text("本地识别").tag(true)
+                    }.pickerStyle(.segmented).labelsHidden()
+                    Picker("翻译模型", selection: $bill.model) {
+                        ForEach(CostEstimate.Model.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented).labelsHidden()
+                }
+                HStack {
+                    ForEach([10, 30, 60, 120, 240], id: \.self) { minute in
+                        Button("\(minute) 分钟") { duration(minute) }
                     }
-                    Slider(value: Binding(get: { Double(bill.minutes) }, set: { duration(Int($0.rounded())) }), in: 1...240, step: 1)
-                        .accessibilityLabel("收音时长")
-                    HStack {
-                        ForEach([10, 30, 60, 120, 240], id: \.self) { minute in
-                            Button("\(minute) 分钟") { duration(minute) }
+                    Spacer()
+                    Text("\(bill.minutes) 分钟").foregroundStyle(Color.ftBlue).fontWeight(.semibold)
+                }
+                Slider(value: Binding(get: { Double(bill.minutes) }, set: { duration(Int($0.rounded())) }), in: 1...240, step: 1)
+                    .accessibilityLabel("收音时长")
+                Divider()
+                Label(String(format: "相同时长和文字量，混合模式可省约 ¥%.2f 语音识别费。", Double(bill.seconds) * CostEstimate.asrRate),
+                      systemImage: "desktopcomputer").foregroundStyle(Color.captionAccent)
+                DisclosureGroup("调整文字用量与查看单价", isExpanded: $details) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            tokens("输入 Token", value: $rawInput, amount: $bill.input)
+                            tokens("输出 Token", value: $rawOutput, amount: $bill.output)
                         }
-                        Spacer()
-                        Toggle("本地识别", isOn: $bill.localRecognition)
-                    }
-                    Divider()
-                    HStack {
-                        Picker("翻译模型", selection: $bill.model) {
-                            ForEach(CostEstimate.Model.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }.pickerStyle(.segmented)
-                        tokens("输入 Token", value: $rawInput, amount: $bill.input)
-                        tokens("输出 Token", value: $rawOutput, amount: $bill.output)
-                    }
-                    Text("时长变化后，输入和输出会重置为每分钟各 200 Token。可分别修改，不会更改实际同传配置。")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }.padding(20).background(Color.ftSurface, in: RoundedRectangle(cornerRadius: 16))
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("约 ¥" + bill.displayTotal).font(.system(size: 32, weight: .bold))
-                            .accessibilityLabel("预计 " + bill.displayTotal + " 元")
-                        Text("/ \(bill.minutes) 分钟")
-                        Spacer()
-                        Label("FastTranslate 加价 ¥0.00", systemImage: "checkmark.shield").foregroundStyle(.mint)
-                    }
-                    Divider().overlay(.white.opacity(0.2))
-                    LabeledContent(bill.localRecognition ? "本地识别 · 不含设备开销" : "Qwen3-ASR · \(bill.seconds) 秒 × ¥0.00033",
-                                   value: String(format: "¥%.4f", bill.recognition))
-                    LabeledContent(String(format: "%@ · 每百万 Token 输入 ¥%.2f，输出 ¥%.2f", bill.model.rawValue, bill.model.rate.input, bill.model.rate.output),
-                                   value: String(format: "¥%.4f", bill.translation))
-                }.monospacedDigit().padding(22).foregroundStyle(.white).environment(\.colorScheme, .dark)
-                    .background(Color(red: 0.065, green: 0.13, blue: 0.25), in: RoundedRectangle(cornerRadius: 16))
-                if translationService == .compatible {
-                    Label("当前使用通用 API，此处仅供比较百炼价格。", systemImage: "info.circle")
+                        Text("百炼实时识别每秒 ¥0.00033，本地识别不计设备开销。")
+                        Text(String(format: "%@ 每百万 Token 输入 ¥%.2f，输出 ¥%.2f。", bill.model.rawValue, bill.model.rate.input, bill.model.rate.output))
+                        HStack(spacing: 18) {
+                            Text("核对单价")
+                            Link("实时识别 ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime")!)
+                            Link("MT Flash ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen-mt-flash")!)
+                            Link("MT Plus ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen-mt-plus")!)
+                        }
+                    }.padding(.top, 8).font(.callout)
                 }
-                Text("费用按 2027-01-02 的公开单价估算，不含免费额度、会议总结等。预译、上下文和重试会增加用量。实际以服务商账单为准。")
-                    .fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
-                HStack(spacing: 18) {
-                    Text("核对单价")
-                    Link("实时识别 ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime")!)
-                    Link("MT Flash ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen-mt-flash")!)
-                    Link("MT Plus ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/qwen-mt-plus")!)
-                }
-            }.padding(24).frame(maxWidth: 840, alignment: .leading).frame(maxWidth: .infinity)
+            }.modelCard()
+            Text("仅供试算，不联网、不改变服务。调整时长会将输入和输出重置为每分钟各 200 Token。按 2027-01-02 单价估算，不含免费额度、会议总结等。预译、上下文和重试会增加用量，实际以服务商账单为准。")
+                .font(.callout).lineSpacing(3).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
         }
+        .onAppear { followPlan() }
+        .onChange(of: scope) { _ in followPlan() }
     }
 }

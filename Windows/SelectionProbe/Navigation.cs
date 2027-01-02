@@ -42,7 +42,7 @@ internal sealed partial class Probe
         bool active = captions?.Running == true;
         View.ActiveBar.Visibility = active && View.Captions.Visibility != Wpf.Visibility.Visible
             ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
-        View.CurrentStatus.Text = "AI 同传进行中  ·  " + Destination;
+        View.CurrentStatus.Text = LocalOnly ? "仅本地转写  ·  不上传音频和文字" : "AI 同传进行中  ·  " + Destination;
         if (tray != null) tray.Text = active ? "FastTranslate · 同传进行中"
             : SelectionPaused ? "FastTranslate · 划词已暂停" : "FastTranslate";
         if (View.SettingsPage.Visibility == Wpf.Visibility.Visible) ShowServiceState();
@@ -53,28 +53,30 @@ internal sealed partial class Probe
         if (Disposing || IsDisposed || !Enabled) return;
         section ??= View.Services;
         Navigate(View.SettingsPage, View.OpenSettings, "设置");
-        foreach (var pair in new[] { (View.Services, View.ServicesTab), (View.SelectionPrefs, View.SelectionTab),
+        foreach (var pair in new[] { (View.Services, View.ServicesTab), (View.Providers, View.ProvidersTab),
+            (View.Compare, View.CompareTab), (View.SelectionPrefs, View.SelectionTab),
             (View.Appearance, View.AppearanceTab), (View.About, View.AboutTab) })
         {
             pair.Item1.Visibility = pair.Item1 == section ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
             HighlightTab(pair.Item2, pair.Item1 == section);
         }
         View.CustomKey.Clear();
-        View.Provider.SelectedIndex = useCustom ? 1 : 0;
-        View.Address.Text = currentAddress?.AbsoluteUri ?? "";
-        View.ApiModel.Text = currentModel;
-        ToggleFields();
+        if (section == View.Providers)
+        {
+            View.Provider.SelectedIndex = activeProvider;
+            LoadEditor();
+            CheckDevices();
+        }
+        else if (section == View.Compare) DescribeComparison();
         View.TriggerSummary.Text = "当前模式  ·  " + (Drag ? mode == 2 ? "自动翻译" : "工具条" : "手动");
         View.SettingsScroll.ScrollToTop();
-        if (section == View.Services) CheckDevices();
         ShowMainWindow();
     }
 
     private void ShowCosts()
     {
-        costs.Scope.Text = useCustom
-            ? "当前文字使用兼容接口。这里仅展示百炼北京区全线上方案，兼容服务另计，不能代表当前账单。"
-            : "百炼北京区  ·  Qwen3-ASR Flash Realtime 与 Qwen-MT。估算不会改变实际模型或发出请求。";
+        costs.FollowSession(View.LocalRecognition.IsChecked == true,
+            captions?.Engine.SelectedIndex ?? originalPreferences.CaptionModel, useCustom, LocalOnly);
         Navigate(View.Costs, View.OpenCost, "费用估算");
         ShowMainWindow();
     }

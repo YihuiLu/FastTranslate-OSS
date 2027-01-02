@@ -1,34 +1,52 @@
-[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)
+[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)
 
 # ![FastTranslate · 开源 AI 同传，支持 macOS、Android 和 Windows](Docs/Media/hero-zh.webp)
 
 **FastTranslate** 是一款免费开源的翻译工具，支持 [AI 会议同传](#ai-会议同传)、[视频即时翻译](#视频即时翻译)、[面对面翻译](#面对面翻译)、[划词翻译](#划词翻译)和[会议记录与总结](#会议记录与总结)。
 
-**Mac 本地识别免费，混合模式每小时约 0.03 元。** 这笔钱花在线上文字翻译上。Mac、Windows 和 Android 都支持全云端同传，按[百炼北京区相同用量](Docs/Pricing.md)估算，每小时约 **1.22 元**。用自己申请的 API 密钥直连服务商，按量付费，FastTranslate 不收会员费、不加价。
+**Mac 和 Windows 本地识别免接口费，混合模式每小时约 0.03 元。** 这笔钱花在线上文字翻译上。Mac、Windows 和 Android 都支持全云端同传，按[百炼北京区相同用量](Docs/Pricing.md)估算，每小时约 **1.22 元**。用自己申请的 API 密钥直连服务商，按量付费，FastTranslate 不收会员费、不加价。
 
-**下载 1.1.0 公开测试版**　[Mac · Apple 芯片](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) · [Windows · x64](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) · [Android · APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk)
+**下载 1.2.0 公开测试版**　[Mac · Apple 芯片](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [Windows · x64](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [Android · APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk)
 
-Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。首次安装请先看[安装教程](Docs/Install.md)，核对 [SHA-256 校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt)。
+Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。首次安装请先看[安装教程](Docs/Install.md)，核对 [SHA-256 校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt)。
 
 ## 每周两场会，一个月多少钱？
 
-每周两场，每场一小时，四周下来，Mac 混合模式的接口费约 **0.25 元**，全云端约 **9.76 元**。如果几乎每天都要开会，也可以直接看右边的 20 小时一栏。
+每周两场，每场一小时，四周下来，混合模式的接口费约 **0.25 元**，全云端约 **9.76 元**。如果几乎每天都要开会，也可以直接看右边的 20 小时一栏。
 
-![每月 8 小时和 20 小时双语字幕费用，Mac 混合模式约 0.25 和 0.64 元，全云端约 9.76 和 24.40 元，同言翻译 39 和 75 元，Transpilot 59 和 139 元，小白同声传译 69.80 和 119.70 元](Docs/Media/compare-zh.svg)
+![每月 8 小时和 20 小时双语字幕费用，混合模式约 0.25 和 0.64 元，全云端约 9.76 和 24.40 元，同言翻译 39 和 75 元，Transpilot 59 和 139 元，小白同声传译 69.80 和 119.70 元](Docs/Media/compare-zh.svg)
 
 按中国大陆个人用户单月中英双语字幕比较。FastTranslate 估算接口费，其他产品按能覆盖该时长的月卡和加购包计算，未抵扣试用、年付优惠或已有余额。部分套餐还含语音同传、会议纪要等服务。图中只比较支出，各产品的功能、延迟和翻译质量会有差异。
 
 [查看套餐组合与计算过程](Docs/Pricing.md) · [同言翻译](https://www.transyncai.com/zh/pricing/) · [Transpilot](https://transpilot.io/zh-cn/pricing) · [小白同声传译](https://apps.apple.com/cn/app/%E5%B0%8F%E7%99%BD%E5%90%8C%E5%A3%B0%E4%BC%A0%E8%AF%91/id6807602149)
 
-## Mac 混合模式为什么便宜？
+## 混合模式为什么便宜？
 
-同传要先把声音转成文字，再翻译文字。按下面的例子，一小时里光是线上语音识别就要 1.188 元。在 Mac 上下载 Whisper 并选中「本地识别」后，**音频留在电脑上，只需为线上文字翻译付费**。
+同传要先把声音转成文字，再翻译文字。按下面的例子，一小时里光是线上语音识别就要 1.188 元。在 Mac 或 Windows 上下载 Whisper 并开启本地识别后，**音频留在电脑上，只需为线上文字翻译付费**。
 
 ![一小时费用拆分。本地识别 0 元或云端识别 1.188 元，加上文字翻译 0.0318 元，分别约为 0.03 元和 1.22 元](Docs/Media/price-zh.svg)
 
 两种模式都按百炼 [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) 每小时输入、输出各 12,000 Token 估算。全云端另计 [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) 的 3,600 秒音频。实际用量会随语速、预译、上下文和重试变化。未计设备开销或会后总结。
 
-[在 Mac 开启本地识别](Docs/macOS.md#用-whisper-在本机识别) · [看三端费用估算演示](Docs/Gallery.md#费用估算) · [先试离线示例](#开始第一场同传)
+[Windows 本地识别与 GPU](Docs/Install.md#在-windows-上使用本地识别) · [在 Mac 开启本地识别](Docs/macOS.md#用-whisper-在本机识别) · [看三端费用估算演示](Docs/Gallery.md#费用估算) · [先试离线示例](#开始第一场同传)
+
+## 三端功能完成度
+
+| 功能 | Mac | Windows | Android |
+| --- | --- | --- | --- |
+| AI 会议同传 | 麦克风和系统声音 | 麦克风和系统声音 | 单选麦克风或内部声音 |
+| 视频即时翻译、悬浮字幕 | 支持 | 支持 | 播放应用需允许采集 |
+| 面对面翻译、手动输入 | 支持 | 支持 | 支持 |
+| 本地语音识别 | Whisper · Metal | Whisper · Vulkan 或 CPU | 暂无 |
+| 混合模式 | 支持 | 支持 | 暂无 |
+| 仅转写、会后补译 | — | 支持 | — |
+| 划词翻译、总结、解释、复制、朗读 | 支持 | 支持 | 暂无 |
+| 记录搜索与导出 | 支持 | 支持 | 支持 |
+| 多服务商文字翻译、试译对比、费用估算 | 支持 | 支持 | 支持 |
+
+**1.2.0 新增 Windows 本地识别。** 先试 Whisper Base。支持 Vulkan 的电脑可以用 GPU 加速，也可以用 CPU。下载模型后识别语音无需购买接口额度，翻译文字仍需配置服务。
+
+三端都推荐从**百炼北京区**开始，一把密钥即可完成线上识别和翻译。也可以把文字交给 DeepSeek、硅基流动或自己的兼容接口。[看三端设置实图](Docs/Gallery.md#120-选翻译方案) · [查看服务商配置与试译方法](Docs/Services.md)
 
 ## AI 会议同传
 
@@ -69,13 +87,15 @@ Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。�
 ## 开始第一场同传
 
 1. **先看效果。** 打开新手引导的离线示例，点「下一句」。这是预设对话，不收音、不联网，无需密钥。
-2. **连接自己的账户。** 安装包不含 API 密钥或赠送额度。在「设置 → 服务与模型」填入[自己申请的百炼北京地域密钥](https://help.aliyun.com/zh/model-studio/get-api-key)。文字翻译也可以用[兼容接口](Docs/Services.md#兼容接口)。
-3. **选择音源和识别方式。** Mac 可选「本地识别」，在「同传选项」下载 Whisper，翻译服务选「百炼 Qwen-MT Flash」。三端也可用线上识别。确认音源和数据去向，点「开始同传」，结束时点「结束同传」并按需保存。
+2. **连接自己的账户。** 安装包不含 API 密钥或赠送额度。在「设置 → 翻译方案」按引导配置[自己申请的百炼北京地域密钥](https://help.aliyun.com/zh/model-studio/get-api-key)。文字翻译也可以用[兼容接口](Docs/Services.md#兼容接口)。
+3. **选择音源和识别方式。** Mac 和 Windows 可下载 Whisper，开启本地识别，翻译选百炼 Qwen-MT Flash。三端也可用线上识别。确认音源和数据去向，点「开始同传」，结束时点「结束同传」并按需保存。
 
 线上识别会发送音频。混合模式仍需联网翻译，文字会发给你选的翻译服务，包括启用的预译和上下文。请先征得参与者同意。[隐私说明](PRIVACY.md) · [服务配置](Docs/Services.md) · [升级与恢复](Docs/Upgrade.md)
 
 ## 一起把它做好
 
 听错了一个词、译文读着别扭，或者划词没反应？欢迎[告诉我们](https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose)。请附上系统、版本和脱敏例句，别上传密钥、真实录音或私人聊天。[安全问题请私下报告](SECURITY.md)。
+
+想支持开发？欢迎给项目点星、提交测试结果或参与贡献。打赏入口暂未开放。
 
 [Mac 使用指南](Docs/macOS.md) · [Windows](Windows/README.md) · [Android](Android/README.md) · [源码构建](Docs/Build.md) · [参与贡献](CONTRIBUTING.md) · [Apache 2.0](LICENSE) · [项目声明](NOTICE) · [第三方组件](THIRD_PARTY_NOTICES.md)

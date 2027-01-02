@@ -138,7 +138,7 @@ struct QuickStartView: View {
                 FTIconButton("关闭指南", "xmark") { finish(nil) }.keyboardShortcut(.cancelAction)
             }
             Text("开源 AI 同传，直连不加价。").font(.system(size: 28, weight: .bold))
-            Text("用自己的密钥直连百炼，接口费由服务商按量收取。也可为文本翻译单独配置兼容接口。")
+            Text("推荐用自己的密钥直连百炼。也可在 Mac 上识别语音，只把文字发给你选择的翻译服务。")
                 .lineSpacing(4).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -157,7 +157,7 @@ struct QuickStartView: View {
                 Button("费用估算") { SettingsNavigation.shared.section = .estimate; finish(.settings) }.buttonStyle(.borderless)
                 Spacer()
                 Button("打开 AI 同传") { finish(.live) }
-                Button("配置我的服务") { SettingsNavigation.shared.section = .services; finish(.settings) }
+                Button("选择翻译方案") { SettingsNavigation.shared.section = .plans; finish(.settings) }
                     .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }.controlSize(.large)
         }.padding(30).frame(width: 560).background(Color.ftSurface)

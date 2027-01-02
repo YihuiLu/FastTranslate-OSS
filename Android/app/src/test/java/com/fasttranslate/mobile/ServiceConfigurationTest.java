@@ -57,6 +57,27 @@ public class ServiceConfigurationTest {
         assertTrue(CloudProblem.compatible(401).contains("独立密钥"));
     }
 
+    @Test public void providerMigrationAndSelectionAreExplicit() {
+        assertSame(TextProvider.BAILIAN, TextProvider.fromPreferences("", false));
+        assertSame(TextProvider.CUSTOM, TextProvider.fromPreferences("", true));
+        assertEquals("compatible_model", TextProvider.CUSTOM.modelKey());
+        for (TextProvider provider : TextProvider.values()) {
+            assertSame(provider, TextProvider.fromPreferences(provider.id, true));
+        }
+        assertThrows(IllegalArgumentException.class, () -> TextProvider.fromPreferences("unknown", false));
+        for (TextProvider provider : new TextProvider[]{TextProvider.DEEPSEEK, TextProvider.SILICONFLOW}) {
+            TranslationRoute route = TranslationRoute.compatible(provider.endpoint, "dummy", provider.defaultModel);
+            assertEquals(provider.endpoint, route.endpoint.toString());
+            assertTrue(route.compatible);
+        }
+    }
+
+    @Test public void thirdPartyTranslationDoesNotInheritBailianPricing() {
+        assertEquals("1.19", CostEstimate.calculate(60, 12000, 12000, false).speechOnly());
+        assertEquals("1.19", CostEstimate.calculate(60, 1000000, 1000000, true).speechOnly());
+        assertEquals("0.30", CostEstimate.calculate(15, 0, 0, false).speechOnly());
+    }
+
     @Test public void silenceUsesElapsedTime() {
         assertEquals(60, LiveService.idleRemaining(1, -10));
         assertEquals(30, LiveService.idleRemaining(10, 570000));

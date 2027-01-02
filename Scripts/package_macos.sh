@@ -54,7 +54,7 @@ $note
 先结束同传、确认记录与草稿已保存，再从菜单栏退出旧版。
 将 FastTranslate 拖到 Applications 文件夹，更新时确认替换。
 推出磁盘映像，然后从「应用程序」启动。请勿直接从映像运行。
-首次使用在「设置 → 服务与模型」配置自己的密钥。
+首次使用在「设置 → 翻译方案」配置自己的密钥。
 升级后若提示授权，确认请求方和钥匙串项目后再操作。
 详细安装教程 https://github.com/YihuiLu/FastTranslate-OSS/blob/main/Docs/Install.md
 EOF

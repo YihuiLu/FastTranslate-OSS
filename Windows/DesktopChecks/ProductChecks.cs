@@ -51,15 +51,39 @@ internal static partial class Program
             view.SourceText.Text = "my unsent text";
             view.Domain.SelectedIndex = 2;
             Press(view.OpenSettings);
+            Check(view.Services.IsVisible && view.LocalRecognition.IsChecked != true && !view.Support.IsEnabled, "cloud default with inactive sponsorship");
+            Press(view.PlanSetup);
             Check(view.SettingsPage.IsVisible && view.Provider.SelectedIndex == 1 && view.Address.Text == api &&
                   view.CustomKey.Password.Length == 0 && view.CustomFields.IsVisible, "saved compatible configuration never reveals the key");
             view.CustomKey.Password = "new-fake-test";
             view.Address.Text = "https://example.org/another/chat/completions";
             Check(view.CustomKey.Password.Length == 0, "address edits clear pending credential");
+            view.CustomKey.Password = "test-only";
+            view.Provider.SelectedIndex = 2;
+            Check(view.Address.IsReadOnly && view.Address.Text == CompatibleProfile.DeepSeek &&
+                view.ApiModel.Text == CompatibleProfile.DeepSeekModel && view.CustomKey.Password.Length == 0,
+                "DeepSeek preset never inherits compatible secrets");
+            view.Provider.SelectedIndex = 3;
+            Check(view.ApiModel.Text == CompatibleProfile.SiliconFlowModel && view.Address.Text == CompatibleProfile.SiliconFlow,
+                "SiliconFlow preset isolated");
+            Press(view.CompareTab);
+            Check(view.CompareInfo.Text.Contains("example.org") && view.ResultB.Text == "test-model", "unsaved preset does not redirect test");
             Press(view.OpenCost);
             var cost = (CostSurface)view.Costs.Content;
-            Check(cost.Scope.Text.Contains("另计") && cost.Total.Text.EndsWith("1.22", StringComparison.Ordinal),
+            Check(cost.Scope.Text.Contains("另计") && cost.Total.Text.EndsWith("1.19", StringComparison.Ordinal) && cost.Translation.Text == "另计",
                 "calculator discloses compatible costs excluded");
+            Press(view.OpenSettings);
+            view.LocalRecognition.IsChecked = true;
+            Press(view.PlanCost);
+            Check(cost.Recognition.SelectedIndex == 1 && cost.Total.Text.EndsWith("0.00", StringComparison.Ordinal) &&
+                ResidentSettings.Load(settings).LocalRecognition, "local speech cost, saved immediately");
+            cost.Plan.SelectedIndex = 0;
+            Check(cost.Total.Text.EndsWith("0.03", StringComparison.Ordinal), "local and Flash estimate");
+            Press(view.OpenSettings);
+            view.LocalRecognition.IsChecked = false;
+            Press(view.PlanCost);
+            cost.Plan.SelectedIndex = 0;
+            Check(cost.Total.Text.EndsWith("1.22", StringComparison.Ordinal), "cloud and Flash estimate");
             cost.Plan.SelectedIndex = 1;
             Check(cost.Total.Text.EndsWith("1.27", StringComparison.Ordinal), "calculator reflects model changes");
             cost.Inputs.Text = "-1";
@@ -76,6 +100,18 @@ internal static partial class Program
             var live = form.Captions!;
             Check(live.CustomModel.Text.Contains("example.org") && !live.Engine.IsVisible && !live.Running,
                 "caption setup identifies custom text destination before listening");
+            live.LocalMode.IsChecked = true;
+            live.OfflineOnly.IsChecked = true;
+            Press(view.OpenCost);
+            Check(cost.Recognition.SelectedIndex == 2 && cost.Total.Text == "¥0.00" && !cost.Plan.IsEnabled,
+                "transcription needs no paid text path");
+            Press(view.OpenSettings);
+            Check(view.SchemeTitle.Text.Contains("仅本地转写") && view.LocalRecognition.IsChecked == true,
+                "transcription status matches caption setup");
+            view.LocalRecognition.IsChecked = false;
+            Press(view.OpenCaptions);
+            Check(!live.TranscribeOnly && live.LocalMode.IsChecked == false, "cloud mode unsets effective transcription-only");
+            live.OfflineOnly.IsChecked = false;
             Check(live.Domain.SelectedIndex == 2, "domain preferences synchronized to captions");
             live.Domain.SelectedIndex = 1;
             Check(view.Domain.SelectedIndex == 1 && ResidentSettings.Load(settings).Domain == 1, "shared domain survives navigation");

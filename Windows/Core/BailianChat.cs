@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,7 +35,17 @@ internal static class BailianChat
         cancellationToken.ThrowIfCancellationRequested();
         using var request = new HttpRequestMessage(HttpMethod.Post, profile?.Endpoint.AbsoluteUri ?? Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", profile?.Key ?? ValidateKey(apiKey));
-        request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        string body = JsonSerializer.Serialize(payload);
+        if (profile != null && (profile.Endpoint.AbsoluteUri == CompatibleProfile.DeepSeek ||
+            (profile.Endpoint.AbsoluteUri == CompatibleProfile.SiliconFlow && profile.Model == CompatibleProfile.SiliconFlowModel)))
+        {
+            var fields = JsonNode.Parse(body)!.AsObject();
+            if (profile.Endpoint.AbsoluteUri == CompatibleProfile.DeepSeek)
+                fields["thinking"] = new JsonObject { ["type"] = "disabled" };
+            else fields["enable_thinking"] = false;
+            body = fields.ToJsonString();
+        }
+        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
 
         try
         {

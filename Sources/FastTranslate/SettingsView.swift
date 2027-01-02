@@ -10,13 +10,8 @@ struct SettingsView: View {
 
     @ObservedObject var benchmark: BenchmarkSession
     @ObservedObject private var draft = ManualDraft.shared
-    @State private var credentialIssue: String?
-    @State private var baseURL = Config.compatibleRoute.baseURL
-    @State private var model = Config.compatibleRoute.model
-    @State private var apiKey = ""
-    @State private var savedAPI: CompatibleAPI?
-    @State private var fetchingKey = false
-    @AppStorage("credential.compatible.reference") private var compatibleReference = ""
+    @StateObject private var textService = TextServiceDraft()
+    @ObservedObject private var session = CaptionWindowController.shared.session
     @AppStorage("translationService") private var translationService = TranslationService.compatible
     @AppStorage("bailianWorkspace") private var bailianWorkspace = ""
     @ObservedObject private var access = BailianAccess.shared
@@ -32,12 +27,6 @@ struct SettingsView: View {
     @State private var shortcutError: String?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
-    @State private var availableModels: [String] = []
-    @State private var fetchingModels = false
-    @State private var fetchError: String?
-    @State private var testingConnection = false
-    @State private var testMessage: String?
-    @State private var testSucceeded = false
     @State private var settingsError: String?
     @State private var installedApps: [AppChoice] = []
     @State private var copyCaptureApps = Config.copyCaptureApplicationIDs
@@ -61,102 +50,56 @@ struct SettingsView: View {
     @State private var confirmRemoval = false
     @State private var confirmDelete = false
 
-    private var draftChanged: Bool {
-        apiKey != (savedAPI?.apiKey ?? "") || model != Config.compatibleRoute.model || baseURL != Config.compatibleRoute.baseURL
-    }
-
-    private func loadCompatible() {
-        guard !fetchingKey else { return }
-        fetchingKey = true
-        Task { @MainActor in
-            let saved = await Task.detached {
-                let saved = Config.credentials.unlock(.compatible)
-                return CompatibleAPI(baseURL: saved.endpoint, model: saved.model, apiKey: saved.key, credentialIssue: saved.issue)
-            }.value
-            fetchingKey = false
-            credentialIssue = saved.credentialIssue
-            guard credentialIssue == nil else { return }
-            savedAPI = saved
-            apiKey = saved.apiKey
-            model = saved.model
-            baseURL = saved.baseURL
-            testMessage = nil
-            fetchError = nil
-        }
-    }
-
-    private func saveCompatible() {
-        let address = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard CompatibleAPI.validAddress(address) else {
-            testMessage = "请输入完整的 HTTPS 接口地址。本机回环服务也可使用 HTTP。"
-            testSucceeded = false
-            return
-        }
-        baseURL = address
-        apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            let draft = CompatibleAPI(baseURL: baseURL, model: model, apiKey: apiKey)
-            try Config.saveCompatibleAPI(draft)
-            savedAPI = draft
-            credentialIssue = nil
-        } catch {
-            credentialIssue = Config.compatibleCredentialIssue
-            testSucceeded = false
-            testMessage = error.localizedDescription
-            return
-        }
-        testSucceeded = true
-        testMessage = apiKey.isEmpty ? "配置已保存，未设置密钥" : "配置已保存，可以测试连接"
-    }
-
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("设置").font(.title.bold()).padding(.leading, 12).padding(.bottom, 15)
-                ForEach(SettingsSection.allCases) { section in
-                    let selected = navigation.section == section
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("设置").font(.title.bold()).padding(.leading, 12).padding(.bottom, 12)
+                    ForEach(SettingsSection.allCases) { section in
+                        if section == .selection || section == .support { Divider().padding(.vertical, 5) }
+                        let selected = navigation.section == section
+                        Button {
+                            navigation.section = section
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: section.icon).frame(width: 19)
+                                Text(section.rawValue).fontWeight(selected ? .semibold : .regular)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 12).frame(height: 34)
+                            .foregroundStyle(selected ? Color.ftBlue : .primary)
+                            .background(selected ? Color.ftTint : .clear, in: RoundedRectangle(cornerRadius: 9))
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                    Spacer(minLength: 10)
                     Button {
-                        navigation.section = section
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: section.icon).frame(width: 19)
-                            Text(section.rawValue).fontWeight(selected ? .semibold : .regular)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 12).frame(height: 39)
-                        .foregroundStyle(selected ? Color.ftBlue : .primary)
-                        .background(selected ? Color.ftTint : .clear, in: RoundedRectangle(cornerRadius: 9))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                        (NSApp.delegate as? AppDelegate)?.openManualTranslation()
+                    } label: { Label("打开文本翻译", systemImage: "arrow.up.right.square") }
+                        .buttonStyle(.borderless).padding(.leading, 10)
                 }
-                Spacer()
-                Button {
-                    (NSApp.delegate as? AppDelegate)?.openManualTranslation()
-                } label: { Label("打开文本翻译", systemImage: "arrow.up.right.square") }
-                    .buttonStyle(.borderless).padding(.leading, 10)
-            }
-            .padding(18).frame(width: 210).background(Color.ftCanvas)
+                .padding(16)
+            }.frame(width: 182).background(Color.ftSurface)
             Divider()
             VStack(alignment: .leading, spacing: 0) {
-                Text(navigation.section.rawValue).font(.title2.bold()).padding(.horizontal, 24).padding(.top, 22)
-                if navigation.section == .estimate {
-                    CostEstimateView()
-                } else {
-                Form {
-                    switch navigation.section {
-                    case .services: services
-                    case .estimate: EmptyView()
-                    case .profiles: terminology
-                    case .selection: selection
-                    case .benchmark: BenchmarkView(benchmark: benchmark)
-                    case .captions: captions
-                    case .general: general
-                    }
-                }
-                .id(navigation.section)
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
+                Text(navigation.section.rawValue).font(.title.bold()).padding(.horizontal, 24).padding(.top, 20)
+                switch navigation.section {
+                case .plans: TranslationPlansView()
+                case .models: LocalModelsView()
+                case .estimate: CostEstimateView()
+                case .support: ProjectSupportView()
+                case .benchmark: BenchmarkView(benchmark: benchmark)
+                case .services: services
+                default:
+                    Form {
+                        switch navigation.section {
+                        case .profiles: terminology
+                        case .selection: selection
+                        case .captions: captions
+                        case .general: general
+                        default: EmptyView()
+                        }
+                    }.id(navigation.section).formStyle(.grouped).scrollContentBackground(.hidden)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -169,6 +112,7 @@ struct SettingsView: View {
             Button("删除配置", role: .destructive) { profiles.removeCurrent() }
         }
         .onDisappear { benchmark.stop() }
+        .onChange(of: navigation.section) { if $0 != .benchmark { benchmark.stop() } }
         .onChange(of: translationService) { _ in bailianMessage = nil }
         .onChange(of: bailianWorkspace) { _ in bailianMessage = nil }
         .onReceive(NotificationCenter.default.publisher(for: BailianCredential.didChange)) { _ in
@@ -187,111 +131,57 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder private var services: some View {
-        let saved = Config.compatibleRoute
-        ServiceRoutingControls(
-            compatibleReady: !compatibleReference.isEmpty && !saved.model.isEmpty && CompatibleAPI.validAddress(saved.baseURL),
-            bailianReady: bailianKeySaved && (try? QwenTranslation.host(workspace: bailianWorkspace)) != nil
-        )
-        if translationService == .compatible {
-            compatibleForm
-            bailianForm
-        } else {
-            bailianForm
-            compatibleForm
-        }
-        Section("实时语音识别") {
-            RecognitionCheckView(preferences: CaptionWindowController.shared.onlinePreferences)
-        }
-    }
-
-    @ViewBuilder private var compatibleForm: some View {
-        Section("通用 API（OpenAI 兼容接口）") {
-            Text("支持完整的 /chat/completions 地址，也可填到 /v1。密钥保存在本机钥匙串。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let issue = credentialIssue {
-                Label(issue, systemImage: "key").foregroundStyle(.orange)
-                Button("重试钥匙串") { loadCompatible() }.disabled(fetchingKey)
-            } else if savedAPI == nil && !compatibleReference.isEmpty {
-                LabeledContent("已保存接口", value: URL(string: baseURL)?.host ?? "检查接口地址")
-                LabeledContent("模型", value: model)
-                Button(fetchingKey ? "正在等待钥匙串…" : "编辑或测试通用 API") { loadCompatible() }
-                    .disabled(fetchingKey)
-            } else {
-                compatibleEditor
+    private var services: some View {
+        VStack(spacing: 0) {
+            Picker("服务", selection: $navigation.servicePane) {
+                ForEach(ServicePane.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.segmented).labelsHidden().controlSize(.large).padding(.horizontal, 22).padding(.top, 16)
+            if session.locksModels {
+                Label("结束同传后可编辑配置。", systemImage: "lock").padding(.top, 10)
             }
-        }
-    }
-
-    @ViewBuilder private var compatibleEditor: some View {
-            TextField("接口地址", text: Binding(
-                get: { baseURL },
-                set: { address in
-                    guard address != baseURL else { return }
-                    apiKey = address == savedAPI?.baseURL ? savedAPI?.apiKey ?? "" : ""
-                    baseURL = address
-                    availableModels = []
-                    testMessage = nil
-                    fetchError = nil
-                }
-            ), prompt: Text("https://…/v1"))
-            SecureField("API Key", text: $apiKey)
-            HStack {
-                TextField("模型", text: $model)
-                if !availableModels.isEmpty {
-                    Menu("选择模型") {
-                        ForEach(availableModels, id: \.self) { name in
-                            Button(name) { model = name }
-                        }
-                    }.fixedSize()
-                }
-            }
-            if draftChanged {
-                Text("当前仍使用上次保存的配置。更换地址后请重新输入密钥。").font(.caption).foregroundStyle(.orange)
-            }
-            HStack {
-                Button("保存配置", action: saveCompatible).disabled(credentialIssue != nil || !draftChanged || testingConnection || fetchingModels)
-                if draftChanged {
-                    Button("还原") {
-                        baseURL = Config.compatibleRoute.baseURL
-                        apiKey = savedAPI?.apiKey ?? ""
-                        model = Config.compatibleRoute.model
-                        testMessage = nil
-                        fetchError = nil
+            Form {
+                switch navigation.servicePane {
+                case .bailian: bailianForm
+                case .text: TextServiceEditor(draft: textService)
+                case .voice:
+                    Section("线上识别服务") {
+                        RecognitionCheckView(preferences: CaptionWindowController.shared.onlinePreferences)
                     }
+                case .tasks:
+                    let saved = Config.credentials.textSettings(Config.credentials.textProvider)
+                    ServiceRoutingControls(
+                        compatibleReady: saved.hasKey && !saved.model.isEmpty && CompatibleAPI.validAddress(saved.endpoint),
+                        bailianReady: bailianKeySaved && (try? QwenTranslation.host(workspace: bailianWorkspace)) != nil
+                    )
                 }
-                Button(fetchingModels ? "获取中…" : "获取模型", action: fetchModels)
-                    .disabled(draftChanged || apiKey.isEmpty || fetchingModels || testingConnection)
-                Button(testingConnection ? "测试中…" : "测试翻译", action: testConnection)
-                    .disabled(draftChanged || apiKey.isEmpty || testingConnection || fetchingModels || model.isEmpty)
             }
-            if let fetchError {
-                Text(fetchError)
-                    .font(.caption)
-                    .foregroundColor(.red)
-            }
-            if let testMessage, !draftChanged || !testSucceeded {
-                Text(testMessage)
-                    .font(.caption)
-                    .foregroundColor(testSucceeded ? .green : .red)
-            }
+            .disabled(session.locksModels)
+            .id(navigation.servicePane)
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+        }
+        .onAppear { bailianKeySaved = (try? BailianCredential.checkPresence()) != nil }
     }
 
     @ViewBuilder private var bailianForm: some View {
-        Section("阿里云百炼") {
-            Text("翻译、对话和线上识别可共用北京地域密钥。直连百炼，FastTranslate 不加价。")
-                .font(.caption).foregroundStyle(.secondary)
-            TextField("业务空间 ID", text: $bailianWorkspace, prompt: Text("可选"))
-            SecureField(bailianKeySaved ? "已保存密钥，可输入新密钥" : "百炼 API Key", text: $bailianKey)
+        Section("1   获取百炼密钥") {
+            HStack {
+                Label("阿里云百炼 · 北京地域", systemImage: "cloud").font(.headline)
+                Spacer()
+                Link("获取密钥 ↗", destination: URL(string: "https://help.aliyun.com/zh/model-studio/get-api-key")!)
+            }
+            Text("推荐新用户使用。同一把密钥可用于语音识别、翻译和对话。请在百炼开通服务，费用由百炼按量收取。")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        Section("2   保存到这台 Mac") {
+            TextField("业务空间 ID", text: $bailianWorkspace, prompt: Text("可选，默认空间留空"))
+            SecureField("百炼 API Key", text: $bailianKey, prompt: Text(bailianKeySaved ? "已保存，可输入新密钥" : "粘贴北京地域密钥"))
                 .disabled(testingBailian || access.waiting)
                 .onSubmit { if !bailianKey.isEmpty { saveBailianKey() } }
-                .onAppear { bailianKeySaved = (try? BailianCredential.checkPresence()) != nil }
+
             HStack {
                 Button("保存到钥匙串", action: saveBailianKey)
                     .disabled(bailianKey.isEmpty || testingBailian)
-                Button(testingBailian ? "测试中…" : "测试翻译", action: testBailianConnection)
-                    .disabled(!bailianKeySaved || !bailianKey.isEmpty || testingBailian)
                 if bailianKeySaved {
                     Button("移除密钥", role: .destructive) { confirmRemoval = true }
                         .disabled(testingBailian)
@@ -307,8 +197,19 @@ struct SettingsView: View {
                 }
             }
             if let bailianMessage {
-                Text(bailianMessage).font(.caption).foregroundStyle(bailianError ? .red : .secondary)
+                Text(bailianMessage).font(.callout).foregroundStyle(bailianError ? .red : .secondary)
             }
+        }
+        Section("3   检查连接") {
+            HStack {
+                Button(testingBailian ? "请稍候…" : "测试翻译", action: testBailianConnection)
+                    .disabled(!bailianKeySaved || !bailianKey.isEmpty || testingBailian)
+                Button("去测试语音识别") { navigation.open(.voice) }
+                Spacer()
+                Button("按任务分配") { navigation.open(.tasks) }
+            }
+            Text("翻译测试会发送一句英文样例，可能计费。语音测试只连接服务，不会收音。")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -460,13 +361,6 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.red)
             }
-            HStack {
-                Text("FastTranslate \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · 公开测试版")
-                    .foregroundColor(.secondary)
-                Spacer()
-                Link("版本与下载", destination: URL(string: "https://github.com/YihuiLu/FastTranslate-OSS/releases")!)
-                Link("反馈问题", destination: URL(string: "https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose")!)
-            }.font(.caption)
         }
     }
 
@@ -550,41 +444,6 @@ struct SettingsView: View {
             get: { Config.applicationPolicy(for: bundleIdentifier) },
             set: { Config.setApplicationPolicy($0, for: bundleIdentifier) }
         )
-    }
-
-    private func fetchModels() {
-        fetchingModels = true
-        fetchError = nil
-        Task { @MainActor in
-            do {
-                let models = try await TranslatorService.fetchModels()
-                guard !draftChanged else { fetchingModels = false; return }
-                availableModels = models
-                if models.isEmpty { fetchError = "未列出模型，请手动输入模型名称。" }
-            } catch {
-                fetchError = error.localizedDescription
-            }
-            fetchingModels = false
-        }
-    }
-
-    private func testConnection() {
-        testingConnection = true
-        testMessage = nil
-        Task { @MainActor in
-            do {
-                let compatible = Config.compatibleAPI
-                let route = TranslationDestination(service: .compatible, workspace: "", baseURL: compatible.baseURL, model: compatible.model)
-                try await TranslatorService.testConnection(route: route)
-                guard !draftChanged else { testingConnection = false; return }
-                testSucceeded = true
-                testMessage = "连接成功，当前模型可用"
-            } catch {
-                testSucceeded = false
-                testMessage = error.localizedDescription
-            }
-            testingConnection = false
-        }
     }
 
     private func updateLaunchAtLogin(_ enabled: Bool) {

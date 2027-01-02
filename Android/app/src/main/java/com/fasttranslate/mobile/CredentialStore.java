@@ -33,6 +33,12 @@ final class CredentialStore {
                 endpoint == null ? "encrypted_bailian_key" : "encrypted_compatible_key");
     }
 
+    static CredentialStore preset(SharedPreferences preferences, TextProvider provider) {
+        if (provider.endpoint.isEmpty()) throw new IllegalArgumentException();
+        return new CredentialStore(preferences, provider.endpoint, "fasttranslate-" + provider.id + "-v1",
+                "encrypted_" + provider.id + "_key");
+    }
+
     static CredentialStore forDraft(SharedPreferences preferences) {
         return new CredentialStore(preferences, "manual-input-v1", "fasttranslate-draft-v1", "encrypted_draft");
     }

@@ -40,6 +40,8 @@ internal static partial class Program
                 CheckHighlight();
                 return 0;
             }
+            if (args is ["--local-asr" or "--live-hybrid", var app, var model, var wav])
+                return CheckLocalEngine(app, model, wav, args[0] == "--live-hybrid").GetAwaiter().GetResult();
             if (args is ["--live-caption-ui", var english, var chinese])
                 return CheckLiveCaptionUi(english, chinese);
             return RunChecks(args is ["--resident-only"], args is ["--noninteractive"]);
@@ -60,6 +62,7 @@ internal static partial class Program
             CheckResident();
             return 0;
         }
+        CheckLocalSpeech().GetAwaiter().GetResult();
         CaptionAudioChecks.Run(Check);
         CaptionArchiveChecks.Run(Check);
         CaptionStreamChecks.Run(Check);

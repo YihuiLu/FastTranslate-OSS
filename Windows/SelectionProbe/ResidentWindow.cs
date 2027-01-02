@@ -111,6 +111,8 @@ internal sealed partial class Probe
         var settings = originalPreferences with
         {
             UseCompatible = useCustom,
+            TextProvider = activeProvider,
+            LocalRecognition = View.LocalRecognition.IsChecked == true,
             Model = View.Model.SelectedIndex,
             Domain = View.Domain.SelectedIndex,
             Direction = View.Direction.SelectedIndex,
@@ -136,7 +138,7 @@ internal sealed partial class Probe
         menu.Items.Add("悬浮字幕", null, (_, _) => ShowCaptions(true));
         var stopCaptions = menu.Items.Add("■  结束同传", null, (_, _) => captions?.Stop());
         menu.Items.Add("记录", null, (_, _) => ShowCaptionHistory());
-        menu.Items.Add("服务与模型", null, (_, _) => ShowSettings());
+        menu.Items.Add("翻译方案", null, (_, _) => ShowSettings());
         menu.Items.Add("费用估算", null, (_, _) => ShowCosts());
         menu.Opening += (_, _) => stopCaptions.Visible = captions?.Running == true;
         menu.Items.Add(new ToolStripSeparator());

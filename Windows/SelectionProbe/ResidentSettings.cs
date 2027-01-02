@@ -12,6 +12,7 @@ internal sealed record ResidentSettings
     [JsonRequired]
     public int Version { get; init; } = 1;
     public bool UseCompatible { get; init; }
+    public int TextProvider { get; init; }
     public bool HideOriginal { get; init; }
     public int Model { get; init; }
     public int Domain { get; init; }
@@ -22,6 +23,10 @@ internal sealed record ResidentSettings
     public bool Hotkey { get; init; }
     public bool Clipboard { get; init; }
     public bool Highlight { get; init; }
+    public bool LocalRecognition { get; init; }
+    public bool TranscribeOnly { get; init; }
+    public bool UseCpu { get; init; }
+    public int SpeechModel { get; init; }
     public int CaptionModel { get; init; }
     public int CaptionDirection { get; init; }
     public int CaptionMode { get; init; }
@@ -40,7 +45,9 @@ internal sealed record ResidentSettings
 
     private ResidentSettings Normalize() => Version != 1 ? new ResidentSettings() : this with
     {
+        TextProvider = UseCompatible ? (TextProvider is >= 1 and <= 3 ? TextProvider : 1) : 0,
         CaptionDirection = CaptionDirection is >= 0 and <= 2 ? CaptionDirection : 0,
+        SpeechModel = SpeechModel is >= 0 and <= 2 ? SpeechModel : 0,
         CaptionModel = CaptionModel == 1 ? 1 : 0,
         CaptionMode = CaptionMode is >= 0 and <= 2 ? CaptionMode : 0,
         IdleMinutes = IdleMinutes is 0 or 1 or 5 or 10 or 15 or 30 ? IdleMinutes : 10,

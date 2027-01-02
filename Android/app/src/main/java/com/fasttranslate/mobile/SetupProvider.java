@@ -41,6 +41,7 @@ public final class SetupProvider extends ContentProvider {
                     synchronized (CredentialStore.class) {
                         if (!Prefs.validKey(key) || count == bytes.length) state = "invalid";
                         else if (!store.read().isEmpty()) state = "already-set";
+                        else if (Prefs.reusedKey(Prefs.get(getContext()), TextProvider.BAILIAN, key)) state = "invalid";
                         else {
                             store.save(key);
                             state = key.equals(store.read()) ? "configured" : "error";

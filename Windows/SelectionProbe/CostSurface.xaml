@@ -25,9 +25,16 @@
                             <Button x:Name="Double" Style="{DynamicResource ActionButton}" Content="120"/>
                             <Button x:Name="Long" Style="{DynamicResource ActionButton}" Content="240"/>
                         </UniformGrid>
+                        <DockPanel Margin="0,0,0,12">
+                            <ComboBox x:Name="Recognition" AutomationProperties.Name="估算识别方式" DockPanel.Dock="Right" Width="155" SelectedIndex="0">
+                                <ComboBoxItem Content="百炼线上"/><ComboBoxItem Content="本地识别"/><ComboBoxItem Content="仅本地转写"/>
+                            </ComboBox>
+                            <TextBlock Text="语音识别" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15"/>
+                        </DockPanel>
                         <DockPanel>
                             <ComboBox x:Name="Plan" AutomationProperties.Name="估算翻译模型" DockPanel.Dock="Right" Width="155" SelectedIndex="0">
                                 <ComboBoxItem Content="Qwen-MT Flash"/><ComboBoxItem Content="Qwen-MT Plus"/>
+                                <ComboBoxItem x:Name="OtherModel" Content="当前第三方服务" Visibility="Collapsed"/>
                             </ComboBox>
                             <TextBlock Text="翻译模型" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15"/>
                         </DockPanel>
@@ -46,7 +53,7 @@
                 </Border>
                 <Border Grid.Column="2" Background="#102340" TextElement.Foreground="White" Padding="23" CornerRadius="16">
                     <StackPanel>
-                        <TextBlock Text="百炼北京区   ·   估算总价" Foreground="#8EEAD1" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Summary" Text="百炼北京区   ·   估算总价" Foreground="#8EEAD1" FontWeight="SemiBold"/>
                         <TextBlock x:Name="Total" FontSize="34" FontWeight="SemiBold" Margin="0,12,0,16" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         <DockPanel>
                             <TextBlock x:Name="Speech" DockPanel.Dock="Right" FontSize="15" FontWeight="SemiBold"/>
@@ -58,6 +65,7 @@
                             <TextBlock Text="文字翻译" FontSize="15"/>
                         </DockPanel>
                         <TextBlock x:Name="TextRate" Foreground="#C1D4EE" Margin="0,5,0,18" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Comparison" TextWrapping="Wrap" Foreground="#8EEAD1" Margin="0,0,0,15"/>
                         <Border Height="1" Background="#405777"/>
                         <DockPanel Margin="0,15,0,0">
                             <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="#8EEAD1" Text="¥0.00" FontSize="15"/>
@@ -66,7 +74,7 @@
                     </StackPanel>
                 </Border>
             </Grid>
-            <TextBlock Style="{DynamicResource Paragraph}" Text="按 2027-01-01 公开单价估算，未抵扣免费额度，不含总结、播报等额外服务。实际费用以服务商账单为准。" Margin="0,17,0,5"/>
+            <TextBlock Style="{DynamicResource Paragraph}" Text="按 2027-01-02 公开单价估算，未抵扣免费额度，不含总结、播报等额外服务。实际费用以服务商账单为准。" Margin="0,17,0,5"/>
             <WrapPanel>
                 <Button x:Name="SpeechPrice" Style="{DynamicResource ActionButton}" Content="识别单价 ↗"/>
                 <Button x:Name="TextPrice" Style="{DynamicResource ActionButton}" Content="翻译单价 ↗"/>

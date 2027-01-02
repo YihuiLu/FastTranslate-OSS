@@ -26,12 +26,14 @@ extension TranslationDestination {
                                baseURL: host.map { "https://\($0)/compatible-mode/v1" } ?? "", model: "qwen-plus")
         }
         destination.dialogueProvider = provider
+        destination.textProvider = settings.textProvider
         return destination
     }
 
     func checkDialogue(against current: Self) throws {
         guard let provider = dialogueProvider else { return }
         guard current.dialogueProvider == provider, baseURL == current.baseURL, model == current.model,
+              provider != .compatible || textProvider == current.textProvider,
               provider != .bailian || workspace == current.workspace else { throw TranslatorError.destinationChanged }
     }
 
@@ -46,7 +48,9 @@ extension TranslationDestination {
         guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TranslatorError.missingModel
         }
-        return try Config.compatibleAPI.request(path: "chat/completions", for: self)
+        let saved = try Config.credentials.activeTextSnapshot(for: textProvider)
+        return try CompatibleAPI(baseURL: saved.endpoint, model: saved.model, apiKey: saved.key, credentialIssue: saved.issue)
+            .request(path: "chat/completions", for: self)
     }
 }
 
@@ -54,6 +58,7 @@ struct ServiceRoutingControls: View {
     let compatibleReady: Bool
     let bailianReady: Bool
     @AppStorage("translationService") private var translation = TranslationService.compatible
+    @AppStorage("textProvider") private var active = TextProvider.custom
     @AppStorage("dialogueProvider") private var dialogue = DialogueProvider.compatible
     @AppStorage("speechVoice") private var voice = ""
     @ObservedObject private var session = CaptionWindowController.shared.session
@@ -75,20 +80,21 @@ struct ServiceRoutingControls: View {
             }
             HStack {
                 Picker("总结、解释与追问", selection: $dialogue) {
-                    ForEach(DialogueProvider.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(DialogueProvider.allCases, id: \.self) {
+                        Text($0 == .compatible ? "通用 API · \(active.title)" : $0.title).tag($0)
+                    }
                 }.disabled(checking).onChange(of: dialogue) { _ in checkResult = nil }
                 Button(checking ? "测试中…" : "测试对话", action: test)
                     .disabled(checking || !(dialogue == .compatible ? compatibleReady : bailianReady))
             }
-            if !(dialogue == .compatible ? compatibleReady : bailianReady) {
+            if (dialogue == .compatible) != (translation == .compatible), !(dialogue == .compatible ? compatibleReady : bailianReady) {
                 guidance(compatible: dialogue == .compatible)
             }
             if let checkResult {
                 Text(checkResult).font(.callout).foregroundStyle(checkFailed ? Color.orange : .secondary)
             }
-            LabeledContent("语音识别") {
-                Text(session.recognitionSource.title)
-                Button("在同传中设置") { CaptionWindowController.shared.showMain() }
+            Picker("语音识别", selection: $session.recognitionSource) {
+                ForEach(CaptionRecognitionSource.allCases) { Text($0.title).tag($0) }
             }
             Picker("本机朗读", selection: $voice) {
                 Text("按语言自动选择").tag("")
@@ -102,8 +108,12 @@ struct ServiceRoutingControls: View {
     }
 
     private func guidance(compatible: Bool) -> some View {
-        Label(compatible ? "请在下方保存通用 API 的地址、模型与密钥。" : "请在下方保存百炼密钥并检查业务空间。",
-              systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange)
+        HStack {
+            Label(compatible ? "需要填写接口地址、模型和密钥。" : "需要保存百炼密钥并检查业务空间。",
+                  systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+            Spacer()
+            Button("去配置") { SettingsNavigation.shared.open(compatible ? .text : .bailian) }.buttonStyle(.link)
+        }.font(.callout)
     }
 
     private func test() {

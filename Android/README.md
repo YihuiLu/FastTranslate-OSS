@@ -1,6 +1,6 @@
 # FastTranslate 安卓版
 
-FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「先体验离线示例」，无需密钥或录音权限。安装包没有附带 API 密钥或额度。使用在线服务时，请自行申请并填写密钥。客户端直连服务商，FastTranslate 不加价。语音通过阿里云百炼北京区识别，文字可用百炼或自定义兼容接口翻译。双语文字记录保存在本机，应用不保存录音文件。
+FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「先体验离线示例」，无需密钥或录音权限。安装包没有附带 API 密钥或额度。使用在线服务时，请自行申请并填写密钥。客户端直连服务商，FastTranslate 不加价。语音通过阿里云百炼北京区识别，文字默认用百炼翻译，也可切换至 DeepSeek、硅基流动或自定义兼容接口。Android 目前仅支持在线同传，离线示例用于预览字幕。双语文字记录保存在本机，应用不保存录音文件。
 
 [项目首页](../README.md) · [反馈安卓问题](https://github.com/YihuiLu/FastTranslate-OSS/issues) · [隐私说明](../PRIVACY.md)
 
@@ -10,17 +10,17 @@ FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「
 
 ## 安装与覆盖升级
 
-**Android 1.1.0 公开测试版**，构建号 7，适用于 Android 10 及以上系统。[下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) · [查看测试版与校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) · [三端安装指南](../Docs/Install.md)
+**Android 1.2.0 公开测试版**，构建号 8，适用于 Android 10 及以上系统。[下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [查看测试版与校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) · [三端安装指南](../Docs/Install.md)
 
-1. 在 GitHub Releases 下载 `FastTranslate-Android-1.1.0.apk`，对照该版本的 SHA-256。附件内的源码压缩包无法直接安装。更新前先结束同传并导出重要会议。升级 1.0.4 及更早版本时请先另存尚未翻译的文字。
+1. 在 GitHub Releases 下载 `FastTranslate-Android-1.2.0.apk`，对照该版本的 SHA-256。附件内的源码压缩包无法直接安装。更新前先结束同传并导出重要会议。升级 1.0.4 及更早版本时请先另存尚未翻译的文字。
 2. 在手机文件管理器中打开 APK，选择安装或更新。如系统要求允许安装未知来源应用，只为打开本文件的应用临时授予权限，完成后关闭。请勿关闭系统安全检查。
-3. 打开「设置」，滑到底部确认版本 1.1.0。首次使用可以先点「先体验离线示例」，无需账号、麦克风权限或 API 密钥。升级后检查语言、外观、翻译草稿和会议记录，按需核对原有服务配置。
+3. 打开「设置」，滑到底部确认版本 1.2.0。首次使用可以先点「先体验离线示例」，无需账号、麦克风权限或 API 密钥。升级后检查语言、外观、翻译草稿和会议记录，按需核对原有服务配置。
 4. 如系统报告签名冲突、包异常或构建号过低，请停止安装并核对来源。不要卸载旧版或清除数据，否则本机密钥、草稿和历史记录可能丢失。自行签名的安装包通常不能覆盖项目发布包。
 
 项目使用独立保管的 Android 发布密钥，沿用 1.0.5 的签名。已安装 Android SDK 的开发者可用 [apksigner](https://developer.android.com/studio/command-line/apksigner) 核对安装包签名。
 
 ```sh
-apksigner verify --verbose --print-certs FastTranslate-Android-1.1.0.apk
+apksigner verify --verbose --print-certs FastTranslate-Android-1.2.0.apk
 ```
 
 发布证书 SHA-256 指纹为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`。文件校验值随每个构建变化，证书指纹用于核对发布身份。仓库不包含私钥或共享服务凭据。
@@ -31,7 +31,7 @@ apksigner verify --verbose --print-certs FastTranslate-Android-1.1.0.apk
 
 ```sh
 ./gradlew testReleaseUnitTest lintRelease assembleRelease
-./verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 1.1.0 7 unsigned
+./verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 1.2.0 8 unsigned
 ```
 
 未签名安装包仅用于构建验证，不能直接安装。校验程序检查包名、版本、签名状态、对齐、第三方许可及非预期内容。使用独立保存的签名证书签名，更新已有应用时使用原证书。开发调试可用 `./gradlew assembleDebug`，调试版和正式版签名不同，请用独立模拟器。
@@ -49,6 +49,7 @@ adb devices
 脚本拒绝真机和已有安装，仅在指定模拟器上安装调试版及测试包，退出时移除本次安装。秒数范围为 10 到 14400，默认 1800。首次构建可能需要联网下载依赖。应用测试无需麦克风、在线模型或服务凭据，可在模拟器关闭网络后执行。
 
 - 实际打开离线示例并切换字幕，检查应用网络发送计数、麦克风权限和历史记录。`txBytes=-1` 表示系统不提供计数，不能据此确认流量为零。
+- 在独立模拟器用随机测试值验证 1.1.0 兼容配置迁移、四个服务的密钥隔离与切换、请求地址与非思考参数，以及完整和截断的流式响应。此项不会请求线上服务。
 - 用模拟 WebSocket 注入合成静音帧、断线和旧连接的迟到消息。验证新连接复用同一句编号时，原记录不会被覆盖。让第一句在 119 条新字幕后定稿，核对历史顺序与屏幕的 80 行窗口。
 - `seed` 阶段写入 120 条定稿和一条未完成原文后，故意中断调试进程。仅此阶段预期出现 `Process crashed`。新进程必须逐字恢复 120 条定稿并排除未完成原文。
 - 长会阶段按实际时钟每半秒生成两条字幕，先返回第二条的译文。每分钟模拟一次重试等待，记录进程 PSS、Java 堆和每批最大处理耗时。30 分钟应完成 7200 条定稿，检查末句在界面可见、导出全文与顺序一致、删除后记录为空。
@@ -71,14 +72,20 @@ Gradle 8.14 包装器包含 Apache-2.0 许可，并固定[官方发行包校验�
 ./package-release.sh /path/to/previous-signed.apk
 ```
 
-脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/FastTranslate-Android-1.1.0.apk`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
+脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/FastTranslate-Android-1.2.0.apk`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
 
 ## 使用
 
 - 初次打开可先体验离线示例，无需密钥、网络和录音权限。首页下方显示服务与费用入口，右上角的设置支持浅色、深色和跟随系统。
-- 在「设置 → 服务与模型 → 百炼北京区」填写北京地域密钥并保存。「检测翻译」会提交固定英文短句，可能产生少量费用。「检测识别」只验证识别会话能否建立，不收音，不能代替真实语音验收。
-- 选择「翻译服务 → 兼容 API」，填写完整 HTTPS 地址（如 `https://example.com/v1/chat/completions`）、模型名称和独立密钥。服务需接受含 system 和 user 消息的 Chat Completions 请求，并在 `choices[0].message.content` 返回纯文本。保存后，手动翻译与同传文字、预译、行业背景和匹配的术语都会发送到该地址。开启前请核对域名及服务商的数据处理和收费规则。语音识别仍需百炼密钥。
-- 两类密钥通过 Android Keystore 分开加密，兼容密钥绑定完整地址。禁止自动重定向，地址变更需重新输入密钥。切回百炼保留自定义配置，移除兼容接口则清除其本地配置和密钥。升级保留原有密钥与文字记录，卸载或清除数据后需要重新配置。
+- 首次配置请打开首页「配置 API 密钥」，或点「设置 → 翻译方案」。推荐使用[阿里云百炼北京区](https://help.aliyun.com/zh/model-studio/get-api-key)，选择「配置百炼密钥」，粘贴自己申请的密钥，检测后点「保存并使用百炼」。默认使用 Qwen3-ASR Flash Realtime 识别，Qwen-MT Flash 翻译。点「文字翻译」下的「阿里云百炼」可改用 MT Plus。
+- 「检测翻译」会提交固定英文短句，可能产生少量费用。「检测识别」只验证识别会话能否建立，不收音。实际语音效果需要另测。
+- 在「文字翻译」选择 [DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或[硅基流动](https://docs.siliconflow.cn/docs/api/chat-completions-post)，分别预填 `deepseek-flash` 和 `deepseek-ai/DeepSeek-V4-Flash`。可按服务商信息改模型名，另行申请对应密钥。检测、保存后，文字翻译使用所选服务，语音识别仍需单独配置百炼。
+- 「自定义接口」需要完整 HTTPS 地址（如 `https://example.com/v1/chat/completions`）、模型名称和独立密钥。服务需接受含 system 和 user 消息的 Chat Completions 请求，并在 `choices[0].message.content` 返回纯文本。也接受由 `delta.content` 拼接、以 `finish_reason: stop` 结束的 SSE 响应。手动翻译与同传文字、预译、行业背景和匹配的术语都会发送到选定服务。开启前请核对域名、数据处理和收费规则。
+- 各服务密钥通过 Android Keystore 分别加密，兼容密钥绑定完整地址。禁止自动重定向，更改地址需重新输入密钥。切换服务会保留配置，移除某个服务的密钥不会删除其他服务的密钥。升级保留现有服务与文字记录，卸载或清除数据后需要重新配置。
+- 「设置 → 试译对比」使用固定英文例句，不读取会议记录或术语。配置百炼后即可对比两个翻译模型，也可选择已配置的其他服务。点「开始对比」后按顺序发出请求，可能产生少量费用。耗时包含网络等待，单句结果仅供参考，试译不会切换当前方案。
+
+### 同传、字幕与记录
+
 - 选择中文和另一种语言，点击「开始同传」。默认使用 Qwen3-ASR Flash Realtime 和 Qwen-MT Flash，可切换到 Plus。长句预译会增加请求次数，可在设置中关闭。
 - 使用「内部声音」需逐次授权，仅采集允许录制的媒体或游戏音频。此时禁用播报。麦克风模式下播报期间会暂停收音，语音包由系统提供。
 - 切换到悬浮字幕时主界面退至后台。点击悬浮窗右上角的展开按钮返回同一场同传。「字幕显示」可调字号和悬浮背景不透明度。可从主界面、通知或悬浮窗结束同传。网络中断时最多暂存最近 5 秒待发送的音频，已发送但未收到结果的部分可能丢失。
@@ -91,7 +98,7 @@ Gradle 8.14 包装器包含 Apache-2.0 许可，并固定[官方发行包校验�
 
 ## 费用估算
 
-点首页「费用估算」，调整 1 到 240 分钟的收音时长，可编辑翻译输入、输出 Token 或比较两种模型。估算不会发起任何请求，也不改变实际模型设置。
+点首页或设置里的「费用估算」，选择常用时长或拖动滑杆调整 1 到 240 分钟。当前使用百炼翻译时，展开「用量与单价」可以编辑输入、输出 Token 和比较 Flash 与 Plus 的成本。选择其他翻译服务时，只显示百炼识别费，文字翻译另计。估算不会发起任何请求，也不改变当前方案。
 
 按 2027-01-01 核对的北京区公开单价，[Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) 为每秒 0.00033 元，[Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) 每百万 Token 输入 0.7 元、输出 1.95 元，[Qwen-MT Plus](https://help.aliyun.com/zh/model-studio/qwen-mt-plus) 分别为 1.8 元、5.4 元。
 

@@ -3,7 +3,11 @@
     <string name="slider_value">"%1$s    %2$d%3$s"</string>
     <string name="checking_text">"正在检测翻译 · %1$s"</string>
     <string name="estimate_minutes">"收音时长     %1$d 分钟"</string>
-    <string name="estimate_model">"估算模型    %1$s"</string>
+    <string name="use_plus">使用 Qwen-MT Plus</string>
+    <string name="estimate_speech">"仅识别约 ¥%1$s"</string>
+    <string name="estimate_alternative">"相同用量改用 %1$s，同传约 ¥%2$s"</string>
+    <string name="comparison_model">"%1$s%2$s"</string>
+    <string name="comparison_text">"%1$s\n%2$d 毫秒"</string>
     <string name="estimate_rate">识别 ¥0.00033 / 秒。每百万 Token 输入、输出分别为 %1$s。</string>
     <string name="estimate_total">"约 ¥%1$s"</string>
     <string name="translation_heading">%1$s%2$s</string>

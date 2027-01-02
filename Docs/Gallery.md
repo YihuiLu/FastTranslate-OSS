@@ -4,6 +4,18 @@
 
 客户问周五能不能发第一批货。供应商确认首批 100 台已经备好，答应发货后把快递单号发过去。下面用这段对话展示三端的使用方式，点击静态图可以放大查看。
 
+## 1.2.0 选翻译方案
+
+| Mac · 混合模式 | Windows · 本地识别 |
+| --- | --- |
+| [![Mac 在翻译方案中选中混合模式，显示 Whisper Base 和百炼 Qwen-MT Flash](Media/mac-hybrid.webp)](Media/mac-hybrid.webp) | [![Windows 选择本地识别，GPU 优先，提供模型下载和导入](Media/windows-local.webp)](Media/windows-local.webp) |
+
+<p align="center"><a href="Media/android-plan.webp"><img src="Media/android-plan.webp" width="34%" alt="Android 翻译方案，可选百炼、DeepSeek、硅基流动或自定义接口"></a></p>
+
+桌面版可以把声音留在电脑上。Android 采用线上语音识别，也能单独更换文字翻译服务。[配置指南](Services.md)
+
+本节截图来自 1.2.0 的独立测试环境，Windows 使用原生界面渲染，Android 使用模拟器。其余演示沿用 1.1.0，部分设置入口已变化。
+
 ## Mac
 
 **AI 会议同传**可以用单栏按时间顺序读，双栏把英译中和中译英分开，双方的发言更容易对照。[看字幕逐句出现，再切到双栏](Media/mac-live.gif)
@@ -74,7 +86,7 @@
 
 ## 素材是怎么拍的
 
-- 画面来自 FastTranslate 1.1.0 在 macOS、Windows 11 和 Android 模拟器上运行的客户端界面。首图把三端截图排在一起，各设备独立运行，不会跨端同步会议。
+- 原有演示画面来自 FastTranslate 1.1.0 在 macOS、Windows 11 和 Android 模拟器上运行的客户端界面。首图把三端截图排在一起，各设备独立运行，不会跨端同步会议。
 - 为保护隐私，演示使用预设的双语对话、示例总结和模拟音量，直接交给客户端界面显示。划词背景是示例邮件。素材不含真实客户信息、密钥或私人会议内容。
 - Android 离线示例截图和费用录屏来自公开测试版。Mac 费用动图截取了原生估算器在勾选前后的两个状态。其他动图由客户端在不同状态下的截图按顺序合成，节奏为方便阅读做过调整。演示不能用来判断识别准确率、实际延迟或真实账单。
 

@@ -209,12 +209,13 @@ public final class MainActivity extends Activity implements Session.Observer {
         boolean configured = Prefs.credentials(this).configured();
         if (!active && !configured) {
             title.setText("开始你的第一次同传");
-            hint.setText("自带密钥，直连百炼。按量付费，软件不加价。");
+            hint.setText("请自行申请百炼密钥，按量付费，软件不加价。");
         }
         setup.setVisibility(!configured && blank && !active ? View.VISIBLE : View.GONE);
         serviceBar.setVisibility(active ? View.GONE : View.VISIBLE);
-        String provider = Prefs.custom(prefs) ? "百炼识别 · " + Prefs.textHost(prefs) :
-                configured ? "● 百炼直连 · " + (prefs.getBoolean("plus", false) ? "MT Plus" : "MT Flash") : "配置 API 密钥  ›";
+        String provider = !configured ? "配置 API 密钥  ›" : Prefs.custom(prefs)
+                ? "百炼识别 · " + Prefs.providerName(prefs) + "  ›"
+                : "● 百炼直连 · " + (prefs.getBoolean("plus", false) ? "MT Plus" : "MT Flash") + "  ›";
         service.setText(provider);
         if (!blank) transcript.render(session.meeting, session.lines, session.times, prefs);
         clock.setText(Session.clock(session.elapsed()));

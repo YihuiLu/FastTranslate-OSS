@@ -26,7 +26,7 @@ internal partial class CaptionSurface : UserControl
     private string? notice;
     private DateTime nextUpdate;
     internal CaptionOverlay Overlay { get; }
-    internal bool Running => session?.Active == true;
+    internal bool Running => session?.Active == true || retry != null;
     internal event Action? Updated;
     internal event Action? PreferencesChanged;
     internal event Action? ShowOverlay;
@@ -100,6 +100,7 @@ internal partial class CaptionSurface : UserControl
         }
         foreach (var choice in new[] { Target, Engine, Idle })
             choice.SelectionChanged += (_, _) => SavePreferences();
+        InitializeLocal(preferences);
         Devices();
         configured = true;
         Microsoft.Win32.SystemEvents.SessionSwitch += SessionChanged;
@@ -114,6 +115,9 @@ internal partial class CaptionSurface : UserControl
     internal ResidentSettings Preferences(ResidentSettings settings) => settings with
     {
         HideOriginal = hideSource,
+        LocalRecognition = owner.LocalRecognition.IsChecked == true,
+        TranscribeOnly = OfflineOnly.IsChecked == true,
+        SpeechModel = SpeechModel.SelectedIndex, UseCpu = Device.SelectedIndex == 1,
         CaptionMode = SystemOnly.IsChecked == true ? 2 : Both.IsChecked == true ? 1 : 0,
         IdleMinutes = Limits[Math.Max(0, Idle.SelectedIndex)],
         SubtitleOpacity = (int)Overlay.Alpha.Value,
@@ -162,17 +166,23 @@ internal partial class CaptionSurface : UserControl
         Output.Visibility = system ? Visibility.Visible : Visibility.Collapsed;
         SourceLabel.Text = system ? "系统输出" : "麦克风";
         var custom = customDomain();
-        Key.Content = TranslationCredential.IsSaved ? "服务设置" : "配置百炼密钥";
+        RefreshLocal();
+        bool ready = TranscribeOnly || (Local && custom != null) || TranslationCredential.IsSaved;
+        Key.Content = ready ? "翻译方案" : "配置百炼密钥";
         Engine.Visibility = custom == null ? Visibility.Visible : Visibility.Collapsed;
         CustomModel.Text = custom ?? "";
         CustomModel.ToolTip = custom;
-        Readiness.Text = TranslationCredential.IsSaved ? "准备就绪" : "请先配置百炼密钥";
+        Readiness.Text = Local && installation != null ? "正在安装本地模型"
+            : Local && !SelectedSpeech.Installed ? "请先下载或导入本地模型"
+            : ready ? "准备就绪" : "请先配置百炼密钥";
         string tip = !Mic.IsEnabled ? "未检测到麦克风，当前仅采集系统声音。"
             : Both.IsChecked == true ? "建议佩戴耳机，避免回声。" : "";
-        Notice.Text = tip + (custom == null ? "开始后音频与文字将发送至百炼，按量计费。"
+        Notice.Text = tip + (TranscribeOnly ? "仅本机转写，不发送音频或文字。"
+            : Local ? $"混合模式 · 声音留在本机，仅文字发往 {custom ?? "百炼"}，按量计费。"
+            : custom == null ? "开始后音频与文字将发送至百炼，按量计费。"
             : $"音频发送至百炼，文字发送至 {custom}，按量计费。");
-        Overlay.Original.Text = Mode + "  ·  百炼线上识别";
-        Overlay.Translated.Text = "准备就绪，点击开始同传";
+        Overlay.Original.Text = Mode + (Local ? $"  ·  Whisper {SelectedSpeech.Name}" : "  ·  百炼线上识别");
+        Overlay.Translated.Text = Readiness.Text == "准备就绪" ? "准备就绪，点击开始" : Readiness.Text;
         Overlay.Status.Text = Notice.Text;
         Overlay.Clock.Text = "悬浮字幕";
         SetButtons();
@@ -197,11 +207,21 @@ internal partial class CaptionSurface : UserControl
 
     internal void StartOrStop()
     {
-        if (Running) { session!.Stop(); return; }
-        if (disposed) return;
+        if (Running) { Stop(); return; }
+        if (disposed || installation != null) return;
+        if (Local && !SelectedSpeech.Installed)
+        {
+            ShowSetup();
+            Feedback("请先在主窗下载或导入 " + SelectedSpeech.FileName);
+            return;
+        }
         string credential;
         CompatibleProfile? provider;
-        try { credential = TranslationCredential.Read(); provider = selectedProfile(); }
+        try
+        {
+            provider = TranscribeOnly ? null : selectedProfile();
+            credential = TranscribeOnly || (Local && provider != null) ? "" : TranslationCredential.Read();
+        }
         catch (TranslationException e)
         {
             Feedback(e.Message + " 请在服务设置中配置。");
@@ -211,7 +231,9 @@ internal partial class CaptionSurface : UserControl
         var prefs = Preferences(new());
         var options = new CaptionOptions(prefs.CaptionMode == 2 ? -1 : Microphone.SelectedIndex,
             prefs.CaptionMode != 0, Mode, prefs.IdleMinutes, (TranslationModel)prefs.CaptionModel,
-            (TranslationDirection)prefs.CaptionDirection, prefs.CaptionDrafts, prefs.SaveMeetings, (TranslationDomain)Domain.SelectedIndex);
+            TranscribeOnly ? TranslationDirection.Auto : (TranslationDirection)prefs.CaptionDirection,
+            !TranscribeOnly && prefs.CaptionDrafts, prefs.SaveMeetings, (TranslationDomain)Domain.SelectedIndex,
+            Local ? new LocalSpeechOptions(SelectedSpeech, prefs.UseCpu) : null, TranscribeOnly);
         if (prefs.CaptionMode != 2 && options.Mic < 0) { Feedback("请刷新并选择麦克风。"); return; }
         BeginSession(options, credential, provider);
     }
@@ -228,15 +250,22 @@ internal partial class CaptionSurface : UserControl
         follow = true;
         Setup.Visibility = Visibility.Collapsed;
         Live.Visibility = Visibility.Visible;
-        Description.Text = Mode + "   ·   " + (provider?.Model ?? (options.Model == TranslationModel.Flash ? "MT Flash" : "MT Plus"));
+        Description.Text = Mode + "   ·   " + (options.TranscribeOnly ? "仅本地转写" :
+            provider?.Model ?? (options.Model == TranslationModel.Flash ? "MT Flash" : "MT Plus"));
         LiveInfo.Text = (options.Drafts ? "长句预译已开启" : "定稿后翻译") + "  ·  " + (provider?.Authority ?? "百炼直连");
+        if (options.TranscribeOnly) LiveInfo.Text = "仅本地转写 · 音频与文字不联网";
         session = new(options, archive);
+        Overlay.Original.Visibility = !hideSource || session.TranscribeOnly ? Visibility.Visible : Visibility.Collapsed;
         session.Changed += Render;
         timer.Start();
         Completion = session.RunAsync(credential, provider, source == null ? null : token => source(session, token));
     }
 
-    internal void Stop(string? reason = null) => session?.Stop(reason);
+    internal void Stop(string? reason = null)
+    {
+        retry?.Cancel();
+        session?.Stop(reason);
+    }
 
     private void SessionChanged(object sender, Microsoft.Win32.SessionSwitchEventArgs args)
     {
@@ -254,6 +283,8 @@ internal partial class CaptionSurface : UserControl
     internal void Destroy()
     {
         disposed = true;
+        installation?.Cancel();
+        retry?.Cancel();
         Microsoft.Win32.SystemEvents.SessionSwitch -= SessionChanged;
         Microsoft.Win32.SystemEvents.PowerModeChanged -= PowerChanged;
         timer.Stop();
@@ -263,11 +294,13 @@ internal partial class CaptionSurface : UserControl
 
     private void SetButtons()
     {
-        bool stopping = Running && session!.Stopping;
+        bool stopping = session?.Active == true && session.Stopping;
         foreach (var b in new[] { Toggle, Overlay.Toggle })
         {
-            b.IsEnabled = !stopping;
-            b.Content = stopping ? "结束中" : Running ? session!.Listening ? "结束同传" : "取消连接" : "开始同传";
+            b.IsEnabled = !stopping && installation == null;
+            b.Content = retry != null ? "停止补译" : stopping ? "结束中"
+                : Running ? session!.Listening ? session.TranscribeOnly ? "结束转写" : "结束同传" : "取消连接"
+                : TranscribeOnly ? "开始转写" : "开始同传";
             b.Tag = Running ? "M3,3 H13 V13 H3 Z" : "M4,2 L14,8 L4,14 Z";
             if (Running) b.Background = System.Windows.Media.Brushes.Crimson;
             else b.ClearValue(BackgroundProperty);
@@ -275,8 +308,13 @@ internal partial class CaptionSurface : UserControl
         bool live = Live.Visibility == Visibility.Visible;
         Grid.SetRow(ControlBar, live ? 0 : 2);
         Grid.SetRow(BottomBar, live ? 2 : 0);
-        BottomBar.Visibility = SourceToggle.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
+        BottomBar.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
+        SourceToggle.Visibility = Overlay.SourceToggle.Visibility = live && session?.TranscribeOnly == false
+            ? Visibility.Visible : Visibility.Collapsed;
+        Retry.Visibility = !Running && session?.Rows.Any(r => r.Translation.Length == 0) == true
+            ? Visibility.Visible : Visibility.Collapsed;
         if (live) Readiness.Text = session!.Error.Length != 0 && !Running ? "同传已停止" : Running ? (stopping ? "正在结束" : session!.Listening ? "正在聆听" : "连接中") : "同传已结束";
+        if (retry != null) Readiness.Text = "正在补译";
         Copy.IsEnabled = session?.Rows.Count > 0;
         Save.Visibility = !Running && Copy.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         Settings.Visibility = Running ? Visibility.Collapsed : Visibility.Visible;
@@ -293,7 +331,7 @@ internal partial class CaptionSurface : UserControl
         Meter.Value = session.Level;
         int seconds = session.IdleSeconds;
         if (Running && !session.Stopping && seconds <= 0) { session.Stop("长时间未识别到语音，已自动停止"); return; }
-        var message = session.Error.Length > 0 ? session.Error
+        var message = retry != null ? "正在补译" : session.Error.Length > 0 ? session.Error
             : session.SaveWarning.Length > 0 && session.Listening ? session.SaveWarning
             : Running && !session.Stopping && seconds <= 30 ? $"未听到语音，{seconds} 秒后自动停止"
             : session.Status;
@@ -332,7 +370,7 @@ internal partial class CaptionSurface : UserControl
             panel.Children.Add(Text(row.Original, 15, "Muted"));
             panel.Children.Add(translated);
             displayed.Add(index, translated);
-            panel.Children[1].Visibility = hideSource ? Visibility.Collapsed : Visibility.Visible;
+            panel.Children[1].Visibility = hideSource && !session.TranscribeOnly ? Visibility.Collapsed : Visibility.Visible;
             if (Feed.Children.Count > 0 && Feed.Children[Feed.Children.Count - 1] is Border previous)
             {
                 previous.ClearValue(Border.BackgroundProperty);
@@ -352,6 +390,7 @@ internal partial class CaptionSurface : UserControl
             var block = displayed[i];
             var row = rows[i];
             string text = !row.Complete ? "正在翻译…" : row.Translation.Length > 0 ? row.Translation : row.Error;
+            block.Visibility = row.LocalOnly && row.Error.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             if (block.Text == text) continue;
             block.Text = text;
             block.SetResourceReference(ForegroundProperty, row.Complete ? row.Error.Length > 0 ? "Warning" : i == rows.Count - 1 ? "Accent" : "Ink" : "Muted");
@@ -367,7 +406,8 @@ internal partial class CaptionSurface : UserControl
         Empty.Visibility = last == null && !pending ? Visibility.Visible : Visibility.Collapsed;
         Empty.Text = !Running ? "本次没有识别到语音" : session.Listening ? "正在聆听，识别后会在这里显示字幕" : session.Status;
         Overlay.Original.Text = pending ? session.Partial : last?.Original ?? session.Mode;
-        Overlay.Translated.Text = pending && session.Draft.Length > 0 ? "预译  " + session.Draft
+        Overlay.Translated.Text = session.TranscribeOnly && last?.Translation.Length is null or 0 ? ""
+            : pending && session.Draft.Length > 0 ? "预译  " + session.Draft
             : last == null ? pending ? "正在识别…" : Empty.Text
             : last.Error.Length > 0 ? last.Error : last.Complete ? (pending ? "上句  " : "") + last.Translation : "正在翻译…";
         Overlay.Scroll.ScrollToEnd();

@@ -43,9 +43,9 @@ enum TranslatorError: LocalizedError {
         switch self {
         case .notConfigured:
             return "请先在设置里填写 API Key"
-        case .missingModel: return "请在设置的「服务与模型」填写模型名称"
+        case .missingModel: return "请在设置的「服务与密钥」填写模型名称"
         case .badURL:
-            return "请在服务与模型中填写 HTTPS 地址，本机回环也可用 HTTP"
+            return "请在服务与密钥中填写 HTTPS 地址，本机回环也可用 HTTP"
         case .invalidWorkspace:
             return "百炼业务空间 ID 格式无效"
         case .badResponse:
@@ -84,6 +84,7 @@ struct TranslationDestination {
     let baseURL: String
     let model: String
     var dialogueProvider: DialogueProvider? = nil
+    var textProvider = Config.credentials.textProvider
 
     static var current: Self {
         let api = Config.compatibleRoute
@@ -98,6 +99,7 @@ struct TranslationDestination {
         if service == .compatible {
             hash.combine(baseURL)
             hash.combine(model)
+            if dialogueProvider != .bailian { hash.combine(textProvider) }
         } else {
             hash.combine(workspace)
         }
@@ -388,8 +390,8 @@ enum TranslatorService {
         return result
     }
 
-    static func fetchModels() async throws -> [String] {
-        var request = try Config.compatibleAPI.request(path: "models")
+    static func fetchModels(api: CompatibleAPI = Config.compatibleAPI) async throws -> [String] {
+        var request = try api.request(path: "models")
         request.timeoutInterval = 30
 
         let (data, response) = try await URLSession.shared.data(for: request, delegate: QwenTranslation.redirectGuard)
@@ -408,19 +410,34 @@ enum TranslatorService {
     private static func makeChatRequest(
         messages: [[String: String]], stream: Bool, preferNonThinking: Bool, route: TranslationDestination
     ) throws -> URLRequest {
-        var request = try route.chatRequest()
+        try chatPayload(route.chatRequest(), messages: messages, model: route.model, stream: stream,
+                        preferNonThinking: preferNonThinking, bailian: route.dialogueProvider == .bailian)
+    }
+
+    static func testCompatibleTranslation(_ api: CompatibleAPI) async throws {
+        let request = try chatPayload(api.request(path: "chat/completions"), messages: [
+            ["role": "user", "content": "Translate to Chinese: The station is open."],
+        ], model: api.model, stream: true, preferNonThinking: true, bailian: false)
+        _ = try await reply(to: request, onUpdate: { _ in }, bailian: false)
+    }
+
+    static func chatPayload(_ endpoint: URLRequest, messages: [[String: String]], model: String,
+                            stream: Bool, preferNonThinking: Bool, bailian: Bool) throws -> URLRequest {
+        var request = endpoint
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 60
 
-        let model = route.model
         var payload: [String: Any] = [
             "model": model,
             "messages": messages,
             "temperature": 0.3,
             "stream": stream,
         ]
-        if route.dialogueProvider == .bailian { payload["enable_thinking"] = false }
+        if bailian || (preferNonThinking && request.url?.host?.lowercased() == "api.siliconflow.cn"
+                       && model == TextProvider.siliconFlow.suggestedModel) {
+            payload["enable_thinking"] = false
+        }
         if preferNonThinking, request.url?.host?.lowercased() == "api.deepseek.com",
            ["deepseek-flash", "deepseek-v4-pro"].contains(model) {
             payload["thinking"] = ["type": "disabled"]

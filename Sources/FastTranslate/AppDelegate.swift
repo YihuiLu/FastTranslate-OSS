@@ -14,16 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let defaults = UserDefaults.standard
         let priorInstall = defaults.bool(forKey: "legacyPreferencesImported")
         Config.migrateLegacyDefaults()
-        let isNew = !priorInstall && defaults.object(forKey: "translationService") == nil &&
-            defaults.object(forKey: "baseURL") == nil && defaults.object(forKey: "model") == nil &&
-            defaults.object(forKey: "captionRecognitionSource") == nil && defaults.object(forKey: "triggerMode") == nil &&
-            defaults.object(forKey: "hasSeenGuide") == nil
-        if isNew {
-            Config.translationService = .qwenFlash
-            defaults.set(DialogueProvider.bailian.rawValue, forKey: "dialogueProvider")
-            Config.triggerMode = .icon
-            defaults.set(false, forKey: "captionAutoSave")
-        }
+        let isNew = Config.applyFirstRunDefaults(to: defaults, previouslyImported: priorInstall)
+        navigation.benchmark.service = Config.translationService
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(lockCredentials), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(lockCredentials), name: NSWorkspace.willSleepNotification, object: nil)
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(lockCredentials), name: Notification.Name("com.apple.screenIsLocked"), object: nil)
@@ -434,7 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func configureService() {
-        SettingsNavigation.shared.section = .services
+        SettingsNavigation.shared.open(Config.translationService == .compatible ? .text : .bailian)
         openSettings()
     }
 }

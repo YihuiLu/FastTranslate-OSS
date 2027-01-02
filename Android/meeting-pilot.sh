@@ -58,6 +58,7 @@ phase() {
     grep -Fxq 'INSTRUMENTATION_CODE: -1' "$logs/$name.log"
 }
 phase demo
+phase providers
 phase stream
 phase late
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="726" viewBox="0 0 1080 726" role="img" aria-labelledby="title desc">
   <title id="title">Estimated cost for 8 and 20 hours of bilingual captions in mainland China</title>
-  <desc id="desc">FastTranslate · Mac hybrid ¥0.25 / ¥0.64 · FastTranslate · Cloud ¥9.76 / ¥24.40 · Transync AI · Premium + hours as needed ¥39 / ¥75 · Transpilot · Starter / Pro ¥59 / ¥139 · XB Live Interpreter · Monthly + extra minutes ¥69.80 / ¥119.70</desc>
+  <desc id="desc">FastTranslate · Hybrid ¥0.25 / ¥0.64 · FastTranslate · Cloud ¥9.76 / ¥24.40 · Transync AI · Premium + hours as needed ¥39 / ¥75 · Transpilot · Starter / Pro ¥59 / ¥139 · XB Live Interpreter · Monthly + extra minutes ¥69.80 / ¥119.70</desc>
   <g font-family="system-ui, -apple-system, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" style="font-variant-numeric: tabular-nums">
     <rect x="1" y="1" width="1078" height="724" rx="27" fill="#f4f7fc"/>
     <text x="38" y="62" fill="#102443" font-size="39" font-weight="720" text-anchor="start">Monthly cost of live captions</text>
@@ -11,7 +11,7 @@
     <text x="744" y="139" fill="#102443" font-size="32" font-weight="710" text-anchor="start">20 hours</text>
     <rect x="22" y="171" width="1036" height="96" rx="13" fill="#e0f6f1"/>
     <text x="43" y="211" fill="#007466" font-size="32" font-weight="710" text-anchor="start">FastTranslate</text>
-    <text x="43" y="245" fill="#435a74" font-size="21" font-weight="500" text-anchor="start">Mac hybrid</text>
+    <text x="43" y="245" fill="#435a74" font-size="21" font-weight="500" text-anchor="start">Hybrid</text>
     <text x="400" y="217" fill="#007466" font-size="38" font-weight="705" text-anchor="start">¥0.25</text>
     <rect x="400" y="233" width="294" height="12" rx="3" fill="#d6e0ed"/>
     <rect x="400" y="233" width="0.525" height="12" rx="0.2625" fill="#0ca993"/>

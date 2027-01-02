@@ -20,7 +20,7 @@ $dependencies = $assets.project.frameworks.PSObject.Properties.Value.downloadDep
 # Keep the project license and attribution in the single installed notice file.
 # 将项目许可与署名保留在单文件安装器释放的声明文件中。
 $source = Split-Path -Parent $PSScriptRoot
-$parts = foreach ($name in @('NOTICE', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Windows\SelectionProbe\NAudio-LICENSE.txt', 'Windows\SelectionProbe\WindowsSDK-NOTICE.txt')) {
+$parts = foreach ($name in @('NOTICE', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Windows\SelectionProbe\NAudio-LICENSE.txt', 'Windows\SelectionProbe\WindowsSDK-NOTICE.txt', 'Windows\SelectionProbe\Whisper-NOTICE.txt')) {
     $name
     [IO.File]::ReadAllText((Join-Path $source $name))
 }
@@ -38,7 +38,7 @@ foreach ($entry in @(
     Add-Content -Encoding UTF8 $notices ("`n`n" + $entry[0] + " " + $build + "`n" + [IO.File]::ReadAllText($path))
 }
 dotnet publish $project @flags --no-restore -c Release -o $publish "-p:DistributionNotices=$notices" `
-    -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+    -p:EnableCompressionInSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
 if ($LASTEXITCODE) { throw 'Publish failed' }
 $exe = Join-Path $Output "FastTranslate-Setup-$version-x64.exe"
 Copy-Item (Join-Path $publish 'FastTranslate.exe') $exe -Force

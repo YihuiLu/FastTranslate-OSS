@@ -49,7 +49,9 @@ final class Panels {
         body = null;
     }
 
-    void sheet(String name) {
+    void sheet(String name) { sheet(name, null); }
+
+    void sheet(String name, Runnable back) {
         close();
         current = new Dialog(app, ui.dark ? android.R.style.Theme_Material_Dialog_NoActionBar
                 : android.R.style.Theme_Material_Light_Dialog_NoActionBar);
@@ -64,11 +66,20 @@ final class Panels {
         scroll.setBackground(ui.shape(ui.card, 28));
         scroll.addView(body);
         LinearLayout row = ui.add(body, ui.box(false), MATCH, 48, 0);
+        if (back != null) {
+            TextView previous = ui.add(row, ui.button("‹", 0, ui.accent, ui.tint, back), 42, 42, 0);
+            previous.setTextSize(28);
+            previous.setContentDescription("返回");
+            ui.gap(row, 12);
+        }
         ui.add(row, ui.label(name, 22, ui.ink, true), 0, MATCH, 1);
         ui.add(row, ui.tool(R.drawable.close, "关闭", ui.ink, ui.subtle, this::close), 42, 42, 0);
         ui.gap(body, 12);
         current.setContentView(scroll);
-        current.setOnCancelListener(dialog -> close());
+        current.setOnCancelListener(dialog -> {
+            if (dialog != current) return;
+            if (back != null) back.run(); else close();
+        });
         current.show();
         window.setLayout(Math.min(ui.dp(560), app.getResources().getDisplayMetrics().widthPixels), WRAP);
     }
@@ -246,8 +257,9 @@ final class Panels {
 
     void settings() {
         sheet("设置");
-        row("服务与模型", Prefs.custom(prefs) ? "兼容 API  ›" : keyValue().isEmpty() ? "待配置  ›" : "阿里云百炼  ›", services::open);
-        row("费用估算", "百炼北京区  ›", services::pricing);
+        row("翻译方案", Prefs.providerName(prefs) + "  ›", services::open);
+        row("费用估算", "按时长查看  ›", services::pricing);
+        row("试译对比", "译文和耗时  ›", services::compare);
         row("离线示例", "体验同传  ›", this::demo);
         row("行业与术语", "›", this::terms);
         row("字幕显示", "›", this::display);
@@ -259,6 +271,8 @@ final class Panels {
         note("只保留最后一份未译原文，24 小时后过期。翻译成功、清空原文或关闭此项会删除草稿。");
         toggle("长句实时预译", "preview", true);
         note("先预译，定稿后校正。开启会增加翻译用量。模型、术语和预译从下次同传生效。");
+        TextView support = ui.add(body, ui.label("支持项目  ·  打赏暂未开放", 14, ui.muted, true), MATCH, 48, 0);
+        support.setEnabled(false);
         note("FastTranslate " + BuildConfig.VERSION_NAME + "   ·   公开测试版 · Apache-2.0\n使用自己的密钥直连服务商，FastTranslate 不加价。语音发送到百炼，文字发送到所选翻译服务。");
     }
 

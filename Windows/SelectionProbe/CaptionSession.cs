@@ -10,7 +10,8 @@ using System.Windows.Threading;
 namespace FastTranslate.Windows;
 
 internal sealed record CaptionOptions(int Mic, bool SystemAudio, string Mode, int IdleMinutes,
-    TranslationModel Model, TranslationDirection Direction, bool Drafts, bool Save, TranslationDomain Domain);
+    TranslationModel Model, TranslationDirection Direction, bool Drafts, bool Save, TranslationDomain Domain,
+    LocalSpeechOptions? Local = null, bool TranscribeOnly = false);
 
 internal sealed class CaptionRow(string original)
 {
@@ -18,7 +19,8 @@ internal sealed class CaptionRow(string original)
     internal string Original { get; } = original;
     internal string Translation { get; set; } = "";
     internal string Error { get; set; } = "";
-    internal bool Complete => Translation.Length > 0 || Error.Length > 0;
+    internal bool LocalOnly { get; set; }
+    internal bool Complete => Translation.Length > 0 || Error.Length > 0 || LocalOnly;
 }
 
 internal sealed class CaptionRecovery
@@ -61,7 +63,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal List<CaptionRow> Rows { get; } = [];
     internal string Partial { get; private set; } = "";
     internal string Draft { get; private set; } = "";
-    internal string Status { get; private set; } = "正在连接百炼…";
+    internal string Status { get; private set; } = options.Local == null ? "正在连接百炼…" : "正在校验模型并预热本地识别，首次使用可能需几十秒…";
     internal string Error { get; private set; } = "";
     internal bool Listening { get; private set; }
     internal bool Stopping => stop.Task.IsCompleted;
@@ -69,6 +71,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal int Level => Volatile.Read(ref level);
     internal TimeSpan Elapsed => clock.Elapsed;
     internal string Mode => options.Mode;
+    internal bool TranscribeOnly => options.Local != null && options.TranscribeOnly;
     internal CaptionRecord Snapshot() => new(Id, start, Mode,
         Rows.Select(r => new CaptionLine(r.Time, r.Original, r.Translation)).ToArray());
 
@@ -116,11 +119,11 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         catch (TranslationException e) { SaveWarning = e.Message; }
     }
 
-    internal void Connected()
+    internal void Connected(string? backend = null)
     {
         connectedAt = Elapsed;
         Listening = true;
-        Status = "正在聆听";
+        Status = backend == null ? "正在聆听" : $"正在聆听 · {options.Local?.Model.Name} · {backend}";
         Changed?.Invoke();
     }
 
@@ -145,7 +148,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
                     else await listen(lifetime.Token);
                     break;
                 }
-                catch (TranslationException e) when (!Stopping && CaptionStream.IsRetryable(e))
+                catch (TranslationException e) when (options.Local == null && !Stopping && CaptionStream.IsRetryable(e))
                 {
                     var uptime = connectedAt is { } begin ? Elapsed - begin : TimeSpan.Zero;
                     if (recovery.DelaySeconds(uptime) is not { } delay) throw;
@@ -192,14 +195,18 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     private async Task ListenAsync(CancellationToken token)
     {
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var input = Channel.CreateBounded<byte[]>(30);
+        var input = Channel.CreateBounded<byte[]>(options.Local == null ? 30 : 120);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var audio = new CaptionAudio();
-        await using var stream = new CaptionStream();
+        await using var stream = options.Local == null ? new CaptionStream() : null;
         Task lastUpdate = Task.CompletedTask;
-        var network = stream.RunAsync(key, input.Reader, () => ready.TrySetResult(),
-            (text, final) => lastUpdate = ui.InvokeAsync(() => Receive(text, final)).Task, attempt.Token);
+        string? backend = null;
+        void ReceiveText(string text, bool final) => lastUpdate = ui.InvokeAsync(() => Receive(text, final)).Task;
+        var network = options.Local == null
+            ? stream!.RunAsync(key, input.Reader, () => ready.TrySetResult(), ReceiveText, attempt.Token)
+            : LocalSpeechStream.RunAsync(options.Local, options.Direction, input.Reader,
+                device => { backend = device; ready.TrySetResult(); }, ReceiveText, attempt.Token);
         try
         {
             await Task.WhenAny(ready.Task, network, stop.Task);
@@ -216,7 +223,8 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
                         for (int i = 0; i < frame.Length; i += 8)
                             peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(frame, i)));
                         Volatile.Write(ref level, (int)Math.Min(100, Math.Sqrt(peak / 20000.0) * 100));
-                        if (!input.Writer.TryWrite(frame)) failed.TrySetResult(CaptionStream.Congested);
+                        if (!input.Writer.TryWrite(frame)) failed.TrySetResult(options.Local == null
+                            ? CaptionStream.Congested : "本地识别速度不足，已停止收音。请改用较小模型或 GPU。");
                     }, _ => failed.TrySetResult("音频设备已断开，请重新选择设备。"));
                 }
                 catch (Exception) { throw new TranslationException("无法打开音频设备，请检查麦克风权限、播放设备和远程音频设置。"); }
@@ -224,7 +232,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
                 {
                     if (Stopping || attempt.IsCancellationRequested) return;
                     Volatile.Write(ref accepting, true);
-                    Connected();
+                    Connected(backend);
                 }).Task;
                 await Task.WhenAny(started, stop.Task);
                 if (!Volatile.Read(ref accepting)) return;
@@ -271,7 +279,8 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
                 Rows.Add(row);
                 revision++;
                 translations.RemoveAll(t => t.IsCompleted);
-                if (translations.Count < 24) translations.Add(Translate(row));
+                if (TranscribeOnly) row.LocalOnly = true;
+                else if (translations.Count < 24) translations.Add(Translate(row));
                 else row.Error = "翻译积压，已保留原文。";
                 Checkpoint();
             }
@@ -280,7 +289,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         {
             if (!text.StartsWith(Partial, StringComparison.Ordinal)) Draft = "";
             Partial = text;
-            if (options.Drafts && text.Length >= 18 && Elapsed - lastDraft >= TimeSpan.FromSeconds(2)
+            if (!TranscribeOnly && options.Drafts && text.Length >= 18 && Elapsed - lastDraft >= TimeSpan.FromSeconds(2)
                 && preview == null && translations.Count(t => !t.IsCompleted) < 2)
             {
                 lastDraft = Elapsed;
@@ -309,6 +318,34 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             if (preview == request) preview = null;
             request.Dispose();
         }
+    }
+
+    internal async Task RetryAsync(CaptionRow[] pending, string credential, CompatibleProfile? provider, CancellationToken token)
+    {
+        if (Active) throw new InvalidOperationException();
+        foreach (var row in pending)
+        {
+            if (token.IsCancellationRequested) break;
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
+            request.CancelAfter(TimeSpan.FromSeconds(12));
+            try
+            {
+                row.Translation = await TranslationService.TranslateAsync(row.Original, credential, options.Model,
+                    options.Direction, request.Token, provider, options.Domain);
+                row.Error = "";
+                row.LocalOnly = false;
+                revision++;
+                Changed?.Invoke();
+            }
+            catch (Exception e)
+            {
+                if (token.IsCancellationRequested) break;
+                row.Error = e is TranslationException ? e.Message : "补译超时，已保留原文。";
+                Changed?.Invoke();
+                break;
+            }
+        }
+        if (options.Save && savedRevision != revision) await SaveSnapshotAsync(Snapshot(), revision);
     }
 
     private async Task Translate(CaptionRow row)

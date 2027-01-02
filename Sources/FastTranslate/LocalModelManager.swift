@@ -195,10 +195,17 @@ final class LocalModelManager: ObservableObject {
         state = isReady ? .ready : .notDownloaded
     }
 
-    func removeModel() {
-        cancelDownload()
-        try? FileManager.default.removeItem(at: modelURL)
-        state = .notDownloaded
+    func diskBytes(_ model: LocalSpeechModel) -> Int64 {
+        let url = fileURL(for: model)
+        let files = model.whisper != nil ? [url] : QwenCheckpoint.files.map { url.appendingPathComponent($0.name) }
+        return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+    }
+
+    func removeModel(_ model: LocalSpeechModel) throws {
+        guard !isDownloading else { return }
+        try FileManager.default.removeItem(at: fileURL(for: model))
+        if model == selectedModel { state = .notDownloaded }
+        else { objectWillChange.send() }
     }
 
     private func fileURL(for model: LocalSpeechModel) -> URL {

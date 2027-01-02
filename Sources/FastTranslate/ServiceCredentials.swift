@@ -2,11 +2,22 @@ import Foundation
 import Security
 
 enum CredentialPurpose: String, CaseIterable {
-    case compatible, recognition
+    case compatible, recognition, deepSeek, siliconFlow
 
-    var endpointKey: String { self == .compatible ? "baseURL" : "onlineCaptionEndpoint" }
-    var modelKey: String { self == .compatible ? "model" : "onlineCaptionModel" }
-    var legacyKey: String { self == .compatible ? "apiKey" : "onlineCaptionAPIKey" }
+    private var preset: TextProvider? {
+        switch self {
+        case .deepSeek: return .deepSeek
+        case .siliconFlow: return .siliconFlow
+        default: return nil
+        }
+    }
+
+    var fixedEndpoint: String? { preset?.endpoint }
+    var defaultModel: String { preset?.suggestedModel ?? (self == .compatible ? "deepseek-flash" : "") }
+    var label: String { preset?.title ?? (self == .compatible ? "通用 API" : "自定义语音识别") }
+    var endpointKey: String { preset != nil ? "credential.\(rawValue).endpoint" : self == .compatible ? "baseURL" : "onlineCaptionEndpoint" }
+    var modelKey: String { preset != nil ? "credential.\(rawValue).model" : self == .compatible ? "model" : "onlineCaptionModel" }
+    var legacyKey: String { preset != nil ? "credential.\(rawValue).legacy" : self == .compatible ? "apiKey" : "onlineCaptionAPIKey" }
     var referenceKey: String { "credential.\(rawValue).reference" }
     var cleanupKey: String { "credential.\(rawValue).cleanup" }
 }
@@ -80,7 +91,7 @@ struct SystemCredentialVault: CredentialVault {
     func add(_ value: EndpointSecret, for purpose: CredentialPurpose, id: String) throws {
         var item = query(purpose, id)
         item[kSecValueData as String] = try JSONEncoder().encode(value)
-        item[kSecAttrLabel as String] = purpose == .compatible ? "FastTranslate 通用 API" : "FastTranslate 自定义语音识别"
+        item[kSecAttrLabel as String] = "FastTranslate \(purpose.label)"
         try KeychainAccess.perform { try check(SecItemAdd(item as CFDictionary, nil)) }
     }
 
@@ -148,16 +159,48 @@ final class ServiceCredentials {
     }
 
     private func address(_ purpose: CredentialPurpose) -> String {
-        defaults.string(forKey: purpose.endpointKey) ?? (purpose == .compatible ? "https://api.deepseek.com/v1" : "")
+        purpose.fixedEndpoint ?? defaults.string(forKey: purpose.endpointKey) ?? (purpose == .compatible ? "https://api.deepseek.com/v1" : "")
     }
 
     private func model(_ purpose: CredentialPurpose) -> String {
-        defaults.string(forKey: purpose.modelKey) ?? (purpose == .compatible ? "deepseek-flash" : "")
+        defaults.string(forKey: purpose.modelKey) ?? purpose.defaultModel
+    }
+
+    var textProvider: TextProvider {
+        TextProvider(rawValue: defaults.string(forKey: "textProvider") ?? "") ?? .custom
     }
 
     var compatibleRoute: (baseURL: String, model: String) {
-        // Read nonsecret preferences even if an authorization sheet is pending. / 等待钥匙串授权时仍可读取非敏感配置。
-        (address(.compatible), model(.compatible))
+        let purpose = textProvider.purpose
+        return (address(purpose), model(purpose))
+    }
+
+    func textSettings(_ provider: TextProvider) -> (endpoint: String, model: String, hasKey: Bool) {
+        let purpose = provider.purpose
+        let hasKey = defaults.object(forKey: purpose.referenceKey) != nil || defaults.object(forKey: purpose.legacyKey) != nil
+            || (purpose == .compatible && defaults.bool(forKey: pendingImport))
+        // Leave a new custom slot blank, but retain any implicit legacy defaults. / 新自定义槽位留空，保留旧配置隐含的默认值。
+        if provider == .custom, !hasKey, defaults.object(forKey: purpose.endpointKey) == nil,
+           defaults.object(forKey: purpose.modelKey) == nil { return ("", "", false) }
+        return (address(purpose), model(purpose), hasKey)
+    }
+
+    func activate(_ provider: TextProvider, matching expected: CompatibleAPI) throws {
+        try lock.withLock {
+            let saved = load(provider.purpose)
+            guard saved.issue == nil, saved.endpoint == expected.baseURL, saved.key == expected.apiKey,
+                  saved.model == expected.model, !saved.model.isEmpty, !saved.key.isEmpty,
+                  CompatibleAPI.validAddress(saved.endpoint) else { throw TranslatorError.destinationChanged }
+            defaults.set(provider.rawValue, forKey: "textProvider")
+            defaults.set(TranslationService.compatible.rawValue, forKey: "translationService")
+        }
+    }
+
+    func activeTextSnapshot(for provider: TextProvider) throws -> Snapshot {
+        try lock.withLock {
+            guard provider == textProvider else { throw TranslatorError.destinationChanged }
+            return load(provider.purpose)
+        }
     }
 
     func snapshot(_ purpose: CredentialPurpose) -> Snapshot {
@@ -231,6 +274,7 @@ final class ServiceCredentials {
 
     func save(_ purpose: CredentialPurpose, endpoint: String, model: String, key: String) throws {
         try lock.withLock {
+            if let fixed = purpose.fixedEndpoint, fixed != endpoint { throw TranslatorError.badURL }
             let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
             try cleanup(purpose)
             try replace(purpose, endpoint: endpoint, model: model, key: trimmed)

@@ -36,7 +36,7 @@ enum BailianCredential {
             case .invalid: return "百炼 API Key 格式无效"
             case .keychain(errSecUserCanceled): return "已取消授权，密钥仍保存在钥匙串。"
             case let .keychain(status) where KeychainAccess.requiresAuthorization(status):
-                return "请先点「授权百炼密钥」，完成后重试。也可到「设置 → 服务与模型」授权。"
+                return "请先点「授权百炼密钥」，完成后重试。也可到「设置 → 服务与密钥」授权。"
             case let .keychain(status): return "无法访问 macOS 钥匙串（\(status)）"
             }
         }

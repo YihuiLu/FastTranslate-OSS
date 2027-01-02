@@ -4,6 +4,18 @@
 
 A buyer wants the first shipment on Friday. The supplier confirms 100 units and promises to send a tracking number. Here’s how each app handles that exchange. Click a still to see the full image.
 
+## Choose a translation plan in 1.2.0
+
+| Mac · Hybrid mode | Windows · Local speech |
+| --- | --- |
+| [![Whisper Base and Qwen-MT Flash selected on Mac](Media/mac-hybrid.webp)](Media/mac-hybrid.webp) | [![Local speech on Windows with GPU preference, model download and import](Media/windows-local.webp)](Media/windows-local.webp) |
+
+<p align="center"><a href="Media/android-plan.webp"><img src="Media/android-plan.webp" width="34%" alt="Android text providers include Model Studio, DeepSeek, SiliconFlow and a custom endpoint"></a></p>
+
+Desktop users can keep audio on their computers. Android uses cloud speech recognition and lets you choose the text provider separately. [Setup](Install.en.md#try-a-conversation)
+
+The images above show 1.2.0 in isolated test environments, including a native Windows view and an Android emulator. The other demos show 1.1.0. Some settings have moved.
+
 ## Mac
 
 With **live meeting translation**, follow the conversation in order or give each translation direction its own column. [Watch the layout change](Media/mac-live.gif)
@@ -74,7 +86,8 @@ On **Windows and Android**, try changing a ten-minute call into a four-hour work
 
 ## How these previews were made
 
-- These are FastTranslate 1.1.0 app views running on macOS, Windows 11 and an Android emulator. The cover combines separate captures. The app does not synchronize live sessions between devices.
+- Settings and estimates changed in 1.2.0. See [Setup](Install.en.md#try-a-conversation) for the current steps.
+- The original examples are FastTranslate 1.1.0 app views running on macOS, Windows 11 and an Android emulator. The cover combines separate captures. The app does not synchronize live sessions between devices.
 - The demos feed sample text, translations, a prepared summary and simulated audio levels into the app views. The selection demo uses a sample email. No private meetings, API credentials or customer messages appear here.
 - The Android offline sample and calculator were captured in the public beta. The Mac calculator clip shows the native view before and after clicking the checkbox. The other animations use a sequence of captured app states. Timing was edited for readability. These clips don't measure recognition accuracy, network latency or actual charges.
 

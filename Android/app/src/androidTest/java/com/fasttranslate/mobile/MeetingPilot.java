@@ -41,6 +41,7 @@ public final class MeetingPilot extends Instrumentation {
             if (!phase.equals("restore")) check(records.list().isEmpty(), "nonempty");
             switch (phase) {
                 case "demo" -> demo(context, records, result);
+                case "providers" -> ProviderPilot.verify(context);
                 case "stream" -> new SyntheticStream().verify(this, context, records);
                 case "seed" -> seed(context);
                 case "restore" -> restore(records);

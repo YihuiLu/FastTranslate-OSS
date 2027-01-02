@@ -1,6 +1,6 @@
 # 源码与安装包发布核对
 
-[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.1.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
+[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.2.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
 
 ## 公开测试版构建和校验
 
@@ -11,8 +11,8 @@
 3. 在仓库根目录运行下列命令，目录名以 `build/distribution` 为例。脚本检查三端版本、文件集合、格式、APK 证书指纹、声明与安装教程，并生成清单。文件变化时须重新审查和构建，勿复用旧清单。
 
 ```sh
-python3 Scripts/beta.py prepare build/distribution --tag v1.1.0-beta.1
-python3 Scripts/beta.py verify build/distribution --tag v1.1.0-beta.1
+python3 Scripts/beta.py prepare build/distribution --tag v1.2.0-beta.1
+python3 Scripts/beta.py verify build/distribution --tag v1.2.0-beta.1
 ```
 
 4. 在 GitHub Releases 将标签指向公开源码提交，草稿只附上这五份文件。逐项比对远端摘要，再以预发布形式发布。发布后工作流会重新下载并验证全部附件。另从未登录环境抽查下载入口，核对清单和安装结果。已发布的标签和附件不覆盖，修订时使用新版本。
@@ -46,7 +46,7 @@ python3 Scripts/check_public_source.py --history
 | 范围 | 入口 | 发布前需要确认 |
 | --- | --- | --- |
 | macOS | [Swift 依赖](../Package.swift)、[运行时版本](../Runtime/Qwen/requirements.txt)、[随包许可](../Resources/ThirdParty) | 分开核对 whisper.cpp、模型权重、Python、MLX 和打包库的授权及声明 |
-| Windows | [桌面工程](../Windows/SelectionProbe/SelectionProbe.csproj)、[NAudio 声明](../Windows/SelectionProbe/NAudio-LICENSE.txt) | 发布目录含依赖文件、声明与运行环境要求 |
+| Windows | [桌面工程](../Windows/SelectionProbe/SelectionProbe.csproj)、[本地语音组件声明](../Windows/SelectionProbe/Whisper-NOTICE.txt)、[NAudio 声明](../Windows/SelectionProbe/NAudio-LICENSE.txt) | 发布目录含依赖文件、声明与运行环境要求 |
 | Android | [构建文件](../Android/app/build.gradle)、[包装器](../Android/gradle/wrapper/gradle-wrapper.properties) | 核对 OkHttp、传递依赖、构建工具及 APK 内实际内容 |
 | 品牌 | [母图](../Resources/FastTranslate.png)、[图标打包](../Scripts/make_icon.swift) | 图标为生成式设计，公开前复核名称与标识。macOS 执行 `swift Scripts/make_icon.swift --all` 可重新产生三端资源 |
 | 模型服务 | [配置与价格](Services.md) | 核对实际开通的服务、数据范围和费用，禁止随包分发开发者密钥 |

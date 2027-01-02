@@ -2,7 +2,7 @@
 
 # How much do live captions cost?
 
-**For 20 hours of meetings on a Mac, running speech recognition locally saves an estimated CNY 23.76 in API charges.** With the same amount of text to translate, the cloud estimate is CNY 24.40 and the hybrid estimate is CNY 0.64. FastTranslate is free and open source. You get an API key from your provider and pay them directly.
+**For 20 hours of meetings on Mac or Windows, running speech recognition locally saves an estimated CNY 23.76 in API charges.** With the same amount of text to translate, the cloud estimate is CNY 24.40 and the hybrid estimate is CNY 0.64. FastTranslate is free and open source. You get an API key from your provider and pay them directly.
 
 ## What would you buy for a month?
 
@@ -12,7 +12,7 @@ Imagine eight or twenty one-hour English–Chinese meetings in a month, with liv
 
 | Example plan | 8 hours | 20 hours |
 | --- | ---: | ---: |
-| FastTranslate · Mac hybrid | ¥0.25 | ¥0.64 |
+| FastTranslate · Hybrid | ¥0.25 | ¥0.64 |
 | FastTranslate · Cloud | ¥9.76 | ¥24.40 |
 | [Transync AI](https://www.transyncai.com/zh/pricing/) | ¥39 | ¥75 |
 | [Transpilot](https://transpilot.io/zh-cn/pricing) | ¥59 | ¥139 |
@@ -32,12 +32,12 @@ The first two rows estimate API charges. The other three show one way to buy eno
 
 The app's one-hour example uses Alibaba Cloud Model Studio rates for Beijing.
 
-1. **Speech recognition.** Sending 3,600 seconds of audio to [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) at CNY 0.00033 per second costs **CNY 1.1880**. Download Whisper and run it locally on Mac to bring this charge to **zero**.
+1. **Speech recognition.** Sending 3,600 seconds of audio to [Qwen3-ASR Flash Realtime](https://help.aliyun.com/zh/model-studio/qwen3-asr-flash-realtime) at CNY 0.00033 per second costs **CNY 1.1880**. Download Whisper and run it locally on Mac or Windows to bring this charge to **zero**.
 2. **Text translation.** [Qwen-MT Flash](https://help.aliyun.com/zh/model-studio/qwen-mt-flash) costs CNY 0.70 per million input tokens and CNY 1.95 per million output tokens. At 200 tokens each way per minute, 12,000 input and 12,000 output tokens cost **CNY 0.0318** per hour.
 
 We round monthly totals to two decimals after multiplying. For 20 hours, hybrid costs `20 × 0.0318 = 0.636` and cloud costs `20 × 1.2198 = 24.396`. The difference is `20 × 1.1880 = 23.76` CNY.
 
-| Single session | Mac hybrid | Cloud |
+| Single session | Hybrid | Cloud |
 | --- | ---: | ---: |
 | 10-minute call | ≈ ¥0.01 | ≈ ¥0.20 |
 | 1-hour meeting | ≈ ¥0.03 | ≈ ¥1.22 |
@@ -47,10 +47,10 @@ The calculator rounds the ten-minute hybrid estimate from CNY 0.0053 to CNY 0.01
 
 **What if you translate twice as much text?** At 24,000 input and 24,000 output tokens per hour, hybrid costs about CNY 0.06 and cloud about CNY 1.25. Audio sent, speech density, previews, context and retries affect usage. Estimates exclude hardware, electricity, summaries and text-to-speech. Other models, regions and third-party gateways have their own rates.
 
-## Try the calculator on Mac
+## Try the desktop calculator
 
-Open **Cost estimate / 费用估算**, select 60 minutes and MT Flash, then check **Local recognition / 本地识别**. The text charge stays the same. Estimates work without a key, cost nothing and leave your live session settings alone.
+Open **Cost estimate / 费用估算**, select 60 minutes and MT Flash, then select **Local recognition / 本地识别**. The text charge stays the same. Estimates work without a key, cost nothing and leave your live session settings alone.
 
 ![The Mac calculator switches from CNY 1.22 to CNY 0.03 when local speech recognition is selected](Media/mac-cost.gif)
 
-[Enable local recognition](Install.en.md#use-whisper-on-mac) · [Windows and Android calculators](Gallery.en.md#pricing) · [Privacy](../PRIVACY.md)
+[Windows local recognition](Install.en.md#use-whisper-on-windows) · [Mac local recognition](Install.en.md#use-whisper-on-mac) · [Windows and Android calculators](Gallery.en.md#pricing) · [Privacy](../PRIVACY.md)

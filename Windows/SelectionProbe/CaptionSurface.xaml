@@ -84,7 +84,33 @@
                         <ComboBox x:Name="Microphone" AutomationProperties.Name="选择麦克风" Visibility="Collapsed"/>
                     </DockPanel>
                 </Border>
-                <DockPanel Margin="2,4,2,0">
+                <Border Style="{DynamicResource PanelFrame}" Margin="0,0,0,8" Padding="6,3">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <CheckBox x:Name="LocalMode" Content="在这台电脑上识别语音" Tag="开启混合模式，声音不离开电脑"/>
+                            <CheckBox x:Name="OfflineOnly" Grid.Column="1" Content="仅转写" Visibility="Collapsed"
+                                      Tag="不翻译，不联网，无需密钥"/>
+                            <TextBlock x:Name="CloudMode" Grid.Column="1" Text="百炼线上识别 · Qwen3-ASR Flash Realtime"
+                                       Margin="16,0" Style="{DynamicResource Caption}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <StackPanel x:Name="LocalPanel" Visibility="Collapsed" Margin="10,3,10,8">
+                            <WrapPanel>
+                                <ComboBox x:Name="SpeechModel" Width="178" Margin="0,3,8,3" AutomationProperties.Name="Whisper 多语种模型"/>
+                                <ComboBox x:Name="Device" Width="152" Margin="0,3,8,3" AutomationProperties.Name="识别计算设备">
+                                    <ComboBoxItem Content="优先 GPU · Vulkan"/><ComboBoxItem Content="仅 CPU"/>
+                                </ComboBox>
+                                <Button x:Name="DownloadModel" Content="下载" Style="{DynamicResource ActionButton}" Margin="0,1,5,1"/>
+                                <Button x:Name="ImportModel" Content="导入" Style="{DynamicResource ActionButton}" Margin="0,1,5,1"/>
+                                <Button x:Name="DeleteModel" Content="删除" Style="{DynamicResource ActionButton}" Margin="0,1"/>
+                            </WrapPanel>
+                            <ProgressBar x:Name="ModelProgress" Visibility="Collapsed" Foreground="{DynamicResource Action}"
+                                         Background="{DynamicResource Track}" BorderThickness="0" Height="5" Margin="0,7,0,3"/>
+                            <TextBlock x:Name="SpeechStatus" Margin="1,4,0,0" Style="{DynamicResource Caption}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <DockPanel x:Name="TranslationOptions" Margin="2,4,2,0">
                     <ComboBox x:Name="Engine" DockPanel.Dock="Right" Width="156" AutomationProperties.Name="同传翻译模型" SelectedIndex="0">
                         <ComboBoxItem Content="Qwen-MT Flash"/><ComboBoxItem Content="Qwen-MT Plus"/>
                     </ComboBox>
@@ -96,7 +122,7 @@
                         TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}"/>
                     <Button x:Name="Key" Content="管理服务" DockPanel.Dock="Left" Style="{DynamicResource ActionButton}" Margin="0,0,6,0"
                         Tag="M9,7 A4.5,4.5 0 1 1 10.5,9 L7,12 H5 V14 H2 V11 Z M13,4.8 L13.1,4.8"/>
-                    <TextBlock Style="{DynamicResource Caption}" Text="Qwen3-ASR Flash Realtime" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Style="{DynamicResource Caption}" Text="翻译场景和模型" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
                 <Border Style="{DynamicResource PanelFrame}" Margin="0,12,0,0" Padding="6,5">
                     <Grid>
@@ -118,6 +144,7 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
             <DockPanel Margin="24,10">
                 <Button x:Name="Settings" DockPanel.Dock="Right" Content="会话设置" Style="{DynamicResource ActionButton}" Visibility="Collapsed"/>
+                <Button x:Name="Retry" DockPanel.Dock="Right" Content="补译" Style="{DynamicResource ActionButton}" Visibility="Collapsed"/>
                 <Button x:Name="Copy" DockPanel.Dock="Right" Content="复制记录" Style="{DynamicResource ActionButton}"/>
                 <Button x:Name="Save" DockPanel.Dock="Right" Content="保存记录" Style="{DynamicResource ActionButton}" Visibility="Collapsed"/>
                 <TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Success}" FontSize="15"/>

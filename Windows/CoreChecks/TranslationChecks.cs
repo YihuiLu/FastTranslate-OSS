@@ -196,6 +196,8 @@ internal static class TranslationChecks
         catch (OperationCanceledException) { Check(cancelled.IsCancellationRequested, "assistant ignores late result"); }
         Console.WriteLine($"{passed} assistant checks passed.");
         passed = 0;
+        var hybrid = UsageEstimate.Beijing(60, 12000, 12000, TranslationModel.Flash, localRecognition: true);
+        Check(hybrid.Speech == 0m && hybrid.Translation == 0.0318m && hybrid.Total == 0.03m, "hybrid excludes speech only");
         var flash = UsageEstimate.Beijing(60, 12000, 12000, TranslationModel.Flash);
         Check(flash is { Speech: 1.188m, Translation: 0.0318m, Total: 1.22m }, "Beijing Flash 60 minute estimate");
         Check(UsageEstimate.Beijing(60, 12000, 12000, TranslationModel.Plus).Total == 1.27m,
@@ -221,6 +223,25 @@ internal static class TranslationChecks
                 throw new InvalidOperationException("Invalid compatible address");
             }
             catch (TranslationException error) { Check(!error.Message.Contains("sensitive"), "reject invalid endpoint"); }
+        }
+        foreach (var preset in new[]
+        {
+            new CompatibleProfile(CompatibleProfile.DeepSeek, CompatibleProfile.DeepSeekModel, "test-a"),
+            new CompatibleProfile(CompatibleProfile.SiliconFlow, CompatibleProfile.SiliconFlowModel, "test-b")
+        })
+        {
+            mock.Respond = async request =>
+            {
+                using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+                var fields = body.RootElement;
+                Check(request.RequestUri == preset.Endpoint && request.Headers.Authorization?.Parameter == preset.Key &&
+                    fields.GetProperty("model").GetString() == preset.Model, "provider only sees its own key and model");
+                Check(preset.Endpoint.AbsoluteUri == CompatibleProfile.DeepSeek
+                    ? fields.GetProperty("thinking").GetProperty("type").GetString() == "disabled"
+                    : !fields.GetProperty("enable_thinking").GetBoolean(), "preset disables reasoning");
+                return Reply("好的");
+            };
+            await TranslationService.TranslateAsync(client, "Sure", "", TranslationModel.Flash, TranslationDirection.Auto, default, preset);
         }
         const string endpoint = "https://chat.example.com:8443/v1/chat/completions";
         var profile = new CompatibleProfile(endpoint, "org/example:1", "separate-test");

@@ -12,6 +12,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--local-speech-worker", ..])
+        {
+            Environment.ExitCode = LocalSpeechWorker.RunAsync(args).GetAwaiter().GetResult();
+            return;
+        }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         if (!Setup.TryRun(args)) ResidentInstance.Run();

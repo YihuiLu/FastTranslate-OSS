@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="342" viewBox="0 0 1080 342" role="img" aria-labelledby="title desc">
   <title id="title">FastTranslate · 1 小时接口费估算</title>
-  <desc id="desc">Mac 用 Whisper 识别可省去 1.188 元语音识别费。两种模式的文字翻译均估算为 0.0318 元。</desc>
+  <desc id="desc">在电脑上用 Whisper 识别可省去 1.188 元语音识别费。两种模式的文字翻译均估算为 0.0318 元。</desc>
   <g font-family="system-ui, -apple-system, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" style="font-variant-numeric: tabular-nums">
     <rect x="0" y="0" width="1080" height="342" rx="28" fill="#102443"/>
     <text x="36" y="57" fill="#fff" font-size="38" font-weight="700" text-anchor="start">一小时双语字幕</text>
@@ -9,7 +9,7 @@
     <text x="683" y="113" fill="#bfd2ef" font-size="27" font-weight="600" text-anchor="middle">文字翻译</text>
     <text x="936" y="113" fill="#bfd2ef" font-size="27" font-weight="600" text-anchor="middle">接口费合计</text>
     <rect x="18" y="132" width="1044" height="92" rx="17" fill="#123d50"/>
-    <text x="38" y="172" fill="#62eed5" font-size="32" font-weight="700" text-anchor="start">Mac 混合模式</text>
+    <text x="38" y="172" fill="#62eed5" font-size="32" font-weight="700" text-anchor="start">混合模式</text>
     <text x="38" y="205" fill="#bfd2ef" font-size="21" font-weight="520" text-anchor="start">本地 Whisper</text>
     <text x="423" y="190" fill="#62eed5" font-size="37" font-weight="640" text-anchor="middle">¥0</text>
     <text x="554" y="186" fill="#bfd2ef" font-size="32" font-weight="500" text-anchor="middle">+</text>

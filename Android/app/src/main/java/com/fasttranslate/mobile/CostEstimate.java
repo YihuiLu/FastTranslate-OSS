@@ -15,6 +15,10 @@ record CostEstimate(BigDecimal audio, BigDecimal text) {
         return audio.add(text).setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
+    String speechOnly() {
+        return audio.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     String detail() {
         return "语音识别 ¥" + audio.stripTrailingZeros().toPlainString()
                 + "   ·   翻译 ¥" + text.stripTrailingZeros().toPlainString();

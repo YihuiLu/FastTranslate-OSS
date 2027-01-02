@@ -37,12 +37,11 @@ final class TextTranslation {
                         deliver("", error);
                         return;
                     }
-                    JSONObject choice = new JSONObject(response.peekBody(1_048_576).string()).getJSONArray("choices").getJSONObject(0);
-                    if (!"stop".equals(choice.optString("finish_reason", "stop"))) {
+                    String candidate = content(response.peekBody(1_048_576).string());
+                    if (candidate.isEmpty()) {
                         deliver("", "译文不完整，请缩短文本");
                         return;
                     }
-                    String candidate = choice.getJSONObject("message").getString("content").trim();
                     String restored = emoji.restore(candidate);
                     if (restored == null) deliver("", "表情位置异常，请分段重试");
                     else if (target.acceptsTranslation(emoji.languageText(),
@@ -52,6 +51,37 @@ final class TextTranslation {
             }
         });
         return call;
+    }
+
+    static String content(String payload) throws org.json.JSONException {
+        String data = payload.trim();
+        if (data.startsWith("{")) {
+            JSONObject choice = new JSONObject(data).getJSONArray("choices").getJSONObject(0);
+            if (!"stop".equals(choice.optString("finish_reason", "stop"))) return "";
+            Object text = choice.getJSONObject("message").get("content");
+            return text instanceof String value ? value.trim() : "";
+        }
+        // Accept only completed SSE streams. Never expose intermediate reasoning.
+        // 只接受完整结束的 SSE 流，忽略中间推理内容。
+        StringBuilder result = new StringBuilder();
+        boolean stopped = false;
+        for (String line : data.split("\n")) {
+            if (line.trim().isEmpty() || line.startsWith(":")) continue;
+            if (!line.startsWith("data:")) continue;
+            String chunk = line.substring(5).trim();
+            if (chunk.equals("[DONE]")) break;
+            JSONArray choices = new JSONObject(chunk).getJSONArray("choices");
+            if (choices.length() == 0) continue;
+            if (stopped) return "";
+            JSONObject first = choices.getJSONObject(0);
+            JSONObject delta = first.optJSONObject("delta");
+            if (delta != null && delta.opt("content") instanceof String token) result.append(token);
+            if (!first.isNull("finish_reason")) {
+                if (!first.getString("finish_reason").equals("stop")) return "";
+                stopped = true;
+            }
+        }
+        return stopped ? result.toString().trim() : "";
     }
 
     static Request request(TranslationRoute route, EmojiProtection emoji, ConversationLanguage source,
@@ -83,6 +113,14 @@ final class TextTranslation {
         JSONObject body = route.compatible
                 ? QwenConnection.object("model", route.model, "messages", messages)
                 : QwenConnection.object("model", route.model, "messages", messages, "translation_options", options);
+        try {
+            String endpoint = route.endpoint.toString();
+            if (endpoint.equals(TextProvider.DEEPSEEK.endpoint)) {
+                body.put("thinking", QwenConnection.object("type", "disabled"));
+            } else if (endpoint.equals(TextProvider.SILICONFLOW.endpoint)) {
+                body.put("enable_thinking", false);
+            }
+        } catch (org.json.JSONException invalid) { throw new IllegalArgumentException(invalid); }
         return route.request(RequestBody.create(body.toString(), MediaType.get("application/json")));
     }
 }
