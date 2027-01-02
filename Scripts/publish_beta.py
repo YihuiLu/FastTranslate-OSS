@@ -109,12 +109,39 @@ def remote_state(remote, head, tag, allow_new=False):
         require(main == commit == head, "Remote revision mismatch / 远端提交不一致")
 
 
-def publish(folder, tag, head, expected):
-    for remote in ("origin", MIRROR):
+def mirror_state(head, tag, allow_new=False):
+    api = GITEE.replace("gitee.com/", "gitee.com/api/v5/repos/")
+
+    def query(path):
+        return json.loads(read("curl", "-qfsS", "--max-time", "20", "--retry", "2", api + path))
+
+    commit = query("/branches/main")["commit"]["sha"]
+    require(re.fullmatch("[a-f0-9]{40}", commit), "Invalid mirror revision")
+    if allow_new:
+        run("git", "merge-base", "--is-ancestor", commit, head)
+    else:
+        require(commit == head, "Synchronize the mirror branch / 请同步 Gitee 主线")
+    for page in range(1, 101):
+        tags = query(f"/tags?per_page=100&page={page}")
+        for item in tags:
+            if item["name"] == tag:
+                require(item["commit"]["sha"] == head, "Mirror tag conflict / Gitee 标签冲突")
+                return
+        if len(tags) < 100:
+            require(allow_new, "Synchronize the mirror tag / 请同步 Gitee 标签")
+            return
+    raise ValueError("Incomplete mirror tag list")
+
+
+def publish(folder, tag, head, expected, web):
+    remotes = ("origin",) if web else ("origin", MIRROR)
+    if web:
+        mirror_state(head, tag, allow_new=True)
+    for remote in remotes:
         remote_state(remote, head, tag, allow_new=True)
     if not read("git", "tag", "--list", tag):
         run("git", "tag", tag, head)
-    for remote in ("origin", MIRROR):
+    for remote in remotes:
         run("git", "push", remote, "main", "refs/tags/" + tag)
         remote_state(remote, head, tag)
     # Resume an existing draft without replacing any uploaded file. / 恢复已有草稿，不覆盖已上传文件。
@@ -196,6 +223,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["prepare", "publish", "audit", "activate"])
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--mirror-web", action="store_true",
+                        help="Use Gitee web sync and verify public refs / 使用 Gitee 网页同步并核查公开引用")
     parser.add_argument("--key", type=Path)
     parser.add_argument("--ssh")
     parser.add_argument("--identity", type=Path)
@@ -210,12 +239,17 @@ def main():
         return
     head = check_sources(tag)
     if args.action == "publish":
-        publish(args.folder, tag, head, expected)
+        publish(args.folder, tag, head, expected, args.mirror_web)
+        if args.mirror_web:
+            print("Sync Gitee main and tags from GitHub. / 请在 Gitee 网页同步 GitHub 主线和标签。")
         print("Publish the same five files as a Gitee pre-release, then activate. / 请将相同五个附件发布到 Gitee 预发布后再切换官网。")
         print(GITEE + "/releases/new", tag)
         return
-    for remote in ("origin", MIRROR):
-        remote_state(remote, head, tag)
+    remote_state("origin", head, tag)
+    if args.mirror_web:
+        mirror_state(head, tag)
+    else:
+        remote_state(MIRROR, head, tag)
     audit(tag, expected)
     if args.action == "activate":
         activate(args, tag, version, head, expected)

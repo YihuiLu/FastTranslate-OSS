@@ -40,6 +40,16 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             activate.versions(b"UNEXPECTED=1", "1.3.1")
 
+    def test_web_mirror_must_match_branch_and_tag(self):
+        head, tag = "c" * 40, "v1.3.1-beta.1"
+        branch = '{"commit":{"sha":"' + head + '"}}'
+        tags = '[{"name":"' + tag + '","commit":{"sha":"' + head + '"}}]'
+        with patch.object(publisher, "read", side_effect=[branch, tags]):
+            publisher.mirror_state(head, tag)
+        for invalid in ["[]", tags.replace(head, "a" * 40)]:
+            with patch.object(publisher, "read", side_effect=[branch, invalid]), self.assertRaises(ValueError):
+                publisher.mirror_state(head, tag)
+
     def test_site_platform_matching(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

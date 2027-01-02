@@ -4,13 +4,14 @@
 
 ## 发布自动化
 
-发布在有本地签名能力的 Mac 上执行。GitHub Actions 做构建与公开附件复核，工作流不接触发布私钥。准备好下节的构建工具，以及已授权的 Git、GitHub CLI、Gitee SSH 和官网 SSH。下列指令操作本项目的公开仓库与站点。其他部署者应先改为自己的仓库、域名、服务和公钥。
+发布在有本地签名能力的 Mac 上执行。GitHub Actions 做构建与公开附件复核，工作流不接触发布私钥。准备好下节的构建工具，以及已授权的 Git、GitHub CLI、Gitee SSH 或已登录的 Gitee 网站，以及官网 SSH。下列指令操作本项目的公开仓库与站点。其他部署者应先改为自己的仓库、域名、服务和公钥。
 
 1. 三端分别设置同一版本与发行标签。递增 Android versionCode 和 Mac 构建号。更新 `Docs/UpdateNotes.txt` 中应用内展示的纯文本摘要、`Docs/Release.md` 中的双语发行说明、安装教程和下载链接。先构建三个安装包，放入空的 `build/distribution`。本地定制包放在别处。
 2. 在短期分支运行 `python3 Scripts/publish_beta.py prepare build/distribution`。自动核对版本、清单、安装包与 APK 签名，生成安装指南副本、校验文件并更新官网的三个摘要。若安装包变化，用新空目录重新准备。用这些安装包做跨版本验收，核对实测包摘要，确认旧版可恢复，检查公开差异，再将变更合并到主线。
 3. 在干净的主线运行 `python3 Scripts/publish_beta.py publish build/distribution`。脚本检查远端主线与标签，快进同步源码与标签，在 GitHub 创建草稿、上传、回读五个文件，再作为预发布公开。中断后可继续补传缺少的文件，不替换既有附件。
-4. 在 Gitee 用已推送的同一标签创建预发布，使用相同的双语说明和五个附件。SSH 只同步源码与标签，发行附件需另行上传。可运行 `python3 Scripts/publish_beta.py audit build/distribution` 单独验证两个下载站。
-5. 在公开附件就绪后运行以下命令。脚本重新匿名下载两边的全部文件，核对通过才在本机签发更新清单。仅上传公开站点和签名后的清单。服务端锁定发布任务，保留原视频和旧版计数，按需重启计数服务，原子切换页面和清单。源站自检失败会恢复原入口。公网回读失败需先核对实际状态，避免误判已回滚。
+4. 如采用 Gitee 网页同步，在 publish、audit 和 activate 命令中都追加 `--mirror-web`。此时只推送 GitHub，再由已登录用户在 Gitee 仓库同步 GitHub 的主线及标签。切换前会通过公开 API 核查镜像两个引用。使用 Gitee SSH 时无需此选项。
+5. 在 Gitee 用已推送的同一标签创建预发布，使用相同的双语说明和五个附件。SSH 只同步源码与标签，发行附件需另行上传。可运行 `python3 Scripts/publish_beta.py audit build/distribution` 单独验证两个下载站。
+6. 在公开附件就绪后运行以下命令。脚本重新匿名下载两边的全部文件，核对通过才在本机签发更新清单。仅上传公开站点和签名后的清单。服务端锁定发布任务，保留原视频和旧版计数，按需重启计数服务，原子切换页面和清单。源站自检失败会恢复原入口。公网回读失败需先核对实际状态，避免误判已回滚。
 
 ```sh
 python3 Scripts/publish_beta.py activate build/distribution \
