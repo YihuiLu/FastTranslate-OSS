@@ -85,7 +85,7 @@ internal partial class CaptionSurface : UserControl
         Idle.SelectedIndex = Array.IndexOf(Limits, preferences.IdleMinutes);
         Drafts.IsChecked = preferences.CaptionDrafts;
         Archive.IsChecked = preferences.SaveMeetings;
-        Target.SelectedIndex = preferences.CaptionDirection;
+        InitializeCaptionLanguages(preferences);
         Domain.SelectedIndex = owner.Domain.SelectedIndex;
         Domain.SelectionChanged += (_, _) => owner.Domain.SelectedIndex = Domain.SelectedIndex;
         owner.Domain.SelectionChanged += (_, _) => Domain.SelectedIndex = owner.Domain.SelectedIndex;
@@ -98,7 +98,7 @@ internal partial class CaptionSurface : UserControl
             choice.Checked += (_, _) => SavePreferences();
             choice.Unchecked += (_, _) => SavePreferences();
         }
-        foreach (var choice in new[] { Target, Engine, Idle })
+        foreach (var choice in new[] { Engine, Idle })
             choice.SelectionChanged += (_, _) => SavePreferences();
         InitializeLocal(preferences);
         Devices();
@@ -123,7 +123,8 @@ internal partial class CaptionSurface : UserControl
         SubtitleOpacity = (int)Overlay.Alpha.Value,
         SubtitleSize = Overlay.SubtitleSize,
         SaveMeetings = Archive.IsChecked == true, CaptionDrafts = Drafts.IsChecked == true,
-        CaptionModel = Engine.SelectedIndex, CaptionDirection = Target.SelectedIndex
+        CaptionModel = Engine.SelectedIndex, CaptionDirection = Target.SelectedIndex,
+        CaptionFrom = Languages.First.Code, CaptionTo = Languages.Second.Code
     };
 
     internal void ThemeChanged() => SurfaceTheme.Apply(Overlay.Resources, owner.Dark);
@@ -142,7 +143,8 @@ internal partial class CaptionSurface : UserControl
         Overlay.Original.Visibility = visible;
         foreach (var child in Feed.Children.OfType<Border>())
             if (child.Child is StackPanel panel && panel.Children.Count > 1)
-                panel.Children[1].Visibility = visible;
+                panel.Children[1].Visibility = panel.Tag is CaptionRow { SameLanguage: true } && !session!.TranscribeOnly
+                    ? Visibility.Collapsed : visible;
         SavePreferences();
     }
 
@@ -231,9 +233,9 @@ internal partial class CaptionSurface : UserControl
         var prefs = Preferences(new());
         var options = new CaptionOptions(prefs.CaptionMode == 2 ? -1 : Microphone.SelectedIndex,
             prefs.CaptionMode != 0, Mode, prefs.IdleMinutes, (TranslationModel)prefs.CaptionModel,
-            TranscribeOnly ? TranslationDirection.Auto : (TranslationDirection)prefs.CaptionDirection,
+            TranslationDirection.Auto,
             !TranscribeOnly && prefs.CaptionDrafts, prefs.SaveMeetings, (TranslationDomain)Domain.SelectedIndex,
-            Local ? new LocalSpeechOptions(SelectedSpeech, prefs.UseCpu) : null, TranscribeOnly, owner.ActiveGlossary);
+            Local ? new LocalSpeechOptions(SelectedSpeech, prefs.UseCpu) : null, TranscribeOnly, owner.ActiveGlossary, Languages);
         if (prefs.CaptionMode != 2 && options.Mic < 0) { Feedback("请刷新并选择麦克风。"); return; }
         BeginSession(options, credential, provider);
     }
@@ -250,7 +252,7 @@ internal partial class CaptionSurface : UserControl
         follow = true;
         Setup.Visibility = Visibility.Collapsed;
         Live.Visibility = Visibility.Visible;
-        Description.Text = Mode + "   ·   " + (options.TranscribeOnly ? "仅本地转写" :
+        Description.Text = options.Mode + "   ·   " + (options.Languages == null ? "" : options.Languages.Label + "   ·   ") + (options.TranscribeOnly ? "仅本地转写" :
             provider?.Model ?? (options.Model == TranslationModel.Flash ? "MT Flash" : "MT Plus"));
         LiveInfo.Text = (options.Drafts ? "长句预译已开启" : "定稿后翻译") + "  ·  " + (provider?.Authority ?? "百炼直连");
         if (options.TranscribeOnly) LiveInfo.Text = "仅本地转写 · 音频与文字不联网";
@@ -312,7 +314,7 @@ internal partial class CaptionSurface : UserControl
         BottomBar.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
         SourceToggle.Visibility = Overlay.SourceToggle.Visibility = live && session?.TranscribeOnly == false
             ? Visibility.Visible : Visibility.Collapsed;
-        Retry.Visibility = !Running && session?.Rows.Any(r => r.Translation.Length == 0) == true
+        Retry.Visibility = !Running && session?.Rows.Any(r => r.CanRetry) == true
             ? Visibility.Visible : Visibility.Collapsed;
         if (live) Readiness.Text = session!.Error.Length != 0 && !Running ? "同传已停止" : Running ? (stopping ? "正在结束" : session!.Listening ? "正在聆听" : "连接中") : "同传已结束";
         if (session?.PreparingLocal == true)
@@ -371,16 +373,16 @@ internal partial class CaptionSurface : UserControl
         {
             int index = rendered++;
             var row = rows[index];
-            var panel = new StackPanel { Margin = new Thickness(6, 6, 6, 11) };
-            string language = TranslationService.ResolveDirection(row.Original) == TranslationDirection.ToEnglish ? "中文" : "英语";
-            var label = Text($"{language}    {row.Time:HH:mm:ss}", 12, language == "中文" ? "Success" : "Accent");
+            var panel = new StackPanel { Margin = new Thickness(6, 6, 6, 11), Tag = row };
+            string language = row.Label;
+            var label = Text($"{language}    {row.Time:HH:mm:ss}", 12, row.Route?.Source?.Code == "zh" ? "Success" : "Accent");
             var translated = Text("", 19, "Ink");
             translated.FontWeight = FontWeights.SemiBold;
             panel.Children.Add(label);
             panel.Children.Add(Text(row.Original, 15, "Muted"));
             panel.Children.Add(translated);
             displayed.Add(index, translated);
-            panel.Children[1].Visibility = hideSource && !session.TranscribeOnly ? Visibility.Collapsed : Visibility.Visible;
+            panel.Children[1].Visibility = (hideSource || row.SameLanguage) && !session.TranscribeOnly ? Visibility.Collapsed : Visibility.Visible;
             if (Feed.Children.Count > 0 && Feed.Children[Feed.Children.Count - 1] is Border previous)
             {
                 previous.ClearValue(Border.BackgroundProperty);
@@ -415,6 +417,8 @@ internal partial class CaptionSurface : UserControl
         }
         Empty.Visibility = last == null && !pending ? Visibility.Visible : Visibility.Collapsed;
         Empty.Text = !Running ? "本次没有识别到语音" : session.Listening ? "正在聆听，识别后会在这里显示字幕" : session.Status;
+        Overlay.Original.Visibility = !session.TranscribeOnly && (hideSource || (!pending && last?.SameLanguage == true))
+            ? Visibility.Collapsed : Visibility.Visible;
         Overlay.Original.Text = pending ? session.Partial : last?.Original ?? session.Mode;
         Overlay.Translated.Text = session.TranscribeOnly && last?.Translation.Length is null or 0 ? ""
             : pending && session.Draft.Length > 0 ? "预译  " + session.Draft

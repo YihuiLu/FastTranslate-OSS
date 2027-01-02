@@ -27,7 +27,9 @@ internal sealed partial class Probe
                 return;
             }
             bool wasSpeaking = preview.Speaking;
-            bool playing = speakText(text);
+            var language = preview.HasTranslation ? TextRoute(input).Target :
+                preview.OutputText.Length == 0 ? LanguagePicker.Value(View.TextSource) : null;
+            bool playing = speakText(text, language);
             preview.SetSpeaking(playing);
             if (!playing && !wasSpeaking) preview.Feedback("朗读不可用");
             return;
@@ -45,11 +47,12 @@ internal sealed partial class Probe
             if (inlineRequest != null) result = await inlineRequest(action, input, request.Token);
             else
             {
-                bool local = action == TextAction.Translate && !TranslationService.NeedsNetwork(input, Direction);
+                var route = TextRoute(input);
+                bool local = action == TextAction.Translate && !TranslationService.NeedsNetwork(input, route);
                 var profile = local ? null : SelectedProfile();
                 var key = local || profile != null ? string.Empty : TranslationCredential.Read();
                 result = action == TextAction.Translate
-                    ? await TranslationService.TranslateAsync(input, key, Model, Direction, request.Token, profile, Domain, View.ActiveGlossary)
+                    ? await TranslationService.TranslateAsync(input, key, Model, route, request.Token, profile, Domain, View.ActiveGlossary)
                     : await AssistantService.RunAsync(action, input, key, request.Token, profile);
             }
             if (Current()) preview.Complete(result, action == TextAction.Translate && selectedDocument != null);

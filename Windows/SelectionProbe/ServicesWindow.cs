@@ -91,14 +91,10 @@ internal sealed partial class Probe
         View.CheckText.Click += async (_, _) => await TestService(false);
         View.CheckSpeech.Click += async (_, _) => await TestService(true);
         View.CheckDevices.Click += (_, _) => CheckDevices();
-        View.Reverse.Click += (_, _) =>
-        {
-            var target = ResolvedDirection();
-            View.Direction.SelectedIndex = target == TranslationDirection.ToChinese ? 2 : 1;
-        };
+        View.Reverse.Click += (_, _) => ReverseLanguages();
         View.SpeakResult.Click += (_, _) =>
         {
-            if (!speakText(View.ResultText.Text)) ShowMessage("朗读已停止或系统语音不可用。");
+            if (!speakText(View.ResultText.Text, TextRoute(View.SourceText.Text).Target)) ShowMessage("朗读已停止或系统语音不可用。");
         };
         View.Model.SelectionChanged += (_, _) => { ResetChecks(); ShowServiceState(); };
         View.Address.TextChanged += (_, _) => { View.CustomKey.Clear(); RefreshTextTest(); };
@@ -111,10 +107,6 @@ internal sealed partial class Probe
         if (resident && settingsPath == null && View.SourceText.Text.Length == 0 && !useCustom && !TranslationCredential.IsSaved &&
             (residentPath == null || !File.Exists(residentPath))) Welcome();
     }
-
-    private TranslationDirection ResolvedDirection() => Direction == TranslationDirection.Auto
-        ? (string.IsNullOrWhiteSpace(View.SourceText.Text) ? TranslationDirection.ToChinese
-            : TranslationService.ResolveDirection(View.SourceText.Text)) : Direction;
 
     private void LoadProfile()
     {

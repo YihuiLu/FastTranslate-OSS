@@ -42,6 +42,8 @@ internal static partial class Program
             }
             if (args is ["--local-asr" or "--live-hybrid", var app, var model, var wav])
                 return CheckLocalEngine(app, model, wav, args[0] == "--live-hybrid").GetAwaiter().GetResult();
+            if (args is ["--live-multilingual", var french, var japanese])
+                return CheckMultilingual(french, japanese);
             if (args is ["--live-caption-ui", var english, var chinese])
                 return CheckLiveCaptionUi(english, chinese);
             return RunChecks(args is ["--resident-only"], args is ["--noninteractive"]);
@@ -62,6 +64,8 @@ internal static partial class Program
             CheckResident();
             return 0;
         }
+        Task.Run(CheckUpdates).GetAwaiter().GetResult();
+        CheckUpdateWindow();
         CheckLocalSpeech().GetAwaiter().GetResult();
         CaptionAudioChecks.Run(Check);
         CaptionArchiveChecks.Run(Check);

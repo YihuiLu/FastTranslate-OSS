@@ -1,4 +1,5 @@
 """Check the static site and release links. / 检查静态官网与发布链接。"""
+import json
 import re
 import unittest
 from html.parser import HTMLParser
@@ -8,8 +9,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "Site"
 BASE = "https://translate.maker3dtech.com/"
-FULL_DEMO = BASE + "fasttranslate-full.mp4"
-QUICK_DEMO = BASE + "fasttranslate-15s.mp4"
+FULL_DEMO = BASE + "fasttranslate-130-full.mp4"
+QUICK_DEMO = BASE + "fasttranslate-130-15s.mp4"
 RELEASES = "https://github.com/YihuiLu/FastTranslate-OSS/releases/download/"
 MIRROR = "https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/"
 
@@ -62,6 +63,26 @@ class SiteTests(unittest.TestCase):
         js = (SITE / "main.js").read_text(encoding="utf-8")
         for asset in re.findall(r"url\((assets/[^)]+)\)", css):
             self.assertTrue((SITE / asset).is_file(), asset)
+
+    def test_language_checker(self):
+        source = (ROOT / "Quality/languages.json").read_bytes()
+        self.assertEqual(source, (SITE / "assets/languages.json").read_bytes())
+        languages = json.loads(source)
+        self.assertEqual(len(languages), 92)
+        self.assertEqual(len({row["code"] for row in languages}), 92)
+        speech = [row["asr"] for row in languages if row["asr"]]
+        expected = "zh yue en ja de ko ru fr pt ar it es hi id th tr uk vi cs da fil fi is ms no pl sv"
+        self.assertCountEqual(speech, expected.split())
+        mapping = {row["asr"]: row["code"] for row in languages if row["asr"]}
+        self.assertEqual({key: val for key, val in mapping.items() if key != val},
+                         {"fil": "tl", "no": "nb"})
+        for row in languages:
+            expected_tier = ("core" if row["code"] in ("zh", "en") else
+                             "extended" if row["asr"] and row["asr"] not in ("yue", "fil", "no")
+                             else "experimental")
+            self.assertEqual(row["tier"], expected_tier, row["code"])
+            self.assertTrue(row["zh"] and row["name"])
+        self.assertTrue({"langA", "langB", "swapPair", "pairResult"}.issubset(Page(SITE / "index.html").ids))
 
     def test_demo_links(self):
         home = Page(SITE / "index.html")

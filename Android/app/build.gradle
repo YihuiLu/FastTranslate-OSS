@@ -12,6 +12,35 @@ def collectLegalAssets = tasks.register('collectLegalAssets', Sync) {
     }
 }
 
+// Compile the cross-platform language catalog into a typed, offline table.
+// 将跨平台语种目录编译为离线可用的类型表。
+def catalogSource = rootProject.file('../Quality/languages.json')
+def catalogDir = layout.buildDirectory.dir('generated/languages')
+def compileCatalog = tasks.register('compileCatalog') {
+    inputs.file(catalogSource)
+    outputs.dir(catalogDir)
+    doLast {
+        def languages = new groovy.json.JsonSlurper().parse(catalogSource, 'UTF-8')
+        def rows = languages.collect { entry ->
+            def args = ['code', 'name', 'zh', 'asr', 'tier'].collect { key ->
+                groovy.json.JsonOutput.toJson(entry[key])
+            }
+            "new ConversationLanguage(" + args.join(', ') + ")"
+        }
+        def target = catalogDir.get().file('com/fasttranslate/mobile/LanguageTable.java').asFile
+        target.parentFile.mkdirs()
+        target.setText("""package com.fasttranslate.mobile;
+final class LanguageTable {
+    static ConversationLanguage[] create() {
+        return new ConversationLanguage[] {
+            ${rows.join(',\n            ')}
+        };
+    }
+}
+""", 'UTF-8')
+    }
+}
+
 android {
     namespace 'com.fasttranslate.mobile'
     compileSdk 36
@@ -20,13 +49,14 @@ android {
         applicationId 'com.fasttranslate.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 8
-        versionName '1.2.0'
+        versionCode 9
+        versionName '1.3.0'
         testInstrumentationRunner 'com.fasttranslate.mobile.MeetingPilot'
     }
 
     buildFeatures { buildConfig true }
 
+    sourceSets.main.java.srcDir(catalogDir)
     sourceSets.main.assets.srcDir(legalAssets)
     sourceSets.test.resources.srcDir('../../Quality/v1')
 
@@ -36,7 +66,7 @@ android {
     }
 }
 
-tasks.named('preBuild') { dependsOn collectLegalAssets }
+tasks.named('preBuild') { dependsOn collectLegalAssets, compileCatalog }
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'

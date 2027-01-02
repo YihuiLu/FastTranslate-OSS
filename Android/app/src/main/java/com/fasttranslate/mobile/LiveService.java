@@ -28,7 +28,7 @@ public final class LiveService extends Service implements AudioInput.Sink, QwenC
     private final ReconnectPolicy retries = new ReconnectPolicy();
     private String token;
     private TranslationRoute translations;
-    private ConversationLanguage partner;
+    private LanguagePlan plan;
     private boolean playback;
     private int idleMinutes;
     private long lastSpeech;
@@ -65,7 +65,7 @@ public final class LiveService extends Service implements AudioInput.Sink, QwenC
         }
         if (session.active || ended) return START_NOT_STICKY;
         prefs = Prefs.get(this);
-        partner = Prefs.partner(prefs);
+        plan = Prefs.plan(prefs, true);
         playback = prefs.getInt("input", 0) == 2;
         try {
             foreground();
@@ -85,7 +85,7 @@ public final class LiveService extends Service implements AudioInput.Sink, QwenC
                     @Override public void onStop() { if (!ended) finish(); }
                 }, main);
             }
-            session.begin("中文 ⇄ " + partner.label, true);
+            session.begin(plan.title(), true);
             input = new AudioInput(main, this, projection, getSystemService(AudioManager.class), prefs.getInt("input", 0) == 1);
             input.start();
             idleMinutes = prefs.getInt("idle", 10);
@@ -150,8 +150,8 @@ public final class LiveService extends Service implements AudioInput.Sink, QwenC
     private void connect() {
         if (ended || session.finishing) return;
         status(retries.attempts() == 0 ? "正在连接百炼…" : "正在重新连接…");
-        cloud = new QwenConnection(main, token, partner, translations,
-                Prefs.glossary(prefs), prefs.getBoolean("preview", true), this);
+        cloud = new QwenConnection(main, token, plan, translations,
+                Prefs.glossary(prefs), prefs.getBoolean("preview", true), this, QwenConnection.CLIENT);
         main.postDelayed(timeout, 12000);
     }
 

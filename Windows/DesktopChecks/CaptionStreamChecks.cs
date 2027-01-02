@@ -121,6 +121,14 @@ internal static class CaptionStreamChecks
         check(lines.Count == 2, "ignore late drafts, missing IDs and unrelated server events");
         Event(new { type = prefix + "failed", item_id = "B" });
         check(lines.Count == 3 && lines[^1] == ("", true), "discard a failed draft without translating it");
+        Event(new { type = prefix + "text", item_id = "C", language = "fr", text = "Bon" });
+        Event(new { type = prefix + "text", item_id = "D", language = "ja", text = "明" });
+        Event(new { type = prefix + "completed", item_id = "C", language = "auto", transcript = "Bonjour" });
+        check(stream.LanguageCode == "fr", "match partial language to its own final item");
+        Event(new { type = prefix + "completed", item_id = "D", language = "zh", transcript = "明天" });
+        check(stream.LanguageCode == "zh", "a corrected final language overrides a draft");
+        Event(new { type = prefix + "completed", item_id = "E", transcript = "Hi" });
+        check(stream.LanguageCode == null, "do not carry the previous speaker's language into a new item");
         foreach (var (code, retry) in new[] { ("InvalidApiKey", false), ("Arrearage", false),
             ("FreeAllocationQuota", false), ("Throttling.RateQuota", true), ("ServiceUnavailable", true) })
         {

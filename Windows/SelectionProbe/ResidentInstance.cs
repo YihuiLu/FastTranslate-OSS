@@ -27,6 +27,7 @@ internal static class ResidentInstance
         {
             using var window = new Probe(resident: true);
             _ = window.Handle;
+            window.InitializeUpdates();
             var listener = ThreadPool.RegisterWaitForSingleObject(wake, (_, _) =>
             {
                 try { window.BeginInvoke((Action)window.ShowMainWindow); }

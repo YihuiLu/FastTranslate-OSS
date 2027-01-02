@@ -32,7 +32,7 @@ struct CaptionPreview {
     mutating func shouldRequest(_ prefix: String, direction next: CaptionEntry.Direction, now: TimeInterval) -> Bool {
         guard now - lastRequest >= 1.8, prefix.count <= 480 else { return false }
         let retained = direction == next && prefix.hasPrefix(source) ? source.count : 0
-        guard prefix.count - retained >= (next == .outgoing ? 6 : 16),
+        guard prefix.count - retained >= ([.zh, .yue, .ja, .ko].contains(next.sourceLanguage) ? 6 : 16),
               prefix.rangeOfCharacter(from: .letters) != nil else { return false }
         source = prefix
         direction = next

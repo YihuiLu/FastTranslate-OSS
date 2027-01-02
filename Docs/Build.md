@@ -2,6 +2,8 @@
 
 [项目首页](../README.md) · [直接下载安装包](Install.md) · [发布核对](Publication.md)
 
+三端共用 [语种目录](../Quality/languages.json)。请从完整仓库构建，保留 Quality 目录。调整语种后同步各平台内置映射、官网 `Site/assets/languages.json` 和[质量分级](Languages.md)，运行三端语言测试及 `python3 -m unittest discover -s Scripts`。
+
 ## 获取源码
 
 ```sh

@@ -17,6 +17,10 @@ internal sealed record ResidentSettings
     public int Model { get; init; }
     public int Domain { get; init; }
     public int Direction { get; init; }
+    public string TextFrom { get; init; } = "";
+    public string TextTo { get; init; } = "";
+    public string CaptionFrom { get; init; } = "";
+    public string CaptionTo { get; init; } = "";
     public int Theme { get; init; }
     public bool AutoTranslate { get; init; }
     public bool Drag { get; init; }
@@ -45,6 +49,10 @@ internal sealed record ResidentSettings
 
     private ResidentSettings Normalize() => Version != 1 ? new ResidentSettings() : this with
     {
+        TextFrom = Language.FromCode(TextFrom)?.Code ?? "",
+        TextTo = Language.FromCode(TextTo)?.Code ?? "",
+        CaptionFrom = Language.FromCode(CaptionFrom) is { Voice: true } source ? source.Code : "",
+        CaptionTo = Language.FromCode(CaptionTo)?.Code ?? "",
         TextProvider = UseCompatible ? (TextProvider is >= 1 and <= 3 ? TextProvider : 1) : 0,
         CaptionDirection = CaptionDirection is >= 0 and <= 2 ? CaptionDirection : 0,
         SpeechModel = SpeechModel is >= 0 and <= 2 ? SpeechModel : 0,

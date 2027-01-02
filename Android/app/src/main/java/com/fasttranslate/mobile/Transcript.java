@@ -56,7 +56,7 @@ final class Transcript {
             }
             ConversationLanguage source = null;
             for (var option : ConversationLanguage.values()) {
-                if (item.heading().startsWith(option.label)) { source = option; break; }
+                if (item.heading().startsWith(option.label + " ") || (option == ConversationLanguage.CHINESE && item.heading().startsWith("中文 "))) { source = option; break; }
             }
             if (source != null) {
                 boolean zh = source == ConversationLanguage.CHINESE;

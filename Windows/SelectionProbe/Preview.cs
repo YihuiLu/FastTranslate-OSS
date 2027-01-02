@@ -39,6 +39,7 @@ internal sealed class Preview : Form
     internal bool ToolbarVisible { get; private set; }
     internal bool Busy { get; private set; }
     internal bool HasError => error.Length > 0;
+    internal bool HasTranslation => operation == TextAction.Translate && OutputText.Length != 0;
     internal bool Pinned { get; private set; }
     internal bool Speaking { get; private set; }
     internal bool Transient => !Speaking && (ToolbarVisible || approve != null);

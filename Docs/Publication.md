@@ -1,6 +1,6 @@
 # 源码与安装包发布核对
 
-[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.2.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
+[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.3.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
 
 ## 公开测试版构建和校验
 
@@ -11,11 +11,21 @@
 3. 在仓库根目录运行下列命令，目录名以 `build/distribution` 为例。脚本检查三端版本、文件集合、格式、APK 证书指纹、声明与安装教程，并生成清单。文件变化时须重新审查和构建，勿复用旧清单。
 
 ```sh
-python3 Scripts/beta.py prepare build/distribution --tag v1.2.0-beta.1
-python3 Scripts/beta.py verify build/distribution --tag v1.2.0-beta.1
+python3 Scripts/beta.py prepare build/distribution --tag v1.3.0-beta.1
+python3 Scripts/beta.py verify build/distribution --tag v1.3.0-beta.1
 ```
 
 4. 在 GitHub Releases 将标签指向公开源码提交，草稿只附上这五份文件。逐项比对远端摘要，再以预发布形式发布。发布后工作流会重新下载并验证全部附件。另从未登录环境抽查下载入口，核对清单和安装结果。已发布的标签和附件不覆盖，修订时使用新版本。
+
+## 签名更新清单
+
+五个发布文件核对后，在掌握更新签名私钥的发布机上运行以下命令。私钥保存在仓库外，权限仅限持有人，签名脚本同时检查 [客户端公钥](../Service/feed-public.txt)。清单单独部署到官网，不放进五个发行附件中。
+
+```sh
+python3 Scripts/sign_feed.py build/distribution --tag v1.3.0-beta.1 --key "$FT_UPDATE_KEY" --output build/v1.json
+```
+
+核对 GitHub 和 Gitee 原始附件后，将清单以只读权限原子替换到官网服务的 `/opt/fasttranslate/v1.json`，更新版本白名单，运行[检查与维护](../Service/README.md)。公开下载回读校验失败时保留上一版清单。
 
 ## 发布前按次执行
 

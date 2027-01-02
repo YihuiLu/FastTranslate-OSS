@@ -61,12 +61,23 @@
         <ScrollViewer x:Name="Setup" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
             <StackPanel Margin="38,26,38,15" MaxWidth="860">
                 <DockPanel Margin="0,0,0,17">
-                    <ComboBox x:Name="Target" DockPanel.Dock="Right" Width="159" AutomationProperties.Name="同传翻译方向" SelectedIndex="0">
-                        <ComboBoxItem Content="自动（中英互译）"/><ComboBoxItem Content="译为中文"/><ComboBoxItem Content="译为英文"/>
-                    </ComboBox>
                     <Button DockPanel.Dock="Right" x:Name="Previous" Style="{DynamicResource ActionButton}" Content="返回上次同传" Visibility="Collapsed" Margin="0,0,12,0"/>
                     <TextBlock Style="{DynamicResource SectionTitle}" Text="AI 同传"/>
                 </DockPanel>
+                <Grid x:Name="LanguageBar" Margin="0,0,0,7">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="56"/><ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="Target" AutomationProperties.Name="同传翻译方向" Margin="0,0,12,0" SelectedIndex="0">
+                        <ComboBoxItem Content="双向对话"/><ComboBoxItem Content="单向翻译"/><ComboBoxItem Content="多语会议"/>
+                    </ComboBox>
+                    <ComboBox Grid.Column="1" x:Name="FirstLanguage" AutomationProperties.Name="同传第一语言" ToolTip="核心、扩展、实验表示支持级别，不代表全部方向均已实测。"/>
+                    <TextBlock Grid.Column="1" x:Name="DetectedSource" Text="自动识别发言语种" HorizontalAlignment="Center"
+                               Style="{DynamicResource Caption}" Visibility="Collapsed"/>
+                    <Button Grid.Column="2" x:Name="ReversePair" Style="{DynamicResource ActionButton}" ToolTip="交换语言" AutomationProperties.Name="交换语言"/>
+                    <ComboBox Grid.Column="3" x:Name="SecondLanguage" AutomationProperties.Name="同传第二语言" ToolTip="双向对话可轮流说话。多语会议统一译为此语言。"/>
+                </Grid>
+                <TextBlock x:Name="LanguageHint" Margin="1,0,0,15" Style="{DynamicResource Caption}" TextWrapping="Wrap"/>
                 <UniformGrid Columns="3">
                     <RadioButton x:Name="Mic" Style="{StaticResource Scene}" Content="面对面交流" ToolTip="仅使用麦克风" Margin="0,0,6,0"
                         Tag="M7,5 A4,4 0 0 1 15,5 V11 A4,4 0 0 1 7,11 Z M3,10 A8,8 0 0 0 19,10 M11,18 V22 M7,22 H15"/>

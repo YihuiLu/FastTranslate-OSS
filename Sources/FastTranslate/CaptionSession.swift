@@ -3,15 +3,48 @@ import OSLog
 import Combine
 
 struct CaptionEntry: Identifiable, Codable, Equatable {
-    enum Direction: String, Codable {
-        case incoming
-        case outgoing
+    struct Direction: Codable, Equatable {
+        let sourceLanguage: TargetLanguage
+        let targetLanguage: TargetLanguage
+        static let incoming = Direction(source: .en, target: .zh)
+        static let outgoing = Direction(source: .zh, target: .en)
 
-        var targetLanguage: TargetLanguage { self == .outgoing ? .en : .zh }
-        var sourceLanguage: TargetLanguage { self == .outgoing ? .zh : .en }
+        init(source: TargetLanguage, target: TargetLanguage) {
+            sourceLanguage = source
+            targetLanguage = target
+        }
+
+        var reversed: Direction { Direction(source: targetLanguage, target: sourceLanguage) }
+        var label: String { "\(sourceLanguage.selectionTitle) → \(targetLanguage.selectionTitle)" }
 
         static func detect(from text: String) -> Direction {
             TranslationDirection(text: text, target: .auto).target == .en ? .outgoing : .incoming
+        }
+
+        // Keep reading legacy records and interrupted journals, including both English directions.
+        // 兼容旧版已完成记录和中断日志中的中英方向标记。
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let legacy = try? value.decode(String.self) {
+                switch legacy {
+                case "incoming": self = .incoming
+                case "outgoing": self = .outgoing
+                default: throw DecodingError.dataCorruptedError(in: value, debugDescription: "Unknown direction / 未知方向")
+                }
+            } else {
+                let pair = try value.decode([TargetLanguage].self)
+                guard pair.count == 2, pair[1] != .auto else {
+                    throw DecodingError.dataCorruptedError(in: value, debugDescription: "Invalid pair / 无效语种组合")
+                }
+                self.init(source: pair[0], target: pair[1])
+            }
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var value = encoder.singleValueContainer()
+            if self == .incoming { try value.encode("incoming") }
+            else if self == .outgoing { try value.encode("outgoing") }
+            else { try value.encode([sourceLanguage, targetLanguage]) }
         }
     }
 
@@ -26,7 +59,7 @@ struct CaptionEntry: Identifiable, Codable, Equatable {
     var translationMilliseconds: Int?
 
     var languageLabel: String {
-        direction == .outgoing ? "中文 → 英语" : "英语 → 中文"
+        direction.label
     }
 }
 
@@ -51,6 +84,10 @@ final class CaptionSession: ObservableObject {
     @Published private(set) var idleWarning: Int?
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var backend: CaptionBackend?
+    @Published var languages = CaptionLanguages.load() {
+        didSet { languages.save() }
+    }
+    private(set) var activeLanguages = CaptionLanguages()
     @Published var recognitionSource = Config.captionRecognitionSource {
         didSet { Config.captionRecognitionSource = recognitionSource }
     }
@@ -126,11 +163,15 @@ final class CaptionSession: ObservableObject {
     private var shouldRemoveOverlap = false
     private var retainedOverlap = false
 
+    var localLanguageIssue: String? {
+        recognitionSource == .local && modelManager.selectedModel == .qwen3ASR ? languages.qwenSpeechIssue : nil
+    }
+
     var needsSetup: Bool {
         // Preflight is metadata-only. Start authorizes the chosen services once, off the UI thread.
         // 预检只看配置。真正开始后再在后台为所选服务进行一次授权。
         let route = CaptionServiceRoute.current(source: recognitionSource)
-        if recognitionSource == .local && !modelManager.isReady { return true }
+        if recognitionSource == .local && (!modelManager.isReady || localLanguageIssue != nil) { return true }
         if route.recognition == .custom && ((route.recognitionAddress ?? "").isEmpty || (route.recognitionModel ?? "").isEmpty) { return true }
         if route.translation.service == .compatible && (!CompatibleAPI.validAddress(route.translation.baseURL) || route.translation.model.isEmpty) { return true }
         return route.usesBailian && (try? QwenTranslation.host(workspace: route.translation.workspace)) == nil
@@ -158,11 +199,16 @@ final class CaptionSession: ObservableObject {
         networkStatus = nil
         storageWarning = nil
         speechThreshold = mode == .faceToFace && Config.captionNoiseReduction ? 0.010 : 0.012
+        activeLanguages = languages
         let source = recognitionSource
         let shouldSave = UserDefaults.standard.object(forKey: "captionAutoSave") as? Bool ?? true
         let selectedMode = mode
         if source == .local && !modelManager.isReady {
             errorMessage = "请先下载本地识别模型"
+            return
+        }
+        if let localLanguageIssue {
+            errorMessage = localLanguageIssue
             return
         }
         let route = CaptionServiceRoute.current(source: source)
@@ -219,7 +265,10 @@ final class CaptionSession: ObservableObject {
                 try await capture.start(mode: selectedMode)
                 guard startID == lifecycleID else { throw CancellationError() }
                 guard route.matches(.current(source: recognitionSource)) else { throw TranslatorError.destinationChanged }
-                let stream = CaptionConnection(makeSocket: { OnlineCaptionStream(configuration: connection) })
+                let fixedLanguage = activeLanguages.fixedSource?.asr
+                let stream = CaptionConnection(makeSocket: {
+                    OnlineCaptionStream(configuration: connection, language: fixedLanguage)
+                })
                 onlineStream = stream
                 stream.onInterrupted = { [weak self] sentences in
                     guard let self, self.lifecycleID == startID, self.isRunning else { return }
@@ -241,10 +290,14 @@ final class CaptionSession: ObservableObject {
                 activeLocalModel = selectedModel
                 backend = try await engine.load(
                     model: selectedModel, at: modelManager.modelURL, preferGPU: Config.preferCaptionGPU,
-                    fallback: modelManager.whisperFallbackURL
+                    fallback: modelManager.whisperFallbackURL, source: activeLanguages.fixedSource
                 )
-                if selectedModel == .qwen3ASR, backend != .qwenMLX {
-                    notice = "Qwen3-ASR 暂时无法启动，本次会话使用 Whisper。"
+                if backend != .qwenMLX {
+                    if selectedModel == .qwen3ASR {
+                        notice = "Qwen3-ASR 暂时无法启动，本次会话使用 Whisper。" + (activeLanguages.whisperSpeechNotice ?? "")
+                    } else {
+                        notice = activeLanguages.whisperSpeechNotice
+                    }
                 }
                 guard startID == lifecycleID else { throw CancellationError() }
                 try await capture.start(mode: selectedMode)
@@ -549,7 +602,10 @@ final class CaptionSession: ObservableObject {
             return
         }
         if partialOriginal != text { recognized(text) }
-        let direction = CaptionTranslation.direction(text: text, language: language, profile: profile)
+        guard let direction = activeLanguages.direction(text: text, language: language, profile: profile) else {
+            clearPartial()
+            return
+        }
         if !Config.captionPreview || direction != partialDirection || !text.hasPrefix(preview.source) || !text.hasPrefix(displayedPrefix) {
             cancelPreview()
         }
@@ -631,20 +687,21 @@ final class CaptionSession: ObservableObject {
         let token = beginTranscription()
         logger.info("Partial recognition started: \(audio.samples.count) samples")
         do {
-            let text = try await engine.transcribe(
+            let transcript = try await engine.transcribe(
                 samples: audio.samples, recognitionHints: profile?.speechPrompt ?? ""
             )
+            let text = transcript.text
             let activeBackend = await engine.backend
             guard token == transcriptionToken else { return }
             transcribing = false
             guard isRunning, recognitionID == lifecycleID else { return }
             if backend == .qwenMLX, activeBackend != .qwenMLX {
-                notice = "Qwen3-ASR 识别中断，已用 Whisper 重试当前片段。"
+                notice = "Qwen3-ASR 识别中断，已用 Whisper 重试当前片段。" + (activeLanguages.whisperSpeechNotice ?? "")
             }
             backend = activeBackend
             let reconciled = removingOverlapIfNeeded(text)
             if !reconciled.isEmpty {
-                updateDraft(reconciled, prefix: reconciled)
+                updateDraft(reconciled, prefix: reconciled, language: transcript.language)
             }
             logger.info("Partial recognition completed with \(reconciled.count) characters")
         } catch {
@@ -677,22 +734,23 @@ final class CaptionSession: ObservableObject {
         let token = beginTranscription()
         logger.info("Final recognition started: \(audio.samples.count) samples")
         do {
-            let text = try await engine.transcribe(
+            let transcript = try await engine.transcribe(
                 samples: audio.samples, recognitionHints: profile?.speechPrompt ?? ""
             )
+            let text = transcript.text
             let activeBackend = await engine.backend
             guard token == transcriptionToken else { return }
             transcribing = false
             guard isRunning, recognitionID == lifecycleID else { return }
             if backend == .qwenMLX, activeBackend != .qwenMLX {
-                notice = "Qwen3-ASR 识别中断，已用 Whisper 重试当前片段。"
+                notice = "Qwen3-ASR 识别中断，已用 Whisper 重试当前片段。" + (activeLanguages.whisperSpeechNotice ?? "")
             }
             backend = activeBackend
             let finalText = removingOverlapIfNeeded(text)
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 quality.emptyFinals += 1
                 commit(previousPartial, unconfirmed: true)
-            } else if let committed = commit(finalText) {
+            } else if let committed = commit(finalText, language: transcript.language) {
                 lastCommittedOriginal = committed
             }
             clearPartial()
@@ -758,14 +816,18 @@ final class CaptionSession: ObservableObject {
         let raw = original.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return nil }
         let text = CaptionRepetition.compact(raw)
+        guard let direction = activeLanguages.direction(
+            text: text, language: language, profile: profile ?? TranslationProfiles.shared.current
+        ) else {
+            notice = "已跳过所选语言之外的发言。需要翻译多种语言时请选择「多语会议」。"
+            return nil
+        }
         let entry = CaptionEntry(
             id: row.id,
             createdAt: row.createdAt,
             original: text,
             translation: "",
-            direction: CaptionTranslation.direction(
-                text: text, language: language, profile: profile ?? TranslationProfiles.shared.current
-            ),
+            direction: direction,
             translationFailed: false, unconfirmed: unconfirmed ? true : nil,
             rawRecognition: raw == text ? nil : raw
         )

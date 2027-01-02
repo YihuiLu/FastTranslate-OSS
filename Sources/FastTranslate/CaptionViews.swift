@@ -126,6 +126,8 @@ struct LiveCaptionView: View {
     @State private var confirmReset = false
     @State private var copied = false
 
+    private var useColumns: Bool { layout == .dual && session.activeLanguages.mode == .twoWay }
+
     private var configuring: Bool {
         !session.isRunning && !session.isPreparing && !session.isStopping && session.entries.isEmpty
     }
@@ -153,15 +155,15 @@ struct LiveCaptionView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 HStack(spacing: 12) {
-                    if layout == .single {
+                    if !useColumns {
                         transcriptColumn(nil)
                     } else {
-                        transcriptColumn(flipped ? .outgoing : .incoming)
-                        transcriptColumn(flipped ? .incoming : .outgoing)
+                        transcriptColumn(flipped ? session.activeLanguages.forward : session.activeLanguages.forward.reversed)
+                        transcriptColumn(flipped ? session.activeLanguages.forward.reversed : session.activeLanguages.forward)
                     }
                 }
-                .padding(.horizontal, layout == .single ? 0 : 16)
-                .padding(.vertical, layout == .single ? 0 : 12)
+                .padding(.horizontal, !useColumns ? 0 : 16)
+                .padding(.vertical, !useColumns ? 0 : 12)
                 Divider()
                 CaptionQualityBar(session: session)
             }
@@ -204,18 +206,20 @@ struct LiveCaptionView: View {
                     showOriginal.toggle()
                 }
                 Menu {
-                    Picker("显示布局", selection: $layout) {
-                        ForEach(CaptionLayout.allCases) { Text($0.rawValue).tag($0) }
+                    if session.activeLanguages.mode == .twoWay {
+                        Picker("显示布局", selection: $layout) {
+                            ForEach(CaptionLayout.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.inline)
+                        if useColumns {
+                            Button("交换左右栏") { flipped.toggle() }
+                        }
+                        Divider()
                     }
-                    .pickerStyle(.inline)
-                    if layout == .dual {
-                        Button("交换左右栏") { flipped.toggle() }
-                    }
-                    Divider()
                     Toggle("显示原文", isOn: $showOriginal)
                     Toggle("显示未定稿", isOn: $showUnconfirmed)
                 } label: {
-                    Image(systemName: layout == .single ? "rectangle.grid.1x2" : "rectangle.split.2x1")
+                    Image(systemName: !useColumns ? "rectangle.grid.1x2" : "rectangle.split.2x1")
                         .font(.system(size: 15, weight: .medium))
                 }
                 .menuStyle(.borderlessButton)
@@ -286,8 +290,8 @@ struct LiveCaptionView: View {
         return VStack(spacing: 0) {
             if let direction {
                 HStack(spacing: 8) {
-                    Circle().fill(direction == .incoming ? Color.ftBlue : Color.captionAccent).frame(width: 7, height: 7)
-                    Text(direction == .incoming ? "英语 → 中文" : "中文 → 英语").fontWeight(.semibold)
+                    Circle().fill(direction == session.activeLanguages.forward.reversed ? Color.ftBlue : Color.captionAccent).frame(width: 7, height: 7)
+                    Text(direction.label).fontWeight(.semibold)
                     Spacer()
                     Text("\(entries.count) 条").foregroundStyle(.secondary).monospacedDigit()
                 }
@@ -498,13 +502,13 @@ struct CaptionEntryView: View {
         VStack(alignment: .leading, spacing: compact ? 5 : 6) {
             if !compact {
                 HStack(spacing: 8) {
-                    Text(entry.direction == .incoming ? "EN" : "中")
+                    Text(entry.direction.sourceLanguage.shortName)
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(entry.direction == .incoming ? Color.ftBlue : .captionAccent)
+                        .foregroundStyle(entry.direction.sourceLanguage == CaptionWindowController.shared.session.activeLanguages.target ? Color.ftBlue : .captionAccent)
                         .frame(width: 26, height: 20)
-                        .background((entry.direction == .incoming ? Color.ftBlue : .captionAccent).opacity(0.11),
+                        .background((entry.direction.sourceLanguage == CaptionWindowController.shared.session.activeLanguages.target ? Color.ftBlue : .captionAccent).opacity(0.11),
                                     in: RoundedRectangle(cornerRadius: 6))
-                    Text(entry.direction == .incoming ? "英语" : "中文")
+                    Text(entry.languageLabel)
                     Spacer()
                     Text(entry.createdAt.formatted(date: .omitted, time: .standard)).monospacedDigit()
                 }

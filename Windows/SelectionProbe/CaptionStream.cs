@@ -22,6 +22,9 @@ internal sealed class CaptionStream : IAsyncDisposable
     });
     private readonly CancellationTokenSource shutdown = new();
     private readonly Queue<string> finalized = new();
+    internal string? LanguageCode { get; private set; }
+    internal string? FixedLanguage { get; init; }
+    private readonly Dictionary<string, string> itemLanguages = [];
     private int disposed;
     private const string Invalid = "线上识别响应格式异常，请稍后重试。";
     private const string Connection = "无法连接百炼语音识别，请检查网络。";
@@ -106,7 +109,7 @@ internal sealed class CaptionStream : IAsyncDisposable
             session = new
             {
                 modalities = new[] { "text" }, input_audio_format = "pcm", sample_rate = 16000,
-                input_audio_transcription = new { },
+                input_audio_transcription = FixedLanguage == null ? new { } as object : new { language = FixedLanguage },
                 turn_detection = new { type = "server_vad", threshold = 0.0, silence_duration_ms = 550 }
             }
         }).ConfigureAwait(false);
@@ -178,8 +181,14 @@ internal sealed class CaptionStream : IAsyncDisposable
         if (notify == null || (!final && type != prefix + "text")) return type;
         string? id = Field(item, "item_id");
         if (string.IsNullOrEmpty(id) || finalized.Contains(id)) return type;
+        string? language = Field(item, "language");
+        if (string.IsNullOrWhiteSpace(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase))
+            language = itemLanguages.GetValueOrDefault(id);
+        LanguageCode = language;
+        if (!final && language != null && itemLanguages.Count < 64) itemLanguages[id] = language;
         if (final)
         {
+            itemLanguages.Remove(id);
             finalized.Enqueue(id);
             if (finalized.Count > 64) finalized.Dequeue();
         }

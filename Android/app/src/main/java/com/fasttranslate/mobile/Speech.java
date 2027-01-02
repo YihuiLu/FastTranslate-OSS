@@ -50,7 +50,7 @@ final class Speech {
                 Toast.makeText(context, "语音引擎未就绪，请检查系统语音设置", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (engine.setLanguage(Locale.forLanguageTag(lang.code)) < 0) {
+            if (engine.setLanguage(Locale.forLanguageTag(lang.code.replace('_', '-'))) < 0) {
                 Toast.makeText(context, "系统缺少" + lang.label + "语音，请安装对应语音包", Toast.LENGTH_SHORT).show();
                 return;
             }

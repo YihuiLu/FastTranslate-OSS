@@ -1,12 +1,14 @@
-[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)
+[English](README.en.md) / **简体中文** · [安装](Docs/Install.md) · [演示](Docs/Gallery.md) · [费用对比](Docs/Pricing.md) · [版本](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1)
 
-# FastTranslate · 免费开源的 AI 同传软件
+# FastTranslate · 免费开源的多语言 AI 同传软件
 
-开跨国视频会、在会议室谈方案、看外语网课，都能边听边看双语字幕。收到外文邮件，在电脑上选中一句，点「翻译」就能在旁边看到译文。
+法国同事说法语，你用日语答，双方都能看到原话和译文。多人开会时，可以把不同语言的发言统一译成中文。看外语网课能开悬浮字幕，读邮件可以在电脑上划词翻译。
+
+**1.3.0 · Mac、Windows、Android 均可自由配对。** 百炼线上方案覆盖 26 种语音语言（粤语另列，共 27 个入口），文字翻译有 92 个选项，含简繁体等变体。[查一对语言能怎么用](https://translate.maker3dtech.com/#languages) · [语种分级和实测限制](Docs/Languages.md)
 
 **[AI 会议同传](#ai-会议同传)　·　[视频即时翻译](#视频即时翻译)　·　[面对面翻译](#面对面翻译)　·　[划词翻译](#划词翻译)**
 
-[15 秒快看](https://translate.maker3dtech.com/fasttranslate-15s.mp4)　·　[40 秒完整版](https://translate.maker3dtech.com/fasttranslate-full.mp4)（均为中文旁白）　·　[三分钟上手](https://translate.maker3dtech.com/guide/)　·　[产品官网](https://translate.maker3dtech.com/)
+[15 秒快看](https://translate.maker3dtech.com/fasttranslate-130-15s.mp4)　·　[40 秒完整版](https://translate.maker3dtech.com/fasttranslate-130-full.mp4)（均为中文旁白）　·　[三分钟上手](https://translate.maker3dtech.com/guide/)　·　[产品官网](https://translate.maker3dtech.com/)
 
 **软件免费，线上服务按量付费。** 用自己申请的 API 密钥直连服务商，FastTranslate 不收会员费，也不加价。按[百炼北京区示例用量](Docs/Pricing.md)估算，Mac 和 Windows 用混合模式（本地识别、线上翻译）约 **0.03 元/小时**。Mac、Windows 和 Android 都能用全云端模式，约 **1.22 元/小时**。[按会议时长算一算](https://translate.maker3dtech.com/#prices)
 
@@ -16,12 +18,14 @@
 
 ## 下载公开测试版
 
-| 适用设备 · 1.2.0 | GitHub 下载 | [Gitee 国内备用](https://gitee.com/yifeilu/FastTranslate-OSS) |
+| 适用设备 · 1.3.0 | GitHub 下载 | [Gitee 国内备用](https://gitee.com/yifeilu/FastTranslate-OSS) |
 | --- | --- | --- |
-| Mac · Apple 芯片，macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
-| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
-| 文件校验 | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) |
+| Mac · Apple 芯片，macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) |
+| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) |
+
+1.3.0 起可以自动检查更新并校验下载，安装由你确认。在设置里关闭自动检查会同时停止[匿名汇总计数](PRIVACY.md)。
+| 文件校验 | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) |
 
 Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。首次安装请先看[安装教程](Docs/Install.md)，核对下载文件的 SHA-256 校验值。
 
@@ -34,6 +38,16 @@ Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。�
 正式会议请先征得参与者同意。线上识别会把音频发给识别服务。Mac 和 Windows 可用 [Whisper 本地识别](#混合模式为什么便宜)，让音频留在电脑上。混合模式仍需联网，文字会发给翻译服务，包括启用的预译和上下文。[隐私说明](PRIVACY.md) · [服务配置](Docs/Services.md) · [升级与恢复](Docs/Upgrade.md)
 
 ## AI 会议同传
+
+| 想做什么 | 选择模式 | 例子 |
+| --- | --- | --- |
+| 两个人轮流说 | 双向对话 | 日语 ⇄ 法语，按说话人使用的语言自动换方向 |
+| 只听讲解 | 单向翻译 | 西班牙语 → 韩语，输入语种固定 |
+| 一场会听多种语言 | 多语会议 | 自动识别每段发言，统一显示为选定的译文 |
+
+![Windows 实测日法双向同传，使用合成语音，双方约定明天下午三点开会](Site/assets/language-pair.webp)
+
+双向对话要求两边都能识别语音。单向和多语会议可以选文字目标。不同语言的识别率会有差异，短句、重叠发言、方言和专名请复核原文。
 
 **线上开会和现场讨论，都能实时看双语字幕。** 线上开会时，Mac 和 Windows 可以同时收听电脑声音和麦克风。大家坐在同一间会议室里，选麦克风就行。
 
@@ -98,6 +112,8 @@ Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。�
 | AI 会议同传 | 麦克风和系统声音 | 麦克风和系统声音 | 单选麦克风或内部声音 |
 | 视频即时翻译、悬浮字幕 | 支持 | 支持 | 播放应用需允许采集 |
 | 面对面翻译、手动输入 | 支持 | 支持 | 支持 |
+| 语音模式 · 百炼 | 双向 / 单向 / 多语 | 双向 / 单向 / 多语 | 双向 / 单向 / 多语 |
+| 文字语言选项 · Qwen-MT Flash | 92 | 92 | 92 |
 | 本地语音识别 | Whisper · Metal | Whisper · Vulkan 或 CPU | 暂无 |
 | 混合模式 | 支持 | 支持 | 暂无 |
 | 仅转写、会后补译 | — | 支持 | — |
@@ -105,7 +121,7 @@ Mac 版使用临时签名，未经 Apple 公证。Windows 安装包未签名。�
 | 记录搜索与导出 | 支持 | 支持 | 支持 |
 | 多服务商文字翻译、试译对比、费用估算 | 支持 | 支持 | 支持 |
 
-**1.2.0 新增 Windows 本地识别。** 先试 Whisper Base。支持 Vulkan 的电脑可以用 GPU 加速，也可以用 CPU。下载模型后识别语音无需购买接口额度，翻译文字仍需配置服务。
+**Windows 本地识别。** 先试 Whisper Base。支持 Vulkan 的电脑可以用 GPU 加速，也可以用 CPU。下载模型后识别语音无需购买接口额度，翻译文字仍需配置服务。
 
 三端都推荐从**百炼北京区**开始，一把密钥即可完成线上识别和翻译。也可以把文字交给 DeepSeek、硅基流动或自己的兼容接口。[看三端设置实图](Docs/Gallery.md#120-选翻译方案) · [查看服务商配置与试译方法](Docs/Services.md)
 

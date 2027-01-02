@@ -21,8 +21,10 @@ if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "--store-bailia
     }
 }
 
-if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--whisper-metal-worker" {
-    exit(MetalWhisperWorker.run(modelPath: CommandLine.arguments[2]))
+if (3...4).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--whisper-metal-worker" {
+    let language = CommandLine.arguments.count == 4 ? CommandLine.arguments[3] : "auto"
+    guard language == "auto" || whisper_lang_id(language) >= 0 else { exit(EXIT_FAILURE) }
+    exit(MetalWhisperWorker.run(modelPath: CommandLine.arguments[2], language: language))
 }
 
 MainActor.assumeIsolated {

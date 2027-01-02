@@ -1,0 +1,19 @@
+[Unit]
+Description=FastTranslate daily backup and service checks
+After=network-online.target fasttranslate-count.service
+Requires=fasttranslate-count.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=ft-count
+StateDirectory=fasttranslate
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStartSec=90
+ExecStart=/usr/bin/python3 -I -B /opt/fasttranslate/metrics.py maintain
+ExecStart=/usr/bin/python3 -I -B /opt/fasttranslate/check.py

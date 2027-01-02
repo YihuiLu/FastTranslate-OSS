@@ -19,6 +19,7 @@ final class Panels {
     final MainActivity app;
     final SharedPreferences prefs;
     final Ui ui;
+    private final LanguagePicker picker;
     final Handler main = new Handler(Looper.getMainLooper());
     private final Session session = Session.instance;
     Dialog current;
@@ -30,6 +31,7 @@ final class Panels {
     Panels(MainActivity app, Ui ui) {
         this.app = app;
         this.ui = ui;
+        picker = new LanguagePicker(ui);
         prefs = Prefs.get(app);
         services = new ServicePanels(this);
         drafts = DraftStore.get(app.getApplication());
@@ -42,6 +44,7 @@ final class Panels {
     }
 
     void close() {
+        picker.close();
         drafts.flush();
         cancelRequest();
         if (current != null) current.dismiss();
@@ -168,16 +171,94 @@ final class Panels {
         note("系统麦克风跟随当前音频设备。内部声音需要系统授权，仅支持允许采集的媒体和游戏，使用时自动暂停语音播报。");
     }
 
+    private TextView endpoint(LinearLayout row) {
+        TextView button = ui.add(row, ui.button("", 0, ui.accent, ui.tint, () -> {}), 0, MATCH, 1);
+        button.setMaxLines(2);
+        button.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        button.setCompoundDrawables(null, null, ui.icon(R.drawable.down, ui.accent, 14), null);
+        return button;
+    }
+
     void language() {
-        sheet("双向翻译");
-        for (ConversationLanguage language : ConversationLanguage.values()) {
-            if (language == ConversationLanguage.CHINESE) continue;
-            row("中文  ⇄  " + language.label, language == Prefs.partner(prefs) ? "✓" : "", () -> {
-                prefs.edit().putString("partner", language.code).apply();
-                close();
-                app.changed();
+        sheet("同传语言");
+        var modes = ui.add(body, ui.box(false), MATCH, 48, 0);
+        TextView[] options = new TextView[3];
+        String[] labels = {"双向对话", "单向翻译", "多语会议"};
+        for (int i = 0; i < options.length; i++) {
+            if (i > 0) ui.gap(modes, 5);
+            options[i] = ui.add(modes, ui.button(labels[i], 0, ui.ink, ui.subtle, () -> {}), 0, MATCH, 1);
+            options[i].setTextSize(14);
+            ui.pad(options[i], 2, 0);
+        }
+        ui.gap(body, 18);
+        var languages = ui.add(body, ui.box(false), MATCH, 62, 0);
+        TextView first = endpoint(languages);
+        TextView swap = ui.add(languages, ui.button("⇄", 0, ui.ink, 0, () -> {}), 52, MATCH, 0);
+        swap.setTextSize(22);
+        TextView second = endpoint(languages);
+        TextView tip = note("");
+        ui.divider(body);
+        note("双向支持 26 种语言，粤语另列。单向和多语会议可译为 92 个语种。核心优先验证，扩展建议试译，实验请核对原文。");
+        LanguagePlan[] plan = {Prefs.plan(prefs, true)};
+        ConversationLanguage[] previousSource = {plan[0].first()};
+        Runnable render = () -> {
+            LanguagePlan value = plan[0];
+            int mode = value.meeting() ? 2 : value.bidirectional() ? 0 : 1;
+            for (int i = 0; i < options.length; i++) {
+                boolean selected = i == mode;
+                options[i].setSelected(selected);
+                options[i].setTextColor(selected ? WHITE : ui.ink);
+                options[i].setBackground(ui.shape(selected ? PRIMARY : ui.subtle, 14));
+            }
+            first.setText(value.first().label);
+            first.setEnabled(!value.meeting());
+            first.setCompoundDrawables(null, null, value.meeting() ? null : ui.icon(R.drawable.down, ui.accent, 14), null);
+            second.setText(value.second().label);
+            swap.setEnabled(!value.meeting() && value.second().spoken());
+            swap.setAlpha(swap.isEnabled() ? 1 : .4f);
+            swap.setText(value.bidirectional() ? "⇄" : "→");
+            swap.setContentDescription(value.meeting() ? "译为" : "交换语种");
+            String quality = value.meeting() ? value.second().grade()
+                    : value.first().grade() + " · " + value.second().grade();
+            tip.setText(app.getString(R.string.language_hint, value.hint(), quality));
+        };
+        for (int i = 0; i < options.length; i++) {
+            int index = i;
+            options[i].setOnClickListener(v -> {
+                if (index == 0 && !plan[0].second().spoken()) {
+                    picker.open(true, false, plan[0].second(), choice -> {
+                        ConversationLanguage other = plan[0].first();
+                        if (other == ConversationLanguage.AUTO || other == choice) other = choice == ConversationLanguage.CHINESE
+                                ? ConversationLanguage.ENGLISH : ConversationLanguage.CHINESE;
+                        plan[0] = new LanguagePlan(other, choice, true);
+                        render.run();
+                    });
+                    return;
+                }
+                if (!plan[0].meeting()) previousSource[0] = plan[0].first();
+                plan[0] = plan[0].mode(index == 2, index == 0);
+                if (index != 2 && previousSource[0] != ConversationLanguage.AUTO && previousSource[0] != plan[0].second())
+                    plan[0] = plan[0].choose(true, previousSource[0]);
+                render.run();
             });
         }
+        first.setOnClickListener(v -> picker.open(true, true, plan[0].first(), selected -> {
+            plan[0] = plan[0].chooseVoice(true, selected);
+            render.run();
+        }));
+        second.setOnClickListener(v -> picker.open(plan[0].bidirectional(), false, plan[0].second(), selected -> {
+            LanguagePlan next = plan[0].chooseVoice(false, selected);
+            if (next.second() != selected) app.toast("源语言与目标语言不能相同，请选择其他目标语言");
+            plan[0] = next;
+            render.run();
+        }));
+        swap.setOnClickListener(v -> { plan[0] = plan[0].reverse(); render.run(); });
+        primary("使用此方案", () -> {
+            Prefs.savePlan(prefs, true, plan[0]);
+            close();
+            app.changed();
+        });
+        render.run();
     }
 
     void timer() {
@@ -214,9 +295,9 @@ final class Panels {
             note("内部声音模式下已暂停播报。切换到麦克风后可开启。");
             return;
         }
-        ConversationLanguage partner = Prefs.partner(prefs);
-        toggle("播报中文译文", "speak_zh", false);
-        toggle("播报" + partner.label + "译文", "speak_" + partner.code, false);
+        LanguagePlan plan = Prefs.plan(prefs, true);
+        if (plan.bidirectional()) toggle("播报" + plan.first().label + "译文", "speak_" + plan.first().code, false);
+        toggle("播报" + plan.second().label + "译文", "speak_" + plan.second().code, false);
         slider("音量", "volume", 0, 100, 85, "%");
         slider("语速", "rate", 60, 160, 100, "%");
         slider("音调", "pitch", 65, 145, 100, "%");
@@ -261,6 +342,9 @@ final class Panels {
         row("费用估算", "按时长查看  ›", services::pricing);
         row("试译对比", "译文和耗时  ›", services::compare);
         row("离线示例", "体验同传  ›", this::demo);
+        row("检查更新", "当前 " + BuildConfig.VERSION_NAME + "  ›", app::checkUpdate);
+        toggle("自动检查更新", AppUpdates.ENABLED, true);
+        note("每天最多自动检查一次。成功后仅统计平台、版本和首次启动、升级或活跃，不含内容或设备标识。关闭后停止统计，手动检查不上报。");
         row("行业与术语", "›", this::terms);
         row("字幕显示", "›", this::display);
         row("语音播报", "›", this::speech);
@@ -324,7 +408,7 @@ final class Panels {
     void manual() {
         sheet("文本翻译");
         TechnicalGlossary glossary = Prefs.glossary(prefs);
-        ManualTranslation draft = new ManualTranslation(Prefs.partner(prefs), glossary);
+        ManualTranslation draft = new ManualTranslation(Prefs.plan(prefs, false), glossary);
         TranslationRoute selected;
         try { selected = Prefs.route(prefs); }
         catch (Exception invalid) { selected = null; }
@@ -332,11 +416,12 @@ final class Panels {
         boolean configured = route != null;
         if (!configured) row("配置翻译服务", "前往设置  ›", services::open);
 
-        LinearLayout languages = ui.add(body, ui.box(false), MATCH, 48, 0);
-        TextView direction = ui.add(languages, ui.button("", R.drawable.swap, ui.accent, ui.tint, () -> {}), 0, MATCH, 1);
-        ui.gap(languages, 10);
-        TextView auto = ui.add(languages, ui.button("自动", 0, ui.ink, ui.subtle, () -> {}), 88, MATCH, 0);
-        ui.gap(body, 8);
+        LinearLayout languages = ui.add(body, ui.box(false), MATCH, 56, 0);
+        TextView from = endpoint(languages);
+        ImageView swap = ui.add(languages, ui.tool(R.drawable.swap, "交换翻译方向", ui.accent, 0, () -> {}), 48, MATCH, 0);
+        TextView to = endpoint(languages);
+        TextView auto = ui.add(body, ui.button("", 0, ui.muted, 0, () -> {}), MATCH, 40, 0);
+        auto.setTextSize(13);
         LinearLayout inputHeading = ui.add(body, ui.box(false), MATCH, 44, 0);
         ui.add(inputHeading, ui.label("原文", 14, ui.muted, true), 0, MATCH, 1);
         TextView clear = ui.add(inputHeading, ui.button("清空", 0, ui.accent, 0, () -> {}), WRAP, MATCH, 0);
@@ -374,16 +459,19 @@ final class Panels {
         TextView copyButton = ui.add(actions, ui.button("复制译文", R.drawable.copy, ui.accent, ui.subtle, () -> {
             if (draft.canCopy()) copy(draft.translation());
         }), 0, MATCH, 1);
-        note("轻点语种可反向翻译。正文提交至 " + Prefs.textHost(prefs) + "，纯表情仅在本机处理。");
+        note("可选 92 个语种，左侧可设为自动识别。正文提交至 " + Prefs.textHost(prefs) + "，纯表情仅在本机处理。");
 
         Runnable render = () -> {
             boolean blank = original.getText().toString().trim().isEmpty();
             boolean ready = draft.canCopy();
             boolean failed = !draft.error().isEmpty();
-            String pair = draft.source().label + "  →  " + draft.target().label;
-            direction.setText(pair);
-            direction.setContentDescription(pair + "，点击反向翻译");
-            auto.setText(draft.automatic() ? "✓ 自动" : "自动");
+            from.setText(draft.source().label);
+            to.setText(draft.target().label);
+            boolean unknown = draft.source() == ConversationLanguage.AUTO;
+            swap.setEnabled(!unknown);
+            swap.setAlpha(unknown ? .35f : 1f);
+            String grade = (unknown ? "" : draft.source().grade() + " → ") + draft.target().grade();
+            auto.setText(app.getString(R.string.text_grades, draft.automatic() ? "✓ 两语互译" : "跟随同传语言  ›", grade));
             auto.setTextColor(draft.automatic() ? ui.accent : ui.muted);
             auto.setSelected(draft.automatic());
             clear.setVisibility(blank ? View.INVISIBLE : View.VISIBLE);
@@ -423,22 +511,23 @@ final class Panels {
                     draftHint.setVisibility(View.GONE);
                 }
                 if (draft.canCopy() && !session.active && !session.finishing) {
-                    session.begin("文本翻译", false);
+                    session.begin("文本翻译 · " + line.heading(), false);
                     session.update(app, "text", line);
                 }
             });
         });
-        direction.setOnClickListener(v -> {
+        java.util.function.Consumer<LanguagePlan> select = plan -> {
             cancelRequest();
-            draft.reverse();
+            Prefs.savePlan(prefs, false, plan);
+            draft.select(plan);
             render.run();
-        });
-        auto.setOnClickListener(v -> {
-            if (draft.automatic()) return;
-            cancelRequest();
-            draft.resetDirection();
-            render.run();
-        });
+        };
+        from.setOnClickListener(v -> picker.open(false, true, draft.source(), choice ->
+                select.accept(new LanguagePlan(draft.source(), draft.target(), false).choose(true, choice))));
+        to.setOnClickListener(v -> picker.open(false, false, draft.target(), choice ->
+                select.accept(new LanguagePlan(draft.source(), draft.target(), false).choose(false, choice))));
+        swap.setOnClickListener(v -> select.accept(new LanguagePlan(draft.target(), draft.source(), false)));
+        auto.setOnClickListener(v -> select.accept(Prefs.plan(prefs, true)));
         original.addTextChangedListener(new TextWatcher() {
             public void afterTextChanged(Editable text) {
                 cancelRequest();

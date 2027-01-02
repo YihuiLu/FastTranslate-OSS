@@ -227,6 +227,7 @@ final class OnlineCaptionStream {
 
     private let socket: URLSessionWebSocketTask
     private let model: String
+    private let language: String?
     private let provider: OnlineRecognitionProvider
     private var realtime = RealtimeTranscription()
     private let taskID = UUID().uuidString
@@ -241,7 +242,8 @@ final class OnlineCaptionStream {
         realtime.unfinishedSentences
     }
 
-    init(configuration: OnlineCaptionConfiguration, session: URLSession = .shared) {
+    init(configuration: OnlineCaptionConfiguration, session: URLSession = .shared, language: String? = nil) {
+        self.language = language
         var request = URLRequest(url: configuration.endpoint)
         request.setValue("Bearer " + configuration.apiKey, forHTTPHeaderField: "Authorization")
         socket = session.webSocketTask(with: request)
@@ -265,7 +267,7 @@ final class OnlineCaptionStream {
                         "modalities": ["text"],
                         "input_audio_format": "pcm",
                         "sample_rate": 16_000,
-                        "input_audio_transcription": [:],
+                        "input_audio_transcription": language.map { ["language": $0] } ?? [:],
                         "turn_detection": ["type": "server_vad", "threshold": 0.0, "silence_duration_ms": 550]
                     ] as [String: Any]
                 ])
@@ -550,7 +552,7 @@ struct RealtimeTranscription {
         if previous == nil { sequence += 1 }
         let reported = language?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var result = Sentence(id: previous?.id ?? sequence, text: text, isFinal: isFinal,
-                              language: reported.isEmpty ? previous?.language : reported, stablePrefix: prefix, failed: failed,
+                              language: reported.isEmpty || reported.lowercased() == "auto" ? previous?.language : reported, stablePrefix: prefix, failed: failed,
                               unfinishedDraft: isFinal && text.isEmpty ? previous?.text : nil, row: previous?.row ?? .init())
         if isFinal {
             active.removeValue(forKey: item)

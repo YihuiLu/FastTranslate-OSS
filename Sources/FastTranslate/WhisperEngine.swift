@@ -22,7 +22,13 @@ enum CaptionBackend: String {
     case qwenMLX = "Qwen3-ASR · MLX GPU"
 }
 
+struct LocalTranscript: Sendable {
+    let text: String
+    let language: String?
+}
+
 actor WhisperEngine {
+    private var recognitionLanguage = "auto"
     private var cpu: WhisperContext?
     private var gpu: LocalRecognitionWorkerClient?
     private var modelPath: String?
@@ -30,8 +36,9 @@ actor WhisperEngine {
     private let logger = Logger(subsystem: "com.local.fasttranslate", category: "Whisper")
     private(set) var backend = CaptionBackend.cpu
 
-    func loadModel(at path: String, preferGPU: Bool) throws -> CaptionBackend {
-        if modelPath == path, preferredGPU == preferGPU, cpu != nil || gpu != nil { return backend }
+    func loadModel(at path: String, preferGPU: Bool, language: String) throws -> CaptionBackend {
+        if modelPath == path, preferredGPU == preferGPU, language == recognitionLanguage, cpu != nil || gpu != nil { return backend }
+        recognitionLanguage = language
         cpu = nil
         gpu = nil
         modelPath = path
@@ -39,7 +46,7 @@ actor WhisperEngine {
         if preferGPU {
             #if arch(arm64)
             do {
-                gpu = try LocalRecognitionWorkerClient(whisperModelPath: path)
+                gpu = try LocalRecognitionWorkerClient(whisperModelPath: path, language: language)
                 backend = .metal
                 return backend
             } catch {
@@ -51,7 +58,7 @@ actor WhisperEngine {
         return backend
     }
 
-    func transcribe(samples: [Float], recognitionHints: String = "") throws -> String {
+    func transcribe(samples: [Float], recognitionHints: String = "") throws -> LocalTranscript {
         if let gpu, let modelPath {
             do {
                 return try gpu.transcribe(samples: samples, recognitionHints: recognitionHints)
@@ -62,7 +69,7 @@ actor WhisperEngine {
             }
         }
         guard let cpu else { throw WhisperError.modelUnavailable }
-        return try cpu.transcribe(samples: samples, recognitionHints: recognitionHints)
+        return try cpu.transcribe(samples: samples, recognitionHints: recognitionHints, language: recognitionLanguage)
     }
 
     private func loadCPU(at path: String) throws {
@@ -86,8 +93,8 @@ final class WhisperContext {
 
     deinit { whisper_free(context) }
 
-    func transcribe(samples: [Float], recognitionHints: String = "") throws -> String {
-        guard samples.count >= 1600 else { return "" }
+    func transcribe(samples: [Float], recognitionHints: String = "", language: String) throws -> LocalTranscript {
+        guard samples.count >= 1600 else { return .init(text: "", language: nil) }
         var parameters = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
         parameters.n_threads = 6
         parameters.no_context = true
@@ -104,7 +111,7 @@ final class WhisperContext {
         parameters.temperature_inc = 0
         parameters.max_tokens = 0
 
-        let result = "auto".withCString { language in
+        let result = language.withCString { language in
             parameters.language = language
             return recognitionHints.withCString { hint in
                 parameters.initial_prompt = recognitionHints.isEmpty ? nil : hint
@@ -119,7 +126,8 @@ final class WhisperContext {
             guard let value = whisper_full_get_segment_text(context, Int32(index)) else { return nil }
             return String(cString: value)
         }.joined(separator: " ")
-        return clean(text)
+        let code = whisper_lang_str(whisper_full_lang_id(context)).map { String(cString: $0) }
+        return LocalTranscript(text: clean(text), language: code)
     }
 
     private func clean(_ text: String) -> String {

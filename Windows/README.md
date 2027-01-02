@@ -1,15 +1,15 @@
 # FastTranslate for Windows / Windows 同传与翻译
 
-[1.2.0 公开测试版](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) 提供 Windows 11 x64 自包含安装包，附带 .NET 运行时。本地转写无需密钥。联网翻译需自行配置百炼或其他文字服务的密钥。项目自有代码采用 [Apache-2.0](../LICENSE)。
+[1.3.0 公开测试版](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) 提供 Windows 11 x64 自包含安装包，附带 .NET 运行时。本地转写无需密钥。联网翻译需自行配置百炼或其他文字服务的密钥。项目自有代码采用 [Apache-2.0](../LICENSE)。
 
-> 下文按当前源码介绍功能。已发布的 1.2.0 安装包仍使用原有设置页，「模型对比」在该版叫「试译对比」。新的设置分区、术语表、代码释义和深层文档选区改进可在 Windows 预览构建中体验。
+> 先在「AI 同传」选两种语言，或把多种发言统一译为同一种语言。阅读外文时，在「文本翻译」选择目标，划词工具条也会沿用。
 
 ## 安装、升级与回退
 
-1. 从 [GitHub Releases](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) 下载 `FastTranslate-Setup-1.2.0-x64.exe` 和 `SHA256SUMS.txt` 到同一目录，保留原文件名。在该目录打开 PowerShell 校验文件。
+1. 从 [GitHub Releases](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) 下载 `FastTranslate-Setup-1.3.0-x64.exe` 和 `SHA256SUMS.txt` 到同一目录，保留原文件名。在该目录打开 PowerShell 校验文件。
 
    ~~~powershell
-   $file = 'FastTranslate-Setup-1.2.0-x64.exe'
+   $file = 'FastTranslate-Setup-1.3.0-x64.exe'
    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
    if ((Get-Content -LiteralPath .\SHA256SUMS.txt) -notcontains "$hash  $file") {
        throw 'SHA-256 mismatch'
@@ -18,10 +18,18 @@
 
 2. 此测试版**未签名**，系统可能提示未知发布者或 [SmartScreen 警告](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)。SHA-256 仅用于比对下载内容。来源不明、校验失败或设备策略阻止时，请停止安装，不要关闭防护。另见[三端安装教程](../Docs/Install.md)。
 3. 升级前先保留旧版的未发送原文、结束同传，再右键托盘图标退出。1.0.0 及以前的版本退出时会丢弃内存草稿。安装程序检测到同会话有 FastTranslate 运行时会等待用户重试，不会结束旧进程。
-4. 双击安装包，阅读 [Windows SDK 组件许可](https://aka.ms/WinSDKLicenseURL)，同意后点击「确定」。安装无需管理员权限。程序和依赖声明写入 `%LOCALAPPDATA%\Programs\FastTranslate\1.2.0`，更新当前用户的桌面与开始菜单快捷方式后启动。安装时核验复制文件的哈希。重复安装可修复快捷方式，遇到同版本但内容不同的文件时会停止。安装过程保留密钥、设置、草稿、同传记录及旧程序。
+4. 双击安装包，阅读 [Windows SDK 组件许可](https://aka.ms/WinSDKLicenseURL)，同意后点击「确定」。安装无需管理员权限。程序和依赖声明写入 `%LOCALAPPDATA%\Programs\FastTranslate\1.3.0`，更新当前用户的桌面与开始菜单快捷方式后启动。安装时核验复制文件的哈希。重复安装可修复快捷方式，遇到同版本但内容不同的文件时会停止。安装过程保留密钥、设置、草稿、同传记录及旧程序。
 5. 如需回退，先退出，从旧版目录运行 `FastTranslate.exe`，按需恢复指向旧目录的快捷方式。回退前请自行保留所需文字。独立包的运行时随程序更新，获取修复需使用新版本。
 
 也可构建便携版，需要先安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)，解压整个压缩包，保留 DLL 和 JSON 文件，双击 `FastTranslate.exe`。
+
+## Updates and aggregate usage / 更新和使用统计
+
+「设置 → 关于与支持」可关闭自动检查，或随时点击「检查更新」。默认在启动或返回应用时检查，每个 Windows 用户每 24 小时至多自动检查一次，包括失败的尝试。同传进行中会跳过自动检查。
+
+- 客户端从项目官网获取签名清单，验证签名后再比较版本。只有发现数字版本更高的发行版才会显示新版提示。
+- 点击「下载并校验」后从 GitHub Releases 下载，失败时尝试 Gitee。通过清单中的大小和 SHA-256 校验后，点击「打开所在文件夹」即可看到安装包。请先保存文字、结束同传、从托盘退出，再手动安装。应用不会自动退出、打开 EXE 或跳过系统安全提示。
+- 自动检查成功时，向项目官网提交一次汇总事件，仅包含平台、软件版本和首次启动、升级或活跃三者之一。不会发送设备标识、音频、文字或密钥。手动检查不计数，关闭自动检查可同时停止统计。本机在 `%LOCALAPPDATA%\FastTranslate\updates.json` 保存开关、上次尝试时间、统计日期和版本。首次启动指该用户配置首次成功报告，重装后沿用配置或清空配置都会影响计数。
 
 ## First use / 首次使用
 
@@ -35,6 +43,14 @@
 ## Live interpretation / AI 同传
 
 在主窗或托盘选择「AI 同传」。选择线上识别时，百炼密钥需有 Qwen3-ASR Flash Realtime 权限。选择百炼翻译还需所选 Qwen-MT 模型的权限。字幕和文本各自保存方向与百炼翻译模型，默认自动中英互译和 Flash。通用、技术会议、商务沟通、出行四种翻译偏好在两个页面共享，已开始的会话继续使用启动时的选择。
+
+| 同传方式 | 适用场景 | 语言设置 |
+| --- | --- | --- |
+| 双向对话 | 用日语和法语轮流交流 | 从语音列表任选两种语言，按每句识别结果自动切换方向。无法判断时保留原文 |
+| 单向翻译 | 只听一种语言的演讲或视频 | 指定发言语言，任选另一种文字目标。目标也支持语音时可以反转方向 |
+| 多语会议 | 多人轮流发言，只看一种译文 | 自动识别发言，任选 92 个文字目标之一。同语种原文不重复调用翻译接口 |
+
+[三端共用语种目录](../Quality/languages.json)有 26 种语音语言，另列粤语，共 27 个选项。核心、扩展、实验是支持级别，不能据此推算每个方向的准确率。语音识别受模型、方言、背景音和语句长度影响。本地模型可能把粤语归为中文。实验语言建议用实际场景的短句先试一遍。第三方文字服务的可用语种和费用由所选模型决定。
 
 | 收音方式 | 采集范围 |
 | --- | --- |
@@ -89,7 +105,7 @@
 
 ## 主窗翻译与密钥
 
-1. 在原文栏输入文字或粘贴，选择方向和模型。默认根据整段中英文比例判断方向，可以手动更改。每次最多 2048 个 UTF-16 单元。
+1. 在原文栏输入文字或粘贴。默认根据整段中英文比例判断方向。也可以自动识别原文并指定目标，或从 92 个选项中指定两种语言。文本与划词共用方向，语音朗读取决于系统已安装的语音包。每次最多 2048 个 UTF-16 单元。
 2. 点击「配置服务」，在「服务与密钥」中保存北京地域的百炼 API Key 或配置兼容服务。设置窗口不会回显原密钥，保存后需另行点击翻译。密钥只用于这台设备当前用户，不与其他客户端同步。
 3. 点击「翻译」或按 Ctrl + Enter。等待时可以停止。清空、修改原文、变更方向或模型会作废上一条译文。点击「复制译文」可将结果写入剪贴板。
 4. 翻译时，纯表情和无字母的内容在本机保留原样。对于混合文本，程序会尝试保留微信表情、Unicode 表情及其位置。标记错乱、响应截断或非完整结束时不显示可复制的残缺译文。
@@ -150,23 +166,25 @@ dotnet publish Windows/SelectionProbe -c Release -r win-x64 --self-contained fal
 ~~~
 
 - CoreChecks 包括选区策略、屏幕定位、跨端语料、表情、取消及模拟接口异常。无需真实密钥。
+- 更新检查默认在本机模拟。可将 `FT_SIGNED_UPDATE_FIXTURES` 指向含签名清单和无害样本的测试目录，额外验证更新下载、计数和关闭统计。测试不会访问外网或启动安装包。
 - DesktopChecks 检查服务地址与密钥绑定、费用输入与模型切换、页面间草稿保留、双语历史检索、极简模式、场景偏好和首次使用引导。使用临时凭据目录及合成 WPF 窗口，检查字幕协议、音频转换、窗口互斥、记录加密、UI Automation、三种划词模式、工具条和结果窗、主窗、设置恢复与剪贴板序列。前台路径可能因桌面未激活而明确跳过，需查看日志。指针样本回放只进入测试窗体，不会控制系统鼠标。
 - 在当前用户的 DPAPI 可用但没有交互桌面时可使用 `--noninteractive`，运行同传、设置、翻译、OCR 样本和临时目录安装回滚检查，包括用合成凭据、草稿和同传记录验证升级前后可解密。它会明确跳过跨进程 UI Automation 与常驻窗口生命周期。完整验收仍需在登录的交互桌面运行默认检查。
 - `--soak` 约需四分钟，覆盖六次连接、1,920 条定稿及最终导出。可指定时长，例如 `--soak 30` 以高频合成事件验证实际窗口、每分钟一次模拟中断后的重连、加密快照回读和最终全部原译文的顺序。屏幕上最多保留 180 条定稿与一条临时文字。
 - `--audio-soak 30` 只测音频与协议。每 100 毫秒将 16 kHz 单声道和 48 kHz 双声道的合成信号混音，再经过本机模拟的 WebSocket 检查分片回复、定稿去重及末尾静音。`--mixed-soak 45` 还把这些事件送入窗口和记录流程，约每分钟模拟一次重连。退出码应为 0，日志末尾复核总帧数或原译文顺序和导出。时长按实际时钟计算，支持 2 至 480 分钟。
 - 测试进程只处理合成音频和数字样本，使用临时记录目录。记录和界面测试每 30 秒输出进程内存、句柄及累计 CPU 时间。上述长测不打开麦克风、不录制系统声音、不调用线上接口，不能衡量真实识别质量或弱网表现。另有两小时合成时间戳存档测试，按实际执行耗时单独记录。
 - `Build-Setup.ps1` 使用已解析的 .NET 包构建 Windows x64 自包含安装程序，并附带项目、运行时及 NAudio 的声明。默认输出到 `build/windows-setup`。正式发行请使用[签名、时间戳与安装后验签流程](Signing.md)。
-- 单独试用 Windows 修改时，可从仓库根目录执行 `.\Windows\Build-Setup.ps1 -PreviewVersion 1.2.1-preview.1 -Output .\build\preview-setup`。安装目录和「关于与支持」都会显示预览版本号。安装会更新快捷方式并沿用原来的用户数据，保留旧版程序。每次分发不同内容请递增预览序号。
+- 单独试用 Windows 修改时，可从仓库根目录执行 `.\Windows\Build-Setup.ps1 -PreviewVersion 1.3.1-preview.1 -Output .\build\preview-setup`。安装目录和「关于与支持」都会显示预览版本号。安装会更新快捷方式并沿用原来的用户数据，保留旧版程序。每次分发不同内容请递增预览序号。
 - 要独立验收打包产物，在 PowerShell 执行下方命令。`--check-package` 在临时目录验证内嵌许可、首次安装、失败回滚、模拟升级、同版本修复、快捷方式和已安装副本的 `--check-startup` 启动检查。使用临时设置，不写入真实安装目录，不采集声音或调用翻译接口。
 
   ~~~powershell
-  $file = '.\build\windows-setup\FastTranslate-Setup-1.2.0-x64.exe'
+  $file = '.\build\windows-setup\FastTranslate-Setup-1.3.0-x64.exe'
   $check = Start-Process -FilePath $file -ArgumentList '--check-package' -Wait -PassThru
   if ($check.ExitCode -ne 0) { throw "Package check failed ($($check.ExitCode))" }
   ~~~
 
 - 自动部署前请阅读 [Windows SDK 组件声明](SelectionProbe/WindowsSDK-NOTICE.txt)。仅在已同意适用许可、明确需要为当前用户安装且已退出应用的情况下，给安装包传入 `--install-current-user`。此参数会实际安装并更新快捷方式，跳过确认且不启动应用。成功退出码为 0，参数错误为 2，应用或安装程序正在运行时为 3。不会申请管理员权限。
-- 可选本地识别实测使用 `dotnet run --project Windows/DesktopChecks -c Release -- --local-asr FastTranslate-Setup-1.2.0-x64.exe ggml-base.bin hello.wav`。参数可使用绝对路径。提供 16 kHz、16 位单声道、不超过 11 秒的合成英文 WAV，例如 “Hello everyone. The battery level is eighty five percent. We can ship the first hundred units on Friday.”。测试只读取该文件，不打开麦克风。将 `--local-asr` 改为 `--live-hybrid` 会把通过样例校验的转写文字发送至百炼，使用已保存密钥，可能产生费用。
+- 可选本地识别实测使用 `dotnet run --project Windows/DesktopChecks -c Release -- --local-asr FastTranslate-Setup-1.3.0-x64.exe ggml-base.bin hello.wav`。参数可使用绝对路径。提供 16 kHz、16 位单声道、不超过 11 秒的合成英文 WAV，例如 “Hello everyone. The battery level is eighty five percent. We can ship the first hundred units on Friday.”。测试只读取该文件，不打开麦克风。将 `--local-asr` 改为 `--live-hybrid` 会把通过样例校验的转写文字发送至百炼，使用已保存密钥，可能产生费用。
+- 多语言同传实测可使用 `dotnet run --project Windows/DesktopChecks -c Release -- --live-multilingual fr.wav ja.wav`。用法语和日语各合成一句「明天下午三点开会」的 16 kHz、16 位单声道 WAV，每段短于 10 秒。测试读取两段文件并实时发送到百炼，检查法日文字、语音双向翻译，不打开麦克风，使用已保存密钥，可能产生费用。
 - 可选实机验证仅在有权使用的独立、安静桌面执行。运行 `dotnet run --project Windows/DesktopChecks -c Release -- --live-caption-ui english.wav chinese.wav` 时会使用已保存百炼密钥、播放两段测试语音、把系统输出送往百炼并计费。样本先包含英文 battery，再包含中文「开会」或「会议」。不要在其他应用正在播放声音时运行。默认不写截图和同传记录。
 - ProviderChecks 默认离线。加上 `-- --live --model flash` 或 `-- --live --model plus` 时发送两条预设电池电量测试句，检查翻译方向、百分比、电池术语和表情。加上 `-- --live-actions` 时分别测试库存摘要和备份解释，检查关键数字、否定含义和关键词。这些线上检查会使用已保存的密钥并可能产生服务费用。受信任的本地凭据管理器也可通过匿名管道向已构建的 ProviderChecks.exe 提供单条密钥，参数为 `--import-stdin`，不会覆盖已有的不同凭据。不要在命令参数中填写密钥。
 - [LiveChecks 实机验收](LiveChecks/README.md) 可对照独立测试文档，区分同一选区重复读取与用户多次拖选。请分别记录应用版本、系统缩放、取词成功率、焦点、原选区、剪贴板与未测项。

@@ -27,7 +27,8 @@ public final class MainActivity extends Activity implements Session.Observer {
     private ImageView overlay, speaker;
     private Ui.Wave hero, meter;
     private Transcript transcript;
-    private boolean pendingOverlay, starting, moveOnOverlay;
+    private boolean pendingOverlay, starting, moveOnOverlay, resumed, manualUpdate;
+    private TextView update;
     private long exportId;
     private int renderedAction = -1;
     private final Runnable tick = new Runnable() {
@@ -74,6 +75,10 @@ public final class MainActivity extends Activity implements Session.Observer {
         TextView brand = ui.add(header, ui.label("FastTranslate", 21, ui.ink, true), 0, WRAP, 1);
         brand.setLetterSpacing(-.035f);
         brand.setTypeface(Typeface.DEFAULT_BOLD);
+        update = ui.add(header, ui.button("有新版", 0, ui.accent, ui.tint, this::offerUpdate), WRAP, 38, 0);
+        update.setTextSize(13);
+        ui.pad(update, 8, 0);
+        update.setVisibility(View.GONE);
         ui.add(header, ui.tool(R.drawable.history, "翻译记录", ui.ink, 0, panels::history), 46, 46, 0);
         ui.add(header, ui.tool(R.drawable.sliders, "设置", ui.ink, 0, panels::settings), 46, 46, 0);
         ui.gap(page, compact ? 3 : 14);
@@ -84,10 +89,13 @@ public final class MainActivity extends Activity implements Session.Observer {
         panel.setClipToOutline(true);
         LinearLayout tools = ui.add(panel, ui.box(false), MATCH, compact ? 48 : 70, 0);
         ui.pad(tools, 12, 0);
-        language = ui.add(tools, ui.button("", 0, ui.ink, 0, () -> whenIdle(panels::language)), WRAP, 42, 0);
+        language = ui.add(tools, ui.button("", 0, ui.ink, 0, () -> whenIdle(panels::language)), 0, MATCH, 1);
+        language.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        language.setMaxLines(2);
+        language.setAutoSizeTextTypeUniformWithConfiguration(12, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         language.setCompoundDrawables(null, null, ui.icon(R.drawable.down, ui.muted, 16), null);
         language.setCompoundDrawablePadding(ui.dp(6));
-        ui.add(tools, new Space(this), 0, 1, 1);
+
         speaker = ui.add(tools, ui.tool(R.drawable.voice, "语音播报", ui.muted, 0, panels::speech), 44, 44, 0);
         ui.add(tools, ui.tool(R.drawable.display, "字幕显示", ui.ink, 0, panels::display), 44, 44, 0);
         ScrollView idle = ui.add(panel, new ScrollView(this), MATCH, 0, 1);
@@ -164,7 +172,68 @@ public final class MainActivity extends Activity implements Session.Observer {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        showUpdate();
         if (session.overlay && !moveOnOverlay) command(LiveService.RETURN);
+        if (!BuildConfig.DEBUG && Intent.ACTION_MAIN.equals(getIntent().getAction())
+                && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)
+                && !ActivityManager.isRunningInUserTestHarness() && !ActivityManager.isUserAMonkey()
+                && canUpdate() && prefs.getBoolean(AppUpdates.ENABLED, true)) {
+            AppUpdates.check(prefs, true, ignored -> main.post(this::showUpdate));
+        }
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    private boolean canUpdate() {
+        return resumed && !isFinishing() && !isDestroyed() && !session.active && !session.finishing && !starting;
+    }
+
+    private void showUpdate() {
+        update.setVisibility(canUpdate() && AppUpdates.available != null ? View.VISIBLE : View.GONE);
+    }
+
+    void checkUpdate() {
+        if (!canUpdate()) { toast("请先结束当前同传"); return; }
+        if (manualUpdate) return;
+        manualUpdate = true;
+        toast("正在检查更新…");
+        AppUpdates.check(prefs, false, message -> main.post(() -> {
+            manualUpdate = false;
+            if (!canUpdate()) return;
+            showUpdate();
+            if (message.isEmpty()) offerUpdate();
+            else toast(message);
+        }));
+    }
+
+    private void offerUpdate() {
+        var release = AppUpdates.available;
+        if (!canUpdate() || release == null) return;
+        new AlertDialog.Builder(this).setTitle("发现新版 " + release.tag())
+                .setMessage("从 GitHub 或 Gitee 下载到系统「下载」目录。核对签名清单和安装包后，由你手动确认安装。")
+                .setNegativeButton("稍后", null)
+                .setPositiveButton("下载更新", (dialog, which) -> {
+                    if (!canUpdate()) return;
+                    boolean started = AppUpdates.download(getContentResolver(), release,
+                            saved -> main.post(() -> downloaded(release, saved)));
+                    toast(started ? "正在下载并校验安装包…" : "正在下载更新");
+                }).show();
+    }
+
+    private void downloaded(AndroidRelease release, boolean saved) {
+        if (!canUpdate()) return;
+        if (!saved) { toast("下载或校验失败，请稍后重试"); return; }
+        new AlertDialog.Builder(this).setTitle("安装包已校验")
+                .setMessage("请先保存工作。在系统「下载」目录中打开 " + release.name() + "，选择更新。请保留旧版应用和数据。")
+                .setNegativeButton("稍后", null)
+                .setPositiveButton("打开下载目录", (dialog, which) -> {
+                    try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
+                    catch (ActivityNotFoundException missing) { toast("请在文件管理器中打开「下载」目录"); }
+                }).show();
     }
 
     @Override public void onStop() {
@@ -188,8 +257,9 @@ public final class MainActivity extends Activity implements Session.Observer {
     @Override public void changed() {
         root.setKeepScreenOn(session.keepScreenOn(prefs.getBoolean(Prefs.KEEP_SCREEN_ON, true)));
         if (session.active || !session.status.isEmpty()) starting = false;
-        ConversationLanguage partner = Prefs.partner(prefs);
-        language.setText(getString(R.string.language_pair, partner.label));
+        LanguagePlan plan = Prefs.plan(prefs, true);
+        language.setText(plan.title());
+        showUpdate();
         int input = prefs.getInt("input", 0);
         source.setText(Panels.sources[input]);
         source.setCompoundDrawables(ui.icon(input == 2 ? R.drawable.phone : R.drawable.mic, ui.accent, 20),
@@ -197,15 +267,15 @@ public final class MainActivity extends Activity implements Session.Observer {
         source.setCompoundDrawablePadding(ui.dp(7));
         int minutes = prefs.getInt("timer", 0);
         timer.setText(minutes == 0 ? "定时" : minutes + " 分钟");
-        boolean speaking = input != 2 && (prefs.getBoolean("speak_zh", false) || prefs.getBoolean("speak_" + partner.code, false));
+        boolean speaking = input != 2 && (plan.bidirectional() && prefs.getBoolean("speak_" + plan.first().code, false)
+                || prefs.getBoolean("speak_" + plan.second().code, false));
         speaker.setImageDrawable(ui.icon(speaking ? R.drawable.voice : R.drawable.mute, speaking ? ui.accent : ui.muted, 22));
         boolean active = session.active;
         boolean blank = session.lines.isEmpty();
         ((View) empty.getParent()).setVisibility(blank ? View.VISIBLE : View.GONE);
         transcript.root.setVisibility(blank ? View.GONE : View.VISIBLE);
         title.setText(active ? (session.finishing ? "正在收尾" : session.status) : "准备好，开始对话");
-        hint.setText(active ? input == 2 ? "请播放允许录制的媒体" : "请说中文或" + partner.label
-                : "说中文或" + partner.label + "，自动识别并互译");
+        hint.setText(active && input == 2 ? "请播放允许录制的媒体" : plan.hint());
         boolean configured = Prefs.credentials(this).configured();
         if (!active && !configured) {
             title.setText("开始你的第一次同传");

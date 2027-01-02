@@ -38,6 +38,9 @@ struct CaptionSetupView: View {
 
     private var setupIssue: String? {
         if session.mode.usesMicrophone && microphoneUID.isEmpty { return "请选择可用麦克风或切换为「视频与媒体」" }
+        if let issue = session.localLanguageIssue { return issue }
+        if session.recognitionSource == .local, models.selectedModel != .qwen3ASR, models.isReady,
+           let notice = session.languages.whisperSpeechNotice { return notice }
         if session.recognitionSource == .local && !models.isReady { return "需下载本地语音模型，或切换为线上识别" }
         if session.recognitionSource == .online && preferences.provider == .custom {
             if preferences.hasPendingChanges { return "请先保存或还原识别配置" }
@@ -59,17 +62,7 @@ struct CaptionSetupView: View {
                         Text("AI 同传")
                             .font(.system(size: 27, weight: .bold))
                         Spacer()
-                        HStack(spacing: 13) {
-                            Text("中文")
-                            Image(systemName: "arrow.left.arrow.right").foregroundStyle(.secondary)
-                            Text("英语")
-                        }
-                        .font(.system(size: 14, weight: .medium))
-                        .padding(.horizontal, 15)
-                        .padding(.vertical, 9)
-                        .background(Color.ftCanvas, in: RoundedRectangle(cornerRadius: 10))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("自动中英互译")
+                        CaptionLanguageControls(plan: $session.languages).frame(maxWidth: 540)
                     }
                     HStack(spacing: 14) {
                         ForEach(CaptionAudioMode.allCases) { mode in modeButton(mode) }
@@ -103,7 +96,7 @@ struct CaptionSetupView: View {
                 .padding(.bottom, 18)
                 .frame(maxWidth: .infinity)
             }
-            .frame(maxHeight: advanced ? .infinity : 430)
+            .frame(maxHeight: advanced ? .infinity : 492)
             footer
                 .frame(maxWidth: 840)
                 .padding(.horizontal, 32)

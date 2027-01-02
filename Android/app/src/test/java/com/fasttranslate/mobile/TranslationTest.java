@@ -6,10 +6,10 @@ import static com.fasttranslate.mobile.ConversationLanguage.*;
 
 public class TranslationTest {
     @Test public void routeOnlySelectedPair() {
-        assertEquals(CHINESE, JAPANESE.targetFor(fromCode("ja-JP")));
-        assertEquals(JAPANESE, JAPANESE.targetFor(fromCode("zh_CN")));
-        assertNull(JAPANESE.targetFor(ENGLISH));
-        assertNull(ENGLISH.targetFor(fromCode("xx")));
+        assertEquals(CHINESE, LanguagePlan.legacy(JAPANESE).targetFor(fromCode("ja-JP")));
+        assertEquals(JAPANESE, LanguagePlan.legacy(JAPANESE).targetFor(fromCode("zh_CN")));
+        assertNull(LanguagePlan.legacy(JAPANESE).targetFor(ENGLISH));
+        assertNull(LanguagePlan.legacy(ENGLISH).targetFor(fromCode("xx")));
     }
 
     @Test public void keepScientificUnits() {

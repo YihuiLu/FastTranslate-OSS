@@ -34,7 +34,7 @@ internal sealed partial class Probe
         originalPreferences = saved;
         View.Model.SelectedIndex = saved.Model;
         View.Domain.SelectedIndex = saved.Domain;
-        View.Direction.SelectedIndex = saved.Direction;
+        InitializeTextLanguages(saved);
         View.Theme.SelectedIndex = saved.Theme;
         mode = !saved.Drag ? 0 : saved.AutoTranslate ? 2 : 1;
         var choices = new[] { View.ManualMode, View.ToolbarMode, View.AutoMode };
@@ -100,7 +100,7 @@ internal sealed partial class Probe
             item.Checked += Changed;
             item.Unchecked += Changed;
         }
-        foreach (var item in new[] { View.Model, View.Direction, View.Domain, View.Theme })
+        foreach (var item in new[] { View.Model, View.Domain, View.Theme })
             item.SelectionChanged += (_, _) => { CancelPreview(); SavePreferences(); };
     }
 
@@ -116,7 +116,9 @@ internal sealed partial class Probe
             LocalRecognition = View.LocalRecognition.IsChecked == true,
             Model = View.Model.SelectedIndex,
             Domain = View.Domain.SelectedIndex,
-            Direction = View.Direction.SelectedIndex,
+            Direction = View.Direction.SelectedIndex is 1 or 2 ? View.Direction.SelectedIndex : 0,
+            TextFrom = LanguagePicker.Value(View.TextSource)?.Code ?? "",
+            TextTo = LanguagePicker.Value(View.Direction)?.Code ?? "",
             Theme = View.Theme.SelectedIndex,
             Drag = Drag,
             AutoTranslate = mode == 2,

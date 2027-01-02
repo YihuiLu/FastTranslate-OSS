@@ -50,6 +50,7 @@ enum CaptionTranslation {
         context: [CaptionEntry], destinationID: String? = nil, authorization: Authorization? = nil
     ) async throws -> String {
         try Task.checkCancellation()
+        if direction.sourceLanguage == direction.targetLanguage { return text }
         let destination = TranslationDestination.current
         if let destinationID, destination.id != destinationID { throw TranslatorError.destinationChanged }
         let key = try authorization?.key(for: destination)
@@ -89,11 +90,12 @@ enum CaptionTranslation {
     static func examples(
         context: [CaptionEntry], direction: Direction, expectedID: String?, currentID: String
     ) -> [TranslationExample] {
-        guard expectedID == nil || expectedID == currentID else { return [] }
+        guard direction.sourceLanguage != .auto, expectedID == nil || expectedID == currentID else { return [] }
         return context.suffix(3).compactMap { entry in
             let original = entry.original.trimmingCharacters(in: .whitespacesAndNewlines)
             let translation = entry.translation.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard entry.rawRecognition == nil, entry.unconfirmed != true, !entry.translationFailed, !original.isEmpty, !translation.isEmpty,
+            guard entry.direction == direction || entry.direction == direction.reversed,
+                  entry.rawRecognition == nil, entry.unconfirmed != true, !entry.translationFailed, !original.isEmpty, !translation.isEmpty,
                   original.count <= 240, translation.count <= 240, original != translation else { return nil }
             return entry.direction == direction
                 ? TranslationExample(source: original, target: translation)
@@ -126,13 +128,21 @@ enum CaptionTranslation {
         if result.allSatisfy(\.isNumber) { return true }
         let han = output.matches(of: #/\p{Han}/#).count
         let latin = output.matches(of: #/\p{Latin}/#).count
-        if direction == .incoming {
+        switch direction.targetLanguage {
+        case .zh, .zhTW, .yue:
             if han > 0 { return true }
-            return Glossary(profile).matches(in: original, target: .zh).contains {
+            return Glossary(profile).matches(in: original, target: direction.targetLanguage).contains {
                 normalized($0.target) == result
             }
+        case .ja: return han > 0 || output.contains(#/[\p{Hiragana}\p{Katakana}]/#)
+        case .ko: return output.contains(#/\p{Hangul}/#)
+        case .ru, .uk, .bg, .be, .mk: return output.contains(#/\p{Cyrillic}/#)
+        case .ar, .fa, .ur: return output.contains(#/\p{Arabic}/#)
+        case .hi, .mr, .ne: return output.contains(#/\p{Devanagari}/#)
+        case .th: return output.contains(#/\p{Thai}/#)
+        case .en: return latin > 0 && latin >= han
+        default: return direction.targetLanguage.asr == nil || latin > 0
         }
-        return latin > 0 && latin >= han
     }
 
     private static func normalized(_ value: String) -> String {

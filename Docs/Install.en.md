@@ -1,31 +1,35 @@
-# FastTranslate 1.2.0 public beta
+# FastTranslate 1.3.0 public beta
+
+Start with English and Chinese. Pick two speech options for a conversation, fix the source and target for a single speaker, or set one target for a multilingual meeting. [Language tiers and tests](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/Docs/Languages.md)
 
 [Overview](../README.en.md) · [Installation guide in Chinese / 中文安装指南](Install.md)
 
 The interface is in Chinese. Look for the labels in bold below.
 
+Starting with 1.3.0, the app checks for updates automatically at most once a day. A successful automatic check can send the platform, version and first launch, upgrade or return category. Turn off automatic checks in Settings to stop reporting. Manual checks do not count. After you approve a download, the app checks the signed manifest and the file before you install it. On Android, open the verified APK in Downloads. Desktop signing warnings still apply. [Privacy](../PRIVACY.md)
+
 ## Download and verify
 
-Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
+Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
 
 | Device | Download |
 | --- | --- |
-| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
-| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
+| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) |
+| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) |
 
-Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.2.0.apk` before transferring the verified file to your phone.
+Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.3.0.apk` before transferring the verified file to your phone.
 
 **Mac Terminal**
 
 ```sh
-shasum -a 256 FastTranslate-macOS-1.2.0-arm64.dmg
+shasum -a 256 FastTranslate-macOS-1.3.0-arm64.dmg
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.2.0-x64.exe | Format-List
+Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.3.0-x64.exe | Format-List
 ```
 
 Compare all 64 hexadecimal digits with the matching filename's entry. A checksum cannot establish publisher identity. Stop on a mismatch, an untrusted source, a malware warning or a policy block. Keep security protections enabled.

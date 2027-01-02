@@ -87,7 +87,8 @@ internal partial class CaptionSurface
         OfflineOnly.Visibility = Local ? Visibility.Visible : Visibility.Collapsed;
         CloudMode.Visibility = Local ? Visibility.Collapsed : Visibility.Visible;
         TranslationOptions.Visibility = TranscribeOnly ? Visibility.Collapsed : Visibility.Visible;
-        Drafts.IsEnabled = Target.IsEnabled = !TranscribeOnly;
+        RefreshLanguageHint();
+        Drafts.IsEnabled = !TranscribeOnly;
         bool busy = installation != null;
         Device.IsEnabled = SpeechModel.IsEnabled = ImportModel.IsEnabled = !busy;
         DownloadModel.Content = busy ? "取消" : SelectedSpeech.Installed ? "重新下载" : "下载模型";
@@ -135,7 +136,7 @@ internal partial class CaptionSurface
     private void RetryTranslations()
     {
         if (Running || disposed || session == null) return;
-        var pending = session.Rows.Where(r => r.Translation.Length == 0).ToArray();
+        var pending = session.Rows.Where(r => r.CanRetry).ToArray();
         if (pending.Length == 0) return;
         try
         {

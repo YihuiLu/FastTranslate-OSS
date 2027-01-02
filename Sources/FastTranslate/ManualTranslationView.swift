@@ -8,8 +8,8 @@ struct ManualTranslationView: View {
     @State private var discard = false
     private var source: String { draft.text }
     @State private var translation = ""
-    @AppStorage("targetLanguage") private var defaultLanguage = TargetLanguage.auto
-    @State private var language = Config.targetLanguage
+    @AppStorage("targetLanguage") private var language = TargetLanguage.auto
+    @AppStorage("sourceLanguage") private var inputLanguage = TargetLanguage.auto
     @State private var error: String?
     @State private var task: Task<Void, Never>?
     @State private var requestID = UUID()
@@ -22,7 +22,6 @@ struct ManualTranslationView: View {
     private var app: AppDelegate? { NSApp.delegate as? AppDelegate }
     private var empty: Bool { source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var ready: Bool { !translation.isEmpty && task == nil && error == nil }
-    @State private var target: TargetLanguage = .auto
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -34,28 +33,21 @@ struct ManualTranslationView: View {
                 FTIconButton("配置接口与密钥", "slider.horizontal.3") { app?.configureService() }
             }
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    HStack {
-                        Spacer()
-                        Text("自动检测")
-                            .fontWeight(.semibold)
-                        Spacer()
-                    }.frame(maxWidth: .infinity)
-                    FTIconButton("交换原文和译文", "arrow.left.arrow.right") {
-                        draft.edit(translation)
-                        language = .auto
-                        sourceFocused = true
-                    }.disabled(!ready)
-                    HStack {
-                        Spacer()
-                        Picker("目标语言", selection: $language) {
-                            ForEach(TargetLanguage.allCases) { Text($0.displayName).tag($0) }
-                        }.labelsHidden().frame(width: 146)
-                        if language == .auto && !empty {
-                            Text("译为\(target.selectionTitle)").font(.callout).foregroundStyle(.secondary)
+                TextLanguageControls(source: $inputLanguage, target: $language) {
+                    FTIconButton("交换语言和译文", "arrow.left.arrow.right") {
+                        let proposed = inputLanguage
+                        let previous = source
+                        if ready { draft.edit(translation) }
+                        if proposed != .auto && language != .auto {
+                            inputLanguage = language
+                            language = proposed
+                        } else {
+                            let detected = TargetLanguage.infer(previous)
+                            inputLanguage = .auto
+                            language = detected ?? .auto
                         }
-                        Spacer()
-                    }.frame(maxWidth: .infinity)
+                        sourceFocused = true
+                    }.disabled(!ready && (inputLanguage == .auto || language == .auto))
                 }.frame(height: 54).background(Color.ftCanvas)
                 Divider()
                 HStack(spacing: 0) {
@@ -119,7 +111,6 @@ struct ManualTranslationView: View {
         .frame(minWidth: 760, minHeight: 410)
         .onAppear {
             sourceFocused = active
-            target = TranslationDirection(text: source, target: .auto, profile: profiles.current).target
         }
         .confirmationDialog("删除无法读取的本机草稿？", isPresented: $discard) {
             Button("删除草稿", role: .destructive) { draft.edit("") }
@@ -129,17 +120,11 @@ struct ManualTranslationView: View {
             if !value { stopReading() }
         }
         .onDisappear { cancel(); stopReading() }
-        .onChange(of: source) { input in
-            clearTranslation()
-            target = TranslationDirection(text: input, target: .auto, profile: profiles.current).target
-        }
-        .onChange(of: defaultLanguage) { language = $0 }
+        .onChange(of: source) { _ in clearTranslation() }
+        .onChange(of: inputLanguage) { _ in clearTranslation() }
         .onChange(of: language) { _ in clearTranslation() }
         .onChange(of: service) { _ in clearTranslation() }
-        .onChange(of: profiles.current) { profile in
-            clearTranslation()
-            target = TranslationDirection(text: source, target: .auto, profile: profile).target
-        }
+        .onChange(of: profiles.current) { _ in clearTranslation() }
         .task(id: speaking) {
             while speaking && !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(500))
@@ -233,6 +218,7 @@ struct ManualTranslationView: View {
                 Button {
                     draft.edit(translation)
                     language = .auto
+                    inputLanguage = .auto
                     sourceFocused = true
                 } label: { Label("用作原文", systemImage: "arrow.left") }
                 .help("将本次译文放入原文栏，自动检测语言")
@@ -252,13 +238,14 @@ struct ManualTranslationView: View {
         let id = requestID
         let input = source
         let target = language
+        let from = inputLanguage
         let profile = profiles.current
         task = Task { @MainActor in
             defer {
                 if requestID == id { task = nil }
             }
             do {
-                let output = try await TranslatorService.run(action: .translate, text: input, targetLanguage: target, profile: profile) { partial in
+                let output = try await TranslatorService.run(action: .translate, text: input, targetLanguage: target, sourceLanguage: from, profile: profile) { partial in
                     await MainActor.run {
                         if requestID == id { translation = partial }
                     }

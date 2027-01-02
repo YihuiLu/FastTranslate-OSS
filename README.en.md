@@ -1,12 +1,14 @@
-**English** / [简体中文](README.md) · [Install](Docs/Install.en.md) · [Gallery](Docs/Gallery.en.md) · [Costs](Docs/Pricing.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)
+**English** / [简体中文](README.md) · [Install](Docs/Install.en.md) · [Gallery](Docs/Gallery.en.md) · [Costs](Docs/Pricing.en.md) · [Release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1)
 
 # FastTranslate · Free, open-source AI translation with live captions
 
-Get live bilingual captions for video calls, in-person meetings and online lectures. FastTranslate shows the original words alongside the translation, line by line. On Mac and Windows, select a sentence in an email and click to translate it on the spot.
+Speak Japanese and let your colleague reply in French. Both of you see the original words and the translation. Follow a multilingual meeting in one language, add captions to a lecture or translate a sentence in an email on your computer.
+
+**New in 1.3.0 on Mac, Windows and Android.** Choose any pair from 26 spoken languages via Alibaba Cloud, with Cantonese listed separately for 27 speech options. Qwen-MT Flash offers 92 text options, including writing variants. [Check a pair (Chinese)](https://translate.maker3dtech.com/#languages) · [Language tiers and test limits](Docs/Languages.md)
 
 **[Live meeting translation](#live-meeting-translation) · [Live video subtitles](#live-video-subtitles) · [Face-to-face translation](#face-to-face-translation) · [Translate selected text](#translate-selected-text)**
 
-[15-second preview](https://translate.maker3dtech.com/fasttranslate-15s.mp4) · [40-second demo](https://translate.maker3dtech.com/fasttranslate-full.mp4) · [Three-minute guide](https://translate.maker3dtech.com/guide/) · [Website](https://translate.maker3dtech.com/)
+[15-second preview](https://translate.maker3dtech.com/fasttranslate-130-15s.mp4) · [40-second demo](https://translate.maker3dtech.com/fasttranslate-130-full.mp4) · [Three-minute guide](https://translate.maker3dtech.com/guide/) · [Website](https://translate.maker3dtech.com/)
 
 Both videos have Mandarin narration. The app and website are in Chinese. For setup in English, see the [installation guide](Docs/Install.en.md).
 
@@ -18,12 +20,14 @@ Both videos have Mandarin narration. The app and website are in Chinese. For set
 
 ## Download the public beta
 
-| Supported devices · 1.2.0 | GitHub | [Gitee mirror for mainland China](https://gitee.com/yifeilu/FastTranslate-OSS) |
+| Supported devices · 1.3.0 | GitHub | [Gitee mirror for mainland China](https://gitee.com/yifeilu/FastTranslate-OSS) |
 | --- | --- | --- |
-| Mac · Apple silicon, macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
-| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
-| Checksums | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) |
+| Mac · Apple silicon, macOS 13.3+ | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) | [DMG](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) | [EXE](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) |
+| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) | [APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) |
+
+From 1.3.0, the app can check for updates daily and verify downloads. You choose when to install. [Turn off automatic checks and aggregate counts](PRIVACY.md).
+| Checksums | [SHA-256](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) | [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) |
 
 The Mac app is ad hoc signed and unnotarized. The Windows installer is unsigned. Follow the [installation guide](Docs/Install.en.md) to verify the SHA-256 checksum before opening your download.
 
@@ -36,6 +40,16 @@ The Mac app is ad hoc signed and unnotarized. The Windows installer is unsigned.
 Get consent before using FastTranslate in a meeting. Cloud speech recognition sends audio to your provider. On Mac and Windows, [local recognition with Whisper](#why-hybrid-mode-costs-less) keeps audio on your computer. Hybrid mode still sends text to your translation provider, including previews and context when enabled. [Privacy](PRIVACY.md) · [Setup and troubleshooting](Docs/Install.en.md)
 
 ## Live meeting translation
+
+| What you need | Mode | Example |
+| --- | --- | --- |
+| Take turns speaking | Two-way conversation | Japanese ⇄ French, switching direction for each turn |
+| Follow a single speaker | One-way translation | Spanish → Korean with a fixed input language |
+| Follow several speakers | Multilingual meeting | Detect each utterance and translate into one chosen language |
+
+![Windows translates Japanese and French both ways in a test with synthesized speech](Site/assets/language-pair.webp)
+
+Two-way conversations require speech recognition on both sides. In the other modes, select a text target. Check names and numbers against the original, particularly with short or overlapping speech.
 
 **On a video call**, meeting mode on Mac and Windows picks up your microphone and computer audio together. **In a meeting room**, choose just the microphone.
 
@@ -100,6 +114,8 @@ Both examples use 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https
 | Live meetings | Mic and system audio together | Mic and system audio together | Mic or internal audio |
 | Live video and floating captions | Yes | Yes | When the player permits capture |
 | Face-to-face and typed translation | Yes | Yes | Yes |
+| Speech modes via Alibaba Cloud | All three | All three | All three |
+| Text options with Qwen-MT Flash | 92 | 92 | 92 |
 | Local speech recognition | Whisper · Metal | Whisper · Vulkan or CPU | Unavailable |
 | Hybrid mode | Yes | Yes | Unavailable |
 | Transcribe locally and translate after the session | — | Yes | — |
@@ -107,7 +123,7 @@ Both examples use 12,000 input and 12,000 output tokens of [Qwen-MT Flash](https
 | Search and export transcripts | Yes | Yes | Yes |
 | Text providers, sample comparisons and cost estimates | Yes | Yes | Yes |
 
-**New in 1.2.0 on Windows.** Download Whisper Base to try local recognition with Vulkan GPU acceleration or CPU. Once downloaded, recognition needs no API credits. Translation still uses your provider.
+**Local speech recognition on Windows.** Download Whisper Base to try local recognition with Vulkan GPU acceleration or CPU. Once downloaded, recognition needs no API credits. Translation still uses your provider.
 
 We recommend Alibaba Cloud Model Studio in Beijing. One key covers both cloud speech and text translation. You can also use DeepSeek, SiliconFlow or a compatible Chat Completions endpoint for text. [See all three settings screens](Docs/Gallery.en.md#choose-a-translation-plan-in-120) · [Setup guide](Docs/Install.en.md#try-a-conversation)
 

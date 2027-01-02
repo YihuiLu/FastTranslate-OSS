@@ -25,9 +25,10 @@ internal sealed class LocalSpeechWorker : IDisposable
     private const int MaxBytes = 32000 * 12;
     private const string InvalidModel = "模型缺失或校验失败，请重新下载或导入。";
     private const string Failed = "本地识别无法运行，请检查 x64 处理器、VC++ 运行库、显卡驱动或改用更小的模型。音频未上传。";
+    internal string? DetectedLanguage { get; private set; }
     internal string Backend { get; private set; } = "";
 
-    private LocalSpeechWorker(string executable, LocalSpeechModel model, TranslationDirection direction, bool cpu)
+    private LocalSpeechWorker(string executable, LocalSpeechModel model, TranslationDirection direction, bool cpu, string? fixedLanguage)
     {
         var info = new ProcessStartInfo(executable)
         {
@@ -35,7 +36,7 @@ internal sealed class LocalSpeechWorker : IDisposable
             RedirectStandardError = true, CreateNoWindow = true,
             StandardOutputEncoding = new UTF8Encoding(false), StandardInputEncoding = new UTF8Encoding(false),
             WorkingDirectory = Path.GetDirectoryName(executable)!,
-            ArgumentList = { "--local-speech-worker", cpu ? "cpu" : "vulkan", model.Location, direction.ToString() }
+            ArgumentList = { "--local-speech-worker", cpu ? "cpu" : "vulkan", model.Location, fixedLanguage ?? direction.ToString() }
         };
         process = Process.Start(info) ?? throw new IOException();
         // Native diagnostics can be verbose. Never persist them or mix them into the protocol.
@@ -44,7 +45,7 @@ internal sealed class LocalSpeechWorker : IDisposable
     }
 
     internal static async Task<LocalSpeechWorker> StartAsync(LocalSpeechModel model, TranslationDirection direction,
-        bool cpu, CancellationToken token, string? executable = null, Action<SpeechStartup>? progress = null)
+        bool cpu, CancellationToken token, string? executable = null, Action<SpeechStartup>? progress = null, string? fixedLanguage = null)
     {
         if (!model.Installed) throw new TranslationException(InvalidModel);
         bool requestedGpu = !cpu;
@@ -55,7 +56,7 @@ internal sealed class LocalSpeechWorker : IDisposable
             LocalSpeechWorker? worker = null;
             try
             {
-                worker = new(executable ?? Environment.ProcessPath!, model, direction, cpu);
+                worker = new(executable ?? Environment.ProcessPath!, model, direction, cpu, fixedLanguage);
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
                 deadline.CancelAfter(TimeSpan.FromSeconds(75));
                 progress?.Invoke(cpu && requestedGpu ? SpeechStartup.CpuFallback : SpeechStartup.Checking);
@@ -91,7 +92,9 @@ internal sealed class LocalSpeechWorker : IDisposable
             await pipe.WriteAsync(pcm, token);
             await pipe.FlushAsync(token);
             var line = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(25), token);
-            return JsonSerializer.Deserialize<string>(line ?? "") ?? "";
+            var utterance = JsonSerializer.Deserialize<Utterance>(line ?? "") ?? throw new IOException();
+            DetectedLanguage = utterance.Language;
+            return utterance.Text;
         }
         catch (Exception)
         {
@@ -99,6 +102,8 @@ internal sealed class LocalSpeechWorker : IDisposable
             throw new TranslationException("本地识别中断，请切换到 CPU 或改用更小的模型。音频未上传。");
         }
     }
+
+    private sealed record Utterance(string Text, string? Language);
 
     public void Dispose()
     {
@@ -146,8 +151,14 @@ internal sealed class LocalSpeechWorker : IDisposable
         try
         {
             if (args is not [_, "cpu" or "vulkan", var path, var target] ||
-                !Enum.TryParse<TranslationDirection>(target, out var direction) ||
                 !Console.IsInputRedirected || !Console.IsOutputRedirected) return 1;
+            string? language = target switch
+            {
+                "ToChinese" => "en", "ToEnglish" => "zh", "Auto" => null,
+                "nb" => "no", "yue" => "zh",
+                _ => Language.FromCode(target) is { Voice: true } ? target : ""
+            };
+            if (language == "") return 1;
             var model = LocalSpeechModel.Models.FirstOrDefault(m => m.FileName == Path.GetFileName(path));
             using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
             using var file = File.OpenRead(path);
@@ -165,17 +176,16 @@ internal sealed class LocalSpeechWorker : IDisposable
             });
             using var factory = WhisperFactory.FromPath(path, new WhisperFactoryOptions { UseGpu = gpu, DelayInitialization = false });
             var builder = factory.CreateBuilder().WithNoContext().WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 1, 6));
-            builder = direction switch
-            {
-                TranslationDirection.ToChinese => builder.WithLanguage("en"),
-                TranslationDirection.ToEnglish => builder.WithLanguage("zh"),
-                _ => builder.WithLanguageDetection()
-            };
+            builder = language == null ? builder.WithLanguageDetection() : builder.WithLanguage(language);
             // This worker decodes one chunk at a time. Avoid creating a native thread per partial result.
             // 独立进程按顺序解码，避免每个临时结果都新建原生线程。
             var text = new StringBuilder();
+            string? detected = null;
             using var decoder = builder.WithSegmentEventHandler(result =>
-                text.Append(TranscriptText(result.Text, result.Language))).Build();
+            {
+                detected ??= result.Language;
+                text.Append(TranscriptText(result.Text, result.Language));
+            }).Build();
             await output.WriteLineAsync("warming");
             // Compile shaders before starting capture to avoid a queue spike on the first spoken sentence.
             // 开始收音前完成着色器编译，避免首次识别时音频队列积压。
@@ -198,8 +208,9 @@ internal sealed class LocalSpeechWorker : IDisposable
                 for (int i = 0; i < size; i += 2) samples[i / 2] = BitConverter.ToInt16(pcm, i) / 32768f;
                 Array.Clear(samples, size / 2, count - size / 2);
                 text.Clear();
+                detected = null;
                 decoder.Process(samples.AsSpan(0, count));
-                await output.WriteLineAsync(JsonSerializer.Serialize(text.ToString().Trim()));
+                await output.WriteLineAsync(JsonSerializer.Serialize(new Utterance(text.ToString().Trim(), detected)));
             }
         }
         catch (EndOfStreamException) { return 0; }

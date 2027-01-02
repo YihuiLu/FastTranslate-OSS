@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="../../Quality/languages.json" LogicalName="FastTranslate.Languages.json" />
+  </ItemGroup>
+</Project>

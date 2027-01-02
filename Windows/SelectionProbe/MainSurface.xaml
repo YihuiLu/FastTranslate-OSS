@@ -207,7 +207,9 @@
                                    IsOpen="{TemplateBinding IsDropDownOpen}" VerticalOffset="3">
                                 <Border Background="{DynamicResource Panel}" BorderThickness="1" BorderBrush="{DynamicResource Line}"
                                         CornerRadius="8" Padding="4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
                                 </Border>
                             </Popup>
                         </Grid>
@@ -372,17 +374,13 @@
                                 <Border Background="{DynamicResource Canvas}" Padding="16,9" CornerRadius="12,12,0,0">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <ComboBox x:Name="Direction" AutomationProperties.AutomationId="Direction" AutomationProperties.Name="翻译方向"
-                                      Width="176" SelectedIndex="0">
-                                <ComboBoxItem Content="自动（中英互译）"/>
-                                <ComboBoxItem Content="译为中文"/>
-                                <ComboBoxItem Content="译为英文"/>
-                            </ComboBox>
-                                        </StackPanel>
+                                        <ComboBox x:Name="TextSource" AutomationProperties.Name="文字和划词原文语言"
+                                                  MaxWidth="245" HorizontalAlignment="Stretch" Margin="8,0" ToolTip="文字和划词共用，可自动识别或指定原文语种"/>
+                                        <ComboBox x:Name="Direction" Grid.Column="2" AutomationProperties.AutomationId="Direction"
+                                                  AutomationProperties.Name="文字和划词目标语言" MaxWidth="245" Margin="8,0"
+                                                  ToolTip="92 个翻译选项。核心、扩展、实验表示支持级别，不代表所有语言对已实测。"/>
                                         <Button x:Name="Reverse" Grid.Column="1" Style="{StaticResource ActionButton}" ToolTip="反转翻译方向" AutomationProperties.Name="反转翻译方向"
                                             Tag="M1,4 H15 L11,0 M15,12 H1 L5,16"/>
-                                        <TextBlock x:Name="TargetLabel" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                     </Grid>
                                 </Border>
                                 <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1">
@@ -411,7 +409,7 @@
                                         <Button DockPanel.Dock="Right" x:Name="CopyResult" AutomationProperties.AutomationId="CopyResult"
                                                 Content="复制译文" Style="{StaticResource ActionButton}" IsEnabled="False"
                                                 Tag="M5,5 H14 V15 H5 Z M2,11 H1 V1 H10 V2"/>
-                                        <TextBlock Text="译文" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TargetLabel" Text="译文" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <TextBox x:Name="ResultText" AutomationProperties.AutomationId="ResultText" AutomationProperties.Name="译文"
                                              IsReadOnly="True" Tag="译文会显示在这里" VerticalContentAlignment="Top"/>
@@ -885,6 +883,17 @@
                         </StackPanel>
                         <StackPanel x:Name="About" Visibility="Collapsed">
                             <TextBlock Text="关于与支持" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="CheckUpdate" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="检查更新"/>
+                                        <CheckBox x:Name="AutomaticUpdates" Content="自动检查更新" Tag="启动或返回应用时，每 24 小时最多一次" VerticalAlignment="Center" IsChecked="True"/>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Paragraph}" Margin="0,8,0,5" Text="仅统计平台、版本和首次启动、升级或活跃，不含内容和设备标识。关闭后停止统计，手动检查不计数。"/>
+                                    <TextBlock x:Name="UpdateStatus" Style="{StaticResource Paragraph}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                    <Button x:Name="DownloadUpdate" HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Content="下载更新"/>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource SettingsCard}">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">

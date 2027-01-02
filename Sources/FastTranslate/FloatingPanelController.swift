@@ -200,7 +200,7 @@ final class FloatingPanelController {
                 try Task.checkCancellation()
                 if action == .translate && self.model.translation == nil {
                     self.model.translation = SelectionTranslation(
-                        text: text, target: Config.targetLanguage, profile: TranslationProfiles.shared.current
+                        text: text, source: Config.sourceLanguage, target: Config.targetLanguage, profile: TranslationProfiles.shared.current
                     )
                 }
                 let options = action == .translate ? self.model.translation : nil
@@ -234,6 +234,15 @@ final class FloatingPanelController {
         default:
             break
         }
+    }
+
+    func changeLanguage(_ language: TargetLanguage, source: Bool) {
+        guard let text = model.state.translationSource, let current = model.translation else { return }
+        let from = source ? language : current.source
+        let to = source ? current.target : language
+        guard from != to, to != .auto, from != current.source || to != current.target else { return }
+        model.translation = SelectionTranslation(text: text, source: from, target: to, profile: current.profile)
+        run(.translate, text: text, near: nil)
     }
 
     func reverseTranslation() {

@@ -28,6 +28,35 @@ internal static partial class Program
             Check(!captions.Running && !overlay.IsVisible && form.Visible && captions.Toggle.IsEnabled &&
                 captions.Setup.IsVisible && !captions.Live.IsVisible && captions.Archive.IsChecked == false,
                 "caption setup starts with no audio capture, translation or automatic archive");
+            Check(form.View.TextSource.Items.Count == 93 && form.View.Direction.Items.Count == 93 &&
+                captions.FirstLanguage.Items.Count == 27 && captions.SecondLanguage.Items.Count == 27,
+                "text and selection share 92 languages plus automatic source and legacy target");
+            form.View.TextSource.SelectedValue = "ja";
+            form.View.Direction.SelectedValue = "fr";
+            Press(form.View.Reverse);
+            Check(ResidentSettings.Load(path) is { TextFrom: "fr", TextTo: "ja" },
+                "reversing a non-English text pair persists the platform-independent codes");
+            form.View.Direction.SelectedIndex = 0;
+            captions.FirstLanguage.SelectedValue = "ja";
+            captions.SecondLanguage.SelectedValue = "fr";
+            Press(captions.ReversePair);
+            Check(ResidentSettings.Load(path) is { CaptionFrom: "fr", CaptionTo: "ja" },
+                "reversed speech pair persists independently");
+            captions.Target.SelectedIndex = (int)InterpretationMode.Multilingual;
+            var textOnly = Language.All[^1].Code;
+            captions.SecondLanguage.SelectedValue = textOnly;
+            Check(!captions.FirstLanguage.IsVisible && captions.SecondLanguage.Items.Count == 92 &&
+                ResidentSettings.Load(path).CaptionTo == textOnly && !captions.ReversePair.IsEnabled,
+                "multilingual meetings translate to a text-only target");
+            captions.Target.SelectedIndex = (int)InterpretationMode.OneWay;
+            Check(captions.FirstLanguage.IsVisible && captions.SecondLanguage.Items.Count == 92 &&
+                ResidentSettings.Load(path).CaptionTo == textOnly && !captions.ReversePair.IsEnabled,
+                "one-way mode keeps all text targets while restricting audio input");
+            captions.Target.SelectedIndex = 0;
+            Check(captions.SecondLanguage.Items.Count == 27 && captions.ReversePair.IsEnabled &&
+                LanguagePicker.Value(captions.SecondLanguage) is { Voice: true },
+                "two-way mode excludes text-only targets");
+            captions.SecondLanguage.SelectedValue = "ja";
             var slot = new ContentControl();
             captions.MountLocalModels(slot);
             Check(slot.Content == captions.LocalPanel && captions.LocalPanel.Visibility == System.Windows.Visibility.Visible &&
@@ -39,10 +68,15 @@ internal static partial class Program
             Check(captions.LocalPanel.IsVisible && captions.LocalMode.IsChecked == true &&
                 captions.Device.SelectedIndex == 0 && captions.SpeechModel.SelectedIndex == 0,
                 "caption panel follows the global plan with GPU preferred");
+            captions.FirstLanguage.SelectedValue = "zh";
+            captions.SecondLanguage.SelectedValue = "yue";
+            Check(captions.LanguageHint.Text.Contains("无法可靠区分"), "local Mandarin-Cantonese ambiguity is visible");
+            captions.FirstLanguage.SelectedValue = "fr";
+            captions.SecondLanguage.SelectedValue = "ja";
             if (Environment.GetEnvironmentVariable("FT_CAPTURE_TEST_VIEWS") == "1")
             {
                 var view = form.View;
-                form.ClientSize = new System.Drawing.Size(1190, 832);
+                form.ClientSize = form.LogicalToDeviceUnits(new System.Drawing.Size(1190, 832));
                 captions.SystemOnly.IsChecked = true;
                 view.Theme.SelectedIndex = 1;
                 void Capture(string name)
@@ -57,6 +91,12 @@ internal static partial class Program
                     png.Save(output);
                 }
                 Capture("local");
+                form.View.LocalRecognition.IsChecked = false;
+                Capture("pair");
+                captions.Target.SelectedIndex = (int)InterpretationMode.Multilingual;
+                Capture("multilingual");
+                captions.Target.SelectedIndex = 0;
+                form.View.LocalRecognition.IsChecked = true;
                 Press(view.OpenSettings);
                 Capture("plans");
                 Press(view.OpenCost);

@@ -20,7 +20,8 @@ struct SettingsView: View {
     @State private var testingBailian = false
     @State private var bailianMessage: String?
     @State private var bailianError = false
-    @State private var targetLanguage = Config.targetLanguage
+    @AppStorage("targetLanguage") private var targetLanguage = TargetLanguage.auto
+    @AppStorage("sourceLanguage") private var sourceLanguage = TargetLanguage.auto
     @State private var uiScale = Config.uiScale
     @ObservedObject private var profiles = TranslationProfiles.shared
     @AppStorage("selectionShortcut") private var shortcut = SelectionShortcut.off
@@ -215,12 +216,11 @@ struct SettingsView: View {
 
     @ViewBuilder private var terminology: some View {
         Section("翻译") {
-            Picker("目标语言", selection: $targetLanguage) {
-                ForEach(TargetLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
-                }
+            TextLanguageControls(source: $sourceLanguage, target: $targetLanguage) {
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
             }
-            .onChange(of: targetLanguage) { Config.targetLanguage = $0 }
+            Text("文本翻译与划词共用语言设置，支持搜索中英文名称和语言代码。")
+                .font(.caption).foregroundStyle(.secondary)
             TranslationProfilePicker(profiles: profiles)
             if !profiles.current.isBuiltIn {
                 TextField("配置名称", text: profiles.binding(\.name))

@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         setupMainMenu()
         setupStatusItem()
         registerSelectionShortcut()
+        AppUpdates.shared.start()
 
         if AXIsProcessTrusted() { SelectionMonitor.shared.start() }
         // 常驻轮询权限状态：授权后自动开始工作，被撤销时菜单状态同步变化
@@ -60,6 +61,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             CaptionWindowController.shared.showMain()
             Task { await session.start() }
         }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        AppUpdates.shared.check(manual: false)
+    }
+
+    @objc private func showUpdates() {
+        SettingsNavigation.shared.section = .support
+        openSettings()
+        AppUpdates.shared.check(manual: true)
     }
 
     @objc private func lockCredentials() {
@@ -145,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         mainMenu.addItem(application)
         let appMenu = NSMenu(title: "FastTranslate")
         appMenu.addItem(withTitle: "关于 FastTranslate", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "检查更新…", action: #selector(showUpdates), keyEquivalent: "").target = self
         appMenu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "隐藏 FastTranslate", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
@@ -219,6 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.addItem(withTitle: permissionTitle(), action: #selector(openAccessibilitySettings), keyEquivalent: "").tag = 100
         menu.addItem(.separator())
         menu.addItem(withTitle: "费用估算…", action: #selector(openCostEstimate), keyEquivalent: "").tag = 106
+        menu.addItem(withTitle: "检查更新…", action: #selector(showUpdates), keyEquivalent: "").tag = 107
         menu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: ",")
         menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let symbols = [101: "text.cursor", 102: "character.book.closed", 104: "network", 105: "circle.lefthalf.filled", 106: "function",
@@ -234,6 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func menuWillOpen(_ menu: NSMenu) {
         SelectionMonitor.shared.cancelPendingCapture()
+        menu.item(withTag: 107)?.title = AppUpdates.shared.available.map { "发现新版本 \($0.tag)…" } ?? "检查更新…"
         let titles = ["翻译所选文字", selectionHotKey.activeShortcut == .off ? "" : selectionHotKey.activeShortcut.title]
         menu.item(withTag: 101)?.title = titles.filter { !$0.isEmpty }.joined(separator: "   ")
         if let service = menu.item(withTag: 104) {

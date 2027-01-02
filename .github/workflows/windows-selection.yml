@@ -2,10 +2,10 @@ name: Windows selection
 on:
   push:
     branches: [main, "feature/windows-*", "fix/windows-*"]
-    paths: [Windows/**, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
+    paths: [Windows/**, Quality/languages.json, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
   pull_request:
     branches: [main]
-    paths: [Windows/**, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
+    paths: [Windows/**, Quality/languages.json, Quality/v1/cases.json, .github/workflows/windows-selection.yml]
   workflow_dispatch:
 
 permissions:

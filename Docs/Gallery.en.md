@@ -4,6 +4,16 @@
 
 A buyer wants the first shipment on Friday. The supplier confirms 100 units and promises to send a tracking number. Here’s how each app handles that exchange. Click a still to see the full image.
 
+## Pair your languages in 1.3.0
+
+A separate example shows Japanese and French. Pick two speech inputs for a conversation or one target for a multilingual meeting. [Check the limits](Languages.md).
+
+| Mac · Multilingual meeting | Windows · Japanese and French |
+| --- | --- |
+| ![Mac language settings in an isolated profile](../Site/assets/mac-meeting.webp) | ![Windows speech input selection](../Site/assets/language-setup.webp) |
+
+<p align="center"><img src="../Site/assets/android-pair.webp" width="32%" alt="Android emulator with Japanese and French selected"></p>
+
 ## Choose a translation plan in 1.2.0
 
 | Mac · Hybrid mode | Windows · Local speech |
@@ -14,7 +24,7 @@ A buyer wants the first shipment on Friday. The supplier confirms 100 units and 
 
 Desktop users can keep audio on their computers. Android uses cloud speech recognition and lets you choose the text provider separately. [Setup](Install.en.md#try-a-conversation)
 
-The images above show 1.2.0 in isolated test environments, including a native Windows view and an Android emulator. The other demos show 1.1.0. Some settings have moved.
+The images above show 1.2.0 in isolated test environments, including a native Windows view and an Android emulator. Earlier conversation demos below show 1.1.0. Some settings have moved.
 
 ## Mac
 

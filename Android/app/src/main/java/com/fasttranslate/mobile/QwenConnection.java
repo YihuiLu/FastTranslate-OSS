@@ -43,12 +43,13 @@ final class QwenConnection implements AutoCloseable {
     private final Listener listener;
     private final JSONObject sessionUpdate;
     private final WebSocket socket;
-    private final ConversationLanguage partner;
+    private final LanguagePlan plan;
     private final TechnicalGlossary glossary;
     private boolean warned;
     private boolean sentAudio;
     private final TranslationRoute translations;
     private final java.util.LinkedHashMap<String, String> partials = new java.util.LinkedHashMap<>();
+    private final java.util.LinkedHashMap<String, String> reportedLanguages = new java.util.LinkedHashMap<>();
     private final LinkedHashSet<String> finalized = new LinkedHashSet<>();
     private final java.util.LinkedHashMap<Call, Turn> pending = new java.util.LinkedHashMap<>();
     private boolean asrFinished;
@@ -96,17 +97,17 @@ final class QwenConnection implements AutoCloseable {
 
     QwenConnection(Handler main, String token, ConversationLanguage partner, TranslationRoute translations,
                    TechnicalGlossary glossary, boolean live, Listener listener) {
-        this(main, token, partner, translations, glossary, live, listener, CLIENT);
+        this(main, token, LanguagePlan.legacy(partner), translations, glossary, live, listener, CLIENT);
     }
 
-    QwenConnection(Handler main, String token, ConversationLanguage partner, TranslationRoute translations,
+    QwenConnection(Handler main, String token, LanguagePlan plan, TranslationRoute translations,
                    TechnicalGlossary glossary, boolean live, Listener listener, WebSocket.Factory sockets) {
         this.translations = translations;
         this.live = live;
         this.glossary = glossary;
         this.main = main;
         this.listener = listener;
-        this.partner = partner;
+        this.plan = plan;
         sessionUpdate = sessionUpdate();
         HttpUrl endpoint = endpoint();
         Request request = new Request.Builder().url(endpoint)
@@ -144,13 +145,13 @@ final class QwenConnection implements AutoCloseable {
                 .addPathSegments("api-ws/v1/realtime").addQueryParameter("model", MODEL).build();
     }
 
-    private static JSONObject sessionUpdate() {
+    private JSONObject sessionUpdate() {
         Object turnDetection = object("type", "server_vad", "threshold", 0.0, "silence_duration_ms", 550);
         return object("type", "session.update", "session", object(
                 "modalities", new JSONArray().put("text"),
                 "input_audio_format", "pcm",
                 "sample_rate", AudioInput.RATE,
-                "input_audio_transcription", object(),
+                "input_audio_transcription", plan.bidirectional() || plan.meeting() ? object() : object("language", plan.first().asr),
                 "turn_detection", turnDetection));
     }
 
@@ -180,6 +181,7 @@ final class QwenConnection implements AutoCloseable {
                 case "conversation.item.input_audio_transcription.failed" -> {
                     String failedId = stream + event.optString("item_id");
                     if (previewId.equals(failedId)) resetPreview();
+                    reportedLanguages.remove(failedId);
                     String heard = partials.remove(failedId);
                     String problem = CloudProblem.from(0, event.optJSONObject("error"));
                     listener.onLine(failedId, new Line("本句识别失败 · " + problem, heard == null ? "" : heard, "", true));
@@ -203,13 +205,12 @@ final class QwenConnection implements AutoCloseable {
         if (rawId.isEmpty() || finalized.contains(id)) return;
         String text = (complete ? event.optString("transcript")
                 : event.optString("text") + event.optString("stash")).trim();
-        ConversationLanguage reported = ConversationLanguage.fromCode(event.optString("language"));
-        if (reported == null && !text.isEmpty()) {
-            if (partner.fits(text) && !ConversationLanguage.CHINESE.fits(text)) reported = partner;
-            else if (ConversationLanguage.CHINESE.fits(text)) reported = ConversationLanguage.CHINESE;
-        }
-        ConversationLanguage source = ConversationLanguage.resolve(reported, partner, text, complete ? glossary : null);
-        ConversationLanguage target = partner.targetFor(source);
+        String code = event.optString("language", "");
+        if (code.isEmpty() || code.equals("auto")) code = reportedLanguages.getOrDefault(id, "");
+        else if (!complete) remember(reportedLanguages, id, code);
+        if (complete) reportedLanguages.remove(id);
+        ConversationLanguage source = plan.hear(code, text, complete ? glossary : null);
+        ConversationLanguage target = plan.targetFor(source);
         if (complete) {
             partials.remove(id);
             finalized.add(id);
@@ -224,7 +225,7 @@ final class QwenConnection implements AutoCloseable {
         String draft = previewId.equals(id) ? previewText : "";
         boolean matches = !draft.isEmpty() && translatedPrefix.equals(text);
         if (complete && previewId.equals(id)) resetPreview();
-        if (complete && glossary != null && partner.targetFor(reported) != null) {
+        if (complete && glossary != null && target != null) {
             String name = glossary.standaloneName(text);
             if (name != null) {
                 listener.onLine(id, Line.name(name));
@@ -235,6 +236,11 @@ final class QwenConnection implements AutoCloseable {
             if (complete) listener.onSkipped(id);
             return;
         }
+        if (source == target) {
+            if (!complete) remember(partials, id, text);
+            listener.onLine(id, new Line(source.label + " · 原文", text, text, complete));
+            return;
+        }
         String heading = source.label + " → " + target.label;
         if (!complete) {
             String previous = partials.get(id);
@@ -242,7 +248,7 @@ final class QwenConnection implements AutoCloseable {
             listener.onLine(id, new Line(heading, text, draft, false));
             String prefix = event.optString("text").trim();
             if (prefix.isEmpty() && previous != null && text.startsWith(previous)) prefix = previous;
-            if (!prefix.isEmpty() && source.fits(prefix)) preview(id, prefix, source, target);
+            if (!prefix.isEmpty() && (source == ConversationLanguage.AUTO || source.fits(prefix))) preview(id, prefix, source, target);
             return;
         }
         if (matches) {
@@ -277,6 +283,7 @@ final class QwenConnection implements AutoCloseable {
         for (var partial : partials.entrySet()) listener.onLine(partial.getKey(),
                 new Line("识别已中断 · 本句请重说", partial.getValue(), "", true));
         partials.clear();
+        reportedLanguages.clear();
     }
 
     void interruptForNetwork(String reason) {

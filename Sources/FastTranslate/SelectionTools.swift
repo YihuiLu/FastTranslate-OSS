@@ -72,16 +72,19 @@ struct SelectionToolbarOptions: View {
 // 方向和语气只对当前选区生效，不写入全局配置。
 struct SelectionTranslation {
     private let initial: TranslationDirection
+    private let inferred: TargetLanguage?
     private var reversed = false
     var profile: TranslationProfile
 
-    init(text: String, target: TargetLanguage, profile: TranslationProfile) {
-        initial = TranslationDirection(text: text, target: target, profile: profile)
+    init(text: String, source: TargetLanguage = .auto, target: TargetLanguage, profile: TranslationProfile) {
+        initial = TranslationDirection(text: text, source: source, target: target, profile: profile)
+        inferred = initial.source == .auto ? TargetLanguage.infer(text) : nil
         self.profile = profile
     }
 
     private var reverseTarget: TargetLanguage {
         if initial.source != .auto && initial.source != initial.target { return initial.source }
+        if let inferred, inferred != initial.target { return inferred }
         return initial.target == .zh || initial.target == .zhTW ? .en : .zh
     }
 

@@ -10,7 +10,7 @@ namespace FastTranslate.Windows;
 
 // Only finalized speech enters the archive. Live drafts and audio stay in the session.
 // 记录仅接收已定稿的语句，临时识别结果和音频只在会话中使用。
-internal sealed record CaptionLine(DateTimeOffset Time, string Original, string Translation);
+internal sealed record CaptionLine(DateTimeOffset Time, string Original, string Translation, string? Languages = null);
 internal sealed record CaptionRecord(Guid Id, DateTimeOffset Start, string Mode, CaptionLine[] Lines);
 
 internal sealed class CaptionArchive(string? directory = null)
@@ -126,9 +126,11 @@ internal sealed class CaptionArchive(string? directory = null)
             .AppendLine($"- 场景 {record.Mode}").AppendLine($"- 发言 {record.Lines.Length} 条").AppendLine();
         foreach (var line in record.Lines)
         {
-            text.AppendLine($"### {line.Time.ToLocalTime():HH:mm:ss}").AppendLine()
+            text.Append($"### {line.Time.ToLocalTime():HH:mm:ss}");
+            if (!string.IsNullOrEmpty(line.Languages)) text.Append(" · ").Append(line.Languages);
+            text.AppendLine().AppendLine()
                 .AppendLine(line.Original).AppendLine();
-            if (!string.IsNullOrWhiteSpace(line.Translation))
+            if (!string.IsNullOrWhiteSpace(line.Translation) && line.Translation != line.Original)
                 text.Append("> ").AppendLine(line.Translation.ReplaceLineEndings(Environment.NewLine + "> ")).AppendLine();
         }
         return text.ToString();

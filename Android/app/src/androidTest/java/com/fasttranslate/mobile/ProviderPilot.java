@@ -47,7 +47,44 @@ final class ProviderPilot {
         Prefs.remove(prefs, CUSTOM);
         Prefs.remove(prefs, BAILIAN);
         for (TextProvider provider : values()) check(!provider.credentials(prefs).configured(), "profile cleanup");
+        TranslationRoute official = TranslationRoute.official(bailian, "qwen-mt-flash");
+        for (var language : ConversationLanguage.values()) {
+            var request = TextTranslation.request(official, new EmojiProtection("Good morning."),
+                    ConversationLanguage.AUTO, language, null);
+            Buffer buffer = new Buffer();
+            request.body().writeTo(buffer);
+            var options = new JSONObject(buffer.readUtf8()).getJSONObject("translation_options");
+            check("auto".equals(options.getString("source_lang")), "automatic text source");
+            check(language.apiName.equals(options.getString("target_lang")), "text target");
+        }
+        updateDelivery(context);
         responseParsing();
+    }
+
+    private static void updateDelivery(Context context) throws Exception {
+        var request = AppUpdates.countRequest("first");
+        check(request.url().toString().equals("https://translate.maker3dtech.com/api/v1/count"), "counter host");
+        check(request.header("Authorization") == null && request.header("Cookie") == null, "empty identity");
+        Buffer buffer = new Buffer();
+        request.body().writeTo(buffer);
+        var body = new JSONObject(buffer.readUtf8());
+        check(body.length() == 3 && body.getString("platform").equals("android")
+                && body.getString("event").equals("first") && body.getString("version").equals(BuildConfig.VERSION_NAME),
+                "counter body");
+        var resolver = context.getContentResolver();
+        var sample = new AndroidRelease("0.0.1", "v0.0.1", 3,
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        try {
+            AppUpdates.save(resolver, sample, new java.io.ByteArrayInputStream("abd".getBytes()));
+            throw new AssertionError("corrupt download");
+        } catch (java.security.SignatureException expected) {}
+        var uri = AppUpdates.save(resolver, sample, new java.io.ByteArrayInputStream("abc".getBytes()));
+        try (var input = resolver.openInputStream(uri)) {
+            check(input != null && input.read() == 'a' && input.read() == 'b' && input.read() == 'c'
+                    && input.read() == -1, "download content");
+        } finally {
+            resolver.delete(uri, null, null);
+        }
     }
 
     private static void inspect(TranslationRoute route, String token, TextProvider provider) throws Exception {

@@ -1,0 +1,33 @@
+[Unit]
+Description=FastTranslate aggregate counters
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/fasttranslate-versions
+ExecStart=/usr/bin/python3 -I -B /opt/fasttranslate/metrics.py serve $FT_VERSIONS
+Restart=always
+RestartSec=10s
+DynamicUser=yes
+User=ft-count
+StateDirectory=fasttranslate
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=80M
+TasksMax=8
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

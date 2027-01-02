@@ -74,9 +74,9 @@ final class TechnicalGlossary {
     List<Term> match(String text, ConversationLanguage target) {
         var hits = new ArrayList<Hit>();
         for (Entry entry : entries) {
-            String translation = switch (target) {
-                case CHINESE -> entry.chinese;
-                case ENGLISH -> entry.english;
+            String translation = switch (target.code) {
+                case "zh" -> entry.chinese;
+                case "en" -> entry.english;
                 default -> entry.english.equals(entry.chinese) ? entry.english : null;
             };
             if (translation == null) continue;

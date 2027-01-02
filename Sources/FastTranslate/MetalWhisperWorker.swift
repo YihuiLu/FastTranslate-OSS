@@ -9,6 +9,7 @@ private enum WorkerProtocol {
     struct Reply: Codable {
         var text: String?
         var error: String?
+        var language: String?
     }
 
     static func write(_ data: Data, to handle: FileHandle) throws {
@@ -75,9 +76,9 @@ final class LocalRecognitionWorkerClient {
     private let input: FileHandle
     private let output: FileHandle
 
-    convenience init(whisperModelPath: String) throws {
+    convenience init(whisperModelPath: String, language: String) throws {
         guard let executable = Bundle.main.executableURL else { throw WorkerProtocol.Failure.disconnected }
-        try self.init(executable: executable, arguments: ["--whisper-metal-worker", whisperModelPath])
+        try self.init(executable: executable, arguments: ["--whisper-metal-worker", whisperModelPath, language])
     }
 
     init(executable: URL, arguments: [String], environment: [String: String]? = nil) throws {
@@ -94,15 +95,15 @@ final class LocalRecognitionWorkerClient {
         process.standardError = FileHandle.nullDevice
         try process.run()
         do {
-            guard try readReply(timeout: 35) == "ready" else { throw WorkerProtocol.Failure.invalidMessage }
+            guard try readReply(timeout: 35).text == "ready" else { throw WorkerProtocol.Failure.invalidMessage }
         } catch {
             close()
             throw error
         }
     }
 
-    func transcribe(samples: [Float], recognitionHints: String) throws -> String {
-        guard samples.count >= 1_600 else { return "" }
+    func transcribe(samples: [Float], recognitionHints: String) throws -> LocalTranscript {
+        guard samples.count >= 1_600 else { return .init(text: "", language: nil) }
         let hint = Data(recognitionHints.utf8)
         guard hint.count <= WorkerProtocol.maxHintBytes else { throw WorkerProtocol.Failure.invalidMessage }
         var length = UInt16(hint.count).littleEndian
@@ -113,12 +114,12 @@ final class LocalRecognitionWorkerClient {
         return try readReply(timeout: 30)
     }
 
-    private func readReply(timeout: TimeInterval) throws -> String {
+    private func readReply(timeout: TimeInterval) throws -> LocalTranscript {
         let data = try WorkerProtocol.read(from: output, limit: 100_000, deadline: Date().addingTimeInterval(timeout))
         let reply = try JSONDecoder().decode(WorkerProtocol.Reply.self, from: data)
         if let error = reply.error { throw WorkerProtocol.Failure.worker(error) }
         guard let text = reply.text else { throw WorkerProtocol.Failure.invalidMessage }
-        return text
+        return LocalTranscript(text: text, language: reply.language)
     }
 
     private func close() {
@@ -134,7 +135,7 @@ enum MetalWhisperWorker {
         var metalEnabled = false
     }
 
-    static func run(modelPath: String) -> Int32 {
+    static func run(modelPath: String, language: String) -> Int32 {
         let input = FileHandle.standardInput
         let output = FileHandle.standardOutput
         let encoder = JSONEncoder()
@@ -150,8 +151,8 @@ enum MetalWhisperWorker {
                 + WorkerProtocol.hintLengthBytes + WorkerProtocol.maxHintBytes
             while let request = try? WorkerProtocol.read(from: input, limit: requestLimit) {
                 let (samples, hint) = try decode(request)
-                let text = try context.transcribe(samples: samples, recognitionHints: hint)
-                try reply(.init(text: text))
+                let text = try context.transcribe(samples: samples, recognitionHints: hint, language: language)
+                try reply(.init(text: text.text, language: text.language))
             }
             return 0
         } catch {

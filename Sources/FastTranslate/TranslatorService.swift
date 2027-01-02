@@ -14,7 +14,7 @@ enum PanelAction: String {
     func prompt(targetLanguage: TargetLanguage, profile: TranslationProfile) -> String {
         switch self {
         case .translate:
-            var prompt = "你是翻译助手。把用户给出的整段文字翻译成\(targetLanguage.promptName)。即使中英混排，也请按指定的目标语言翻译正文。只输出译文本身，保留原文的换行和格式。"
+            var prompt = "你是翻译助手。把用户给出的整段文字翻译成\(targetLanguage.promptName)。即使多语混排，也请按指定的目标语言翻译正文。只输出译文本身，保留原文的换行和格式。"
             prompt += "\n保留数字、单位、金额、日期、产品型号、专名和肯定或否定。保留谁提出要求、谁执行动作、对象以及成立条件与不确定性。\n" + profile.instructions
             return prompt
         case .summarize:
@@ -176,6 +176,9 @@ enum TranslatorService {
             return output
         }
         var system = action.prompt(targetLanguage: target, profile: activeProfile)
+        if action == .translate, let sourceLanguage, sourceLanguage != .auto {
+            system += "\n原文语言为\(sourceLanguage.promptName)。"
+        }
         if !markers.isEmpty {
             system += "\n以下标记是原文中的表情边界，每个标记只出现一次，按原顺序保留在对应语句之间：" + markers.joined(separator: " ")
         }

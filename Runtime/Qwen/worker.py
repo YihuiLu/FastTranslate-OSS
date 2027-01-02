@@ -32,7 +32,7 @@ def requests():
         yield request[offset:], request[2:offset].decode("utf-8")
 
 
-def run(checkpoint):
+def run(checkpoint, language=None):
     with contextlib.redirect_stdout(sys.stderr):
         import mlx.core as mx
         from mlx_audio.stt.utils import load
@@ -48,13 +48,16 @@ def run(checkpoint):
             prompt = f"Possible terminology in the audio: {hints}. Transcribe only what the speaker says."
         with contextlib.redirect_stdout(sys.stderr):
             samples = np.frombuffer(audio, dtype="<f4")
-            result = model.generate(samples, system_prompt=prompt, max_tokens=256, verbose=False)
-        reply(text=result.text.strip())
+            result = model.generate(samples, language=language, system_prompt=prompt, max_tokens=256, verbose=False)
+        detected = result.language
+        if isinstance(detected, (list, tuple)):
+            detected = detected[0] if detected else None
+        reply(text=result.text.strip(), language=detected if isinstance(detected, str) else None)
 
 
 if __name__ == "__main__":
     try:
-        run(sys.argv[1])
+        run(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     except Exception as error:
         print(type(error).__name__, file=sys.stderr)
         reply(error="Qwen3-ASR 本地识别进程出错")

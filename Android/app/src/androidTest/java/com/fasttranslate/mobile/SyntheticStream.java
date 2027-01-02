@@ -64,9 +64,33 @@ final class SyntheticStream implements QwenConnection.Listener {
     @Override public void onCloudError(String error) { ++errors; }
     @Override public void onLine(String id, Line line) { session.update(context, id, line); }
 
+    private void verifyMultilingual(Instrumentation test) {
+        Socket socket = new Socket();
+        ArrayList<Line> lines = new ArrayList<>();
+        var listener = new QwenConnection.Listener() {
+            @Override public void onCloudReady() {}
+            @Override public void onCloudFinished() {}
+            @Override public void onCloudError(String error) { throw new AssertionError(error); }
+            @Override public void onLine(String id, Line line) { lines.add(line); }
+        };
+        var plan = new LanguagePlan(ConversationLanguage.JAPANESE, ConversationLanguage.fromCode("fr"), true);
+        test.runOnMainSync(() -> connection = new QwenConnection(main, "", plan, null, null, false, listener, socket));
+        socket.receive("created");
+        socket.receive("updated");
+        for (String[] sample : new String[][]{{"ja", "おはようございます"}, {"fr", "Bonjour"}, {"en", "Hello"}}) {
+            socket.events.onMessage(socket, QwenConnection.object("type", "conversation.item.input_audio_transcription.text",
+                    "item_id", sample[0], "language", sample[0], "text", sample[1]).toString());
+        }
+        test.waitForIdleSync();
+        test.runOnMainSync(connection::close);
+        if (lines.size() != 2 || !lines.get(0).heading().equals("日语 → 法语")
+                || !lines.get(1).heading().equals("法语 → 日语"))
+            throw new AssertionError("Japanese and French captions");
+    }
+
     private Socket connect(Instrumentation test) {
         Socket socket = new Socket();
-        test.runOnMainSync(() -> connection = new QwenConnection(main, "", ConversationLanguage.ENGLISH,
+        test.runOnMainSync(() -> connection = new QwenConnection(main, "", LanguagePlan.legacy(ConversationLanguage.ENGLISH),
                 null, TechnicalGlossary.load("", "FastTranslate=FastTranslate"), false, this, socket));
         socket.receive("created");
         socket.receive("updated");
@@ -79,6 +103,7 @@ final class SyntheticStream implements QwenConnection.Listener {
     }
 
     void verify(Instrumentation test, Context context, Records records) throws InterruptedException {
+        verifyMultilingual(test);
         this.context = context;
         test.runOnMainSync(() -> session.begin("Synthetic stream", true));
         Socket first = connect(test);

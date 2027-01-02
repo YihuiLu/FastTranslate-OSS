@@ -11,12 +11,17 @@ namespace FastTranslate.Windows;
 
 internal sealed record CaptionOptions(int Mic, bool SystemAudio, string Mode, int IdleMinutes,
     TranslationModel Model, TranslationDirection Direction, bool Drafts, bool Save, TranslationDomain Domain,
-    LocalSpeechOptions? Local = null, bool TranscribeOnly = false, TranslationGlossary? Glossary = null);
+    LocalSpeechOptions? Local = null, bool TranscribeOnly = false, TranslationGlossary? Glossary = null,
+    Interpretation? Languages = null);
 
 internal sealed class CaptionRow(string original)
 {
     internal DateTimeOffset Time { get; } = DateTimeOffset.Now;
     internal string Original { get; } = original;
+    internal LanguageRoute? Route { get; init; }
+    internal bool SameLanguage => Route != null && Route.Source == Route.Target;
+    internal string Label => SameLanguage ? Route!.Target.Zh + " · 原文" : Route?.Label ?? "未匹配";
+    internal bool CanRetry => Translation.Length == 0 && Route != null && !SameLanguage;
     internal string Translation { get; set; } = "";
     internal string Error { get; set; } = "";
     internal bool LocalOnly { get; set; }
@@ -74,7 +79,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal string Mode => options.Mode;
     internal bool TranscribeOnly => options.Local != null && options.TranscribeOnly;
     internal CaptionRecord Snapshot() => new(Id, start, Mode,
-        Rows.Select(r => new CaptionLine(r.Time, r.Original, r.Translation)).ToArray());
+        Rows.Select(r => new CaptionLine(r.Time, r.Original, r.Translation, r.Label)).ToArray());
 
     internal static int Remaining(int minutes, TimeSpan silent) =>
         minutes <= 0 ? int.MaxValue : Math.Max(0, minutes * 60 - (int)silent.TotalSeconds);
@@ -217,15 +222,22 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var audio = new CaptionAudio();
-        await using var stream = options.Local == null ? new CaptionStream() : null;
+        await using var stream = options.Local == null ? new CaptionStream { FixedLanguage = options.Languages?.FixedAsr } : null;
         Task lastUpdate = Task.CompletedTask;
         string? backend = null;
-        void ReceiveText(string text, bool final) => lastUpdate = ui.InvokeAsync(() => Receive(text, final)).Task;
+        string? localLanguage = null;
+        void ReceiveText(string text, bool final)
+        {
+            string? language = stream?.LanguageCode ?? localLanguage;
+            lastUpdate = ui.InvokeAsync(() => Receive(text, final, language)).Task;
+        }
         var network = options.Local == null
             ? stream!.RunAsync(key, input.Reader, () => ready.TrySetResult(), ReceiveText, attempt.Token)
             : LocalSpeechStream.RunAsync(options.Local, options.Direction, input.Reader,
                 device => { backend = device; ready.TrySetResult(); }, ReceiveText, attempt.Token,
-                progress: stage => ui.InvokeAsync(() => Startup(stage)));
+                progress: stage => ui.InvokeAsync(() => Startup(stage)),
+                fixedLanguage: options.Languages?.Mode == InterpretationMode.OneWay ? options.Languages.First.Code : null,
+                onLanguage: code => localLanguage = code);
         try
         {
             await Task.WhenAny(ready.Task, network, stop.Task);
@@ -284,7 +296,10 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         lastDraft = TimeSpan.Zero;
     }
 
-    internal void Receive(string text, bool final)
+    private LanguageRoute? Resolve(string text, string? language) =>
+        options.Languages != null ? options.Languages.Resolve(text, language) : LanguageRoute.Default(text, options.Direction);
+
+    internal void Receive(string text, bool final, string? language = null)
     {
         if (!Active || lifetime.IsCancellationRequested) return;
         text = text.Trim();
@@ -294,11 +309,12 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             ClearPartial();
             if (text.Length != 0)
             {
-                var row = new CaptionRow(text);
+                var row = new CaptionRow(text) { Route = Resolve(text, language) };
                 Rows.Add(row);
                 revision++;
                 translations.RemoveAll(t => t.IsCompleted);
                 if (TranscribeOnly) row.LocalOnly = true;
+                else if (row.Route == null) row.Error = "发言语种未匹配，已保留原文。可选择多语会议。";
                 else if (translations.Count < 24) translations.Add(Translate(row));
                 else row.Error = "翻译积压，已保留原文。";
                 Checkpoint();
@@ -309,22 +325,22 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             if (!text.StartsWith(Partial, StringComparison.Ordinal)) Draft = "";
             Partial = text;
             if (!TranscribeOnly && options.Drafts && text.Length >= 18 && Elapsed - lastDraft >= TimeSpan.FromSeconds(2)
-                && preview == null && translations.Count(t => !t.IsCompleted) < 2)
+                && preview == null && translations.Count(t => !t.IsCompleted) < 2 && Resolve(text, language) is { } route)
             {
                 lastDraft = Elapsed;
                 preview = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-                _ = Preview(text, preview);
+                _ = Preview(text, route, preview);
             }
         }
         Changed?.Invoke();
     }
 
-    private async Task Preview(string text, CancellationTokenSource request)
+    private async Task Preview(string text, LanguageRoute route, CancellationTokenSource request)
     {
         try
         {
             var result = await TranslationService.TranslateAsync(text, textProvider == null ? key : "",
-                options.Model, options.Direction, request.Token, textProvider, options.Domain, glossary: options.Glossary);
+                options.Model, route, request.Token, textProvider, options.Domain, glossary: options.Glossary);
             if (!request.IsCancellationRequested && preview == request && Partial.StartsWith(text, StringComparison.Ordinal))
             {
                 Draft = result;
@@ -345,12 +361,13 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         foreach (var row in pending)
         {
             if (token.IsCancellationRequested) break;
+            if (!row.CanRetry) continue;
             using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
             request.CancelAfter(TimeSpan.FromSeconds(12));
             try
             {
                 row.Translation = await TranslationService.TranslateAsync(row.Original, credential, options.Model,
-                    options.Direction, request.Token, provider, options.Domain, glossary: options.Glossary);
+                    row.Route!, request.Token, provider, options.Domain, glossary: options.Glossary);
                 row.Error = "";
                 row.LocalOnly = false;
                 revision++;
@@ -377,7 +394,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             try
             {
                 row.Translation = await TranslationService.TranslateAsync(row.Original, textProvider == null ? key : "", options.Model,
-                    options.Direction, request.Token, textProvider, options.Domain, glossary: options.Glossary);
+                    row.Route!, request.Token, textProvider, options.Domain, glossary: options.Glossary);
             }
             finally { slots.Release(); }
         }

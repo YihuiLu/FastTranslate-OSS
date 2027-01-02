@@ -30,7 +30,7 @@ internal sealed class SpeechReader : IDisposable
         }
     }
 
-    internal bool Toggle(string text)
+    internal bool Toggle(string text, Language? language = null)
     {
         if (disposed) return false;
         if (Speaking)
@@ -45,8 +45,12 @@ internal sealed class SpeechReader : IDisposable
             if (type == null) return false;
             voice = Activator.CreateInstance(type);
             if (voice == null) return false;
-            bool chinese = TranslationService.ResolveDirection(text) == TranslationDirection.ToEnglish;
-            ChooseVoice(voice, chinese);
+            var code = language?.Code ?? (TranslationService.ResolveDirection(text) == TranslationDirection.ToEnglish ? "zh" : "en");
+            if (!ChooseVoice(voice, code) && language != null)
+            {
+                Stop();
+                return false;
+            }
             ((dynamic)voice).Speak(text, PlainAsync);
             return true;
         }
@@ -57,15 +61,22 @@ internal sealed class SpeechReader : IDisposable
         }
     }
 
-    private static void ChooseVoice(object speaker, bool chinese)
+    private static bool ChooseVoice(object speaker, string language)
     {
         object? voices = null;
         try
         {
             // Rank the preferred locale first, then match other regional voices by primary language.
-            // 优先普通话或美式英语，再按主语言匹配其他地区的语音。
-            voices = ((dynamic)speaker).GetVoices("", chinese ? "Language=804" : "Language=409");
-            if (voices == null) return;
+            // 优先指定地区语音，再按主语言匹配其他地区的语音。
+            var tag = language switch
+            {
+                "zh" => "zh-CN", "zh_tw" => "zh-TW", "yue" => "zh-HK",
+                "en" => "en-US", "tl" => "fil-PH", _ => language
+            };
+            var preferred = CultureInfo.CreateSpecificCulture(tag).LCID;
+            if (preferred == 4096) return false;
+            voices = ((dynamic)speaker).GetVoices("", $"Language={preferred:X}");
+            if (voices == null) return false;
             int count = ((dynamic)voices).Count;
             for (int i = 0; i < count; i++)
             {
@@ -78,9 +89,10 @@ internal sealed class SpeechReader : IDisposable
                     foreach (string code in languages.Split(';'))
                     {
                         if (!int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale)
-                            || (locale & 0x3FF) != (chinese ? 4 : 9)) continue;
+                            || (locale & 0x3FF) != (preferred & 0x3FF) ||
+                            (language == "yue" && locale != preferred)) continue;
                         ((dynamic)speaker).Voice = token;
-                        return;
+                        return true;
                     }
                 }
                 catch (Exception) { continue; }
@@ -91,6 +103,7 @@ internal sealed class SpeechReader : IDisposable
         // 枚举失败时，新建的 SpVoice 会沿用系统默认语音。
         catch (Exception) { }
         finally { Release(voices); }
+        return false;
     }
 
     internal void Stop()

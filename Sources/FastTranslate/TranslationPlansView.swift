@@ -170,8 +170,9 @@ struct ProjectSupportView: View {
             VStack(alignment: .leading, spacing: 16) {
                 FTBrand()
                 Text("开源 AI 同传，直连不加价。").font(.title2.bold())
-                Text("公开测试版 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Apache-2.0")
+                Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Apache-2.0")
                     .foregroundStyle(.secondary)
+                UpdateSettings()
                 Divider()
                 HStack(spacing: 20) {
                     Link("查看源码 ↗", destination: repo)

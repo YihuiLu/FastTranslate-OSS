@@ -7,20 +7,24 @@ actor LocalCaptionEngine {
     private var qwenModelURL: URL?
     private var fallbackModelURL: URL?
     private var preferGPU = true
+    private var language = "auto"
+    private var qwenLanguage: String?
     private let logger = Logger(subsystem: "com.local.fasttranslate", category: "LocalCaptionEngine")
 
     private(set) var backend: CaptionBackend?
 
-    func load(model: LocalSpeechModel, at url: URL, preferGPU: Bool, fallback: URL?) async throws -> CaptionBackend {
+    func load(model: LocalSpeechModel, at url: URL, preferGPU: Bool, fallback: URL?, source: TargetLanguage?) async throws -> CaptionBackend {
+        language = source?.whisperCode ?? "auto"
         self.preferGPU = preferGPU
         fallbackModelURL = fallback
         if model == .qwen3ASR {
-            if qwenModelURL == url, qwen != nil { return .qwenMLX }
+            if qwenModelURL == url, qwen != nil, qwenLanguage == source?.qwenSpeechName { return .qwenMLX }
+            qwenLanguage = source?.qwenSpeechName
             qwen = nil
             qwenModelURL = nil
             whisper = WhisperEngine()
             do {
-                qwen = try QwenCheckpoint.launch(at: url)
+                qwen = try QwenCheckpoint.launch(at: url, language: qwenLanguage)
                 qwenModelURL = url
                 backend = .qwenMLX
                 return .qwenMLX
@@ -33,7 +37,7 @@ actor LocalCaptionEngine {
         return try await activateWhisper(at: url)
     }
 
-    func transcribe(samples: [Float], recognitionHints: String) async throws -> String {
+    func transcribe(samples: [Float], recognitionHints: String) async throws -> LocalTranscript {
         if let qwen {
             do {
                 return try qwen.transcribe(samples: samples, recognitionHints: recognitionHints)
@@ -63,7 +67,7 @@ actor LocalCaptionEngine {
         qwen = nil
         qwenModelURL = nil
         backend = nil
-        let selected = try await whisper.loadModel(at: url.path, preferGPU: preferGPU)
+        let selected = try await whisper.loadModel(at: url.path, preferGPU: preferGPU, language: language)
         backend = selected
         return selected
     }

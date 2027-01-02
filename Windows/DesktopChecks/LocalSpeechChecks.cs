@@ -133,22 +133,28 @@ internal static partial class Program
             var watch = Stopwatch.StartNew();
             long warm = 0;
             string device = "";
+            string? detected = null;
             var startup = new List<SpeechStartup>();
             for (var frame = new byte[3200]; reader.Read(frame, 0, frame.Length) > 0; frame = new byte[3200])
                 audio.Writer.TryWrite(frame);
             audio.Writer.Complete();
             await LocalSpeechStream.RunAsync(new(model, cpu), TranslationDirection.Auto, audio.Reader,
                 backend => { device = backend; warm = watch.ElapsedMilliseconds; },
-                (part, final) => { if (final) text += part; }, timeout.Token, Path.GetFullPath(app), startup.Add);
+                (part, final) => { if (final) text += part; }, timeout.Token, Path.GetFullPath(app), startup.Add,
+                onLanguage: code => detected = code);
             Check(startup.Count >= 3 && startup[^1] == (device == "CPU" ? SpeechStartup.WarmingCpu : SpeechStartup.WarmingGpu),
                 "worker reports verified model, loading and warmup phases");
             Console.WriteLine($"model={model.Name} device={device} startup_ms={warm} decode_ms={watch.ElapsedMilliseconds - warm}");
             Check(device == "CPU" || (!cpu && device == "GPU · Vulkan"), "actual local backend");
             Check(text.Contains("battery", StringComparison.OrdinalIgnoreCase) && text.Contains("85") &&
                 text.Contains("Friday", StringComparison.OrdinalIgnoreCase), "local ASR preserved number, topic and date");
+            var pair = new Interpretation(InterpretationMode.Pair, Language.FromCode("zh")!, Language.FromCode("en")!);
+            var route = pair.Resolve(text, detected);
+            Check(Language.Recognized(detected)?.Code == "en" && route?.Target.Code == "zh",
+                "local ASR preserves its detected language for pair routing");
             if (!live || cpu) continue;
             var result = await TranslationService.TranslateAsync(text, TranslationCredential.Read(), TranslationModel.Flash,
-                TranslationDirection.Auto, timeout.Token);
+                route!, timeout.Token);
             Check(result.Contains("85") && (result.Contains("周五") || result.Contains("星期五") || result.Contains("礼拜五")),
                 "local ASR to Bailian text translation preserved number and date");
         }

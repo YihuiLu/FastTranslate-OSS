@@ -1,0 +1,9 @@
+/var/log/fasttranslate-errors.log {
+    daily
+    rotate 7
+    missingok
+    notifempty
+    copytruncate
+    compress
+    maxsize 1M
+}

@@ -78,9 +78,17 @@ final class Prefs {
         provider.credentials(prefs).clear(changes);
     }
 
-    static ConversationLanguage partner(SharedPreferences prefs) {
-        ConversationLanguage language = ConversationLanguage.fromCode(prefs.getString("partner", "en"));
-        return language == null || language == ConversationLanguage.CHINESE ? ConversationLanguage.ENGLISH : language;
+    static LanguagePlan plan(SharedPreferences prefs, boolean voice) {
+        LanguagePlan fallback = LanguagePlan.legacy(ConversationLanguage.fromCode(prefs.getString("partner", "en")));
+        String key = voice ? "voice_" : "text_";
+        return LanguagePlan.restore(prefs.getString(key + "source", ""), prefs.getString(key + "target", ""),
+                prefs.getBoolean(key + "pair", true), fallback, voice);
+    }
+
+    static void savePlan(SharedPreferences prefs, boolean voice, LanguagePlan plan) {
+        String key = voice ? "voice_" : "text_";
+        prefs.edit().putString(key + "source", plan.first().code).putString(key + "target", plan.second().code)
+                .putBoolean(key + "pair", plan.bidirectional()).apply();
     }
     static String model(SharedPreferences prefs) {
         return prefs.getBoolean("plus", false) ? "qwen-mt-plus" : "qwen-mt-flash";

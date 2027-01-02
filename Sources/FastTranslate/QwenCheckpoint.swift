@@ -50,12 +50,12 @@ enum QwenCheckpoint {
         files.allSatisfy { fileSize(at: url.appendingPathComponent($0.name)) == $0.size }
     }
 
-    static func launch(at checkpoint: URL) throws -> LocalRecognitionWorkerClient {
+    static func launch(at checkpoint: URL, language: String?) throws -> LocalRecognitionWorkerClient {
         guard isSupported, let runtime else { throw LocalModelError.runtimeUnavailable }
         guard isInstalled(at: checkpoint) else { throw LocalModelError.incompleteDownload }
         return try LocalRecognitionWorkerClient(
             executable: runtime.executable,
-            arguments: ["-I", "-B", "-u", runtime.worker.path, checkpoint.path],
+            arguments: ["-I", "-B", "-u", runtime.worker.path, checkpoint.path] + (language.map { [$0] } ?? []),
             environment: [
                 "PATH": "/usr/bin:/bin",
                 "HF_HUB_OFFLINE": "1",

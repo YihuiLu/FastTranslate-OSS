@@ -20,11 +20,16 @@ internal sealed class LocalSpeechStream
 
     internal static async Task RunAsync(LocalSpeechOptions options, TranslationDirection direction,
         ChannelReader<byte[]> audio, Action<string> ready, Action<string, bool> transcript, CancellationToken token,
-        string? executable = null, Action<SpeechStartup>? progress = null)
+        string? executable = null, Action<SpeechStartup>? progress = null, string? fixedLanguage = null,
+        Action<string?>? onLanguage = null)
     {
-        using var worker = await LocalSpeechWorker.StartAsync(options.Model, direction, options.UseCpu, token, executable, progress);
+        using var worker = await LocalSpeechWorker.StartAsync(options.Model, direction, options.UseCpu, token, executable, progress, fixedLanguage);
         ready(worker.Backend);
-        await new LocalSpeechStream().SegmentAsync(audio, worker.RecognizeAsync, transcript, token);
+        await new LocalSpeechStream().SegmentAsync(audio, worker.RecognizeAsync, (text, final) =>
+        {
+            onLanguage?.Invoke(worker.DetectedLanguage);
+            transcript(text, final);
+        }, token);
     }
 
     // At the hard limit, look for a short energy valley in the last 3.6 s. A uniform tone has no safe cut.

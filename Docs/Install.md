@@ -1,12 +1,16 @@
-# FastTranslate 1.2.0 公开测试版安装指南
+# FastTranslate 1.3.0 公开测试版安装指南
 
-**从[官方发布页](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)下载与你设备匹配的一个安装包和 [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt)。** 页面底部的 Source code 是开发者用的源码。已有旧版请先结束同传、保存记录、另存重要草稿并退出应用，保留旧安装包。
+第一次使用建议先选中英双向。测试其他语种时，双向对话选择两种语音，单向翻译固定输入和目标，多语会议只需选择一个目标。线上翻译能力取决于所选服务。[语种分级与实测](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/Docs/Languages.md)
+
+1.3.0 起默认每天最多自动检查一次更新。应用在检查成功后只发送平台、版本和首次启动、升级或活跃类别。在设置中关闭自动检查会同时停止计数，手动检查不计数。确认下载后，先校验签名清单和安装包，再由你按系统提示安装。Android 请从「下载」打开已核验的 APK。桌面系统的签名提示仍然适用。[隐私说明](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/PRIVACY.md)
+
+**从[官方发布页](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.3.0-beta.1)下载与你设备匹配的一个安装包和 [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/SHA256SUMS.txt)。** 页面底部的 Source code 是开发者用的源码。已有旧版请先结束同传、保存记录、另存重要草稿并退出应用，保留旧安装包。
 
 | 设备 | 安装包 | 签名及限制 |
 | --- | --- | --- |
-| Apple 芯片，macOS 13.3 或更高 | [下载 DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) | 临时签名，未经 Apple 公证。支持百炼在线识别、本地 Whisper，不带模型权重或 Qwen3-ASR 运行时 |
-| Windows 11 x64 | [下载 EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) | 未做发行签名，自带 .NET 运行时 |
-| Android 10 或更高 | [下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) | 项目密钥签名，版本号 8，可从同签名旧版升级 |
+| Apple 芯片，macOS 13.3 或更高 | [下载 DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-macOS-1.3.0-arm64.dmg) | 临时签名，未经 Apple 公证。支持百炼在线识别、本地 Whisper，不带模型权重或 Qwen3-ASR 运行时 |
+| Windows 11 x64 | [下载 EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Setup-1.3.0-x64.exe) | 未做发行签名，自带 .NET 运行时 |
+| Android 10 或更高 | [下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.3.0-beta.1/FastTranslate-Android-1.3.0.apk) | 项目密钥签名，版本号 9，可从同签名旧版升级 |
 
 ## 1. 检查下载
 
@@ -15,16 +19,16 @@
 **Mac 终端**
 
 ```sh
-shasum -a 256 FastTranslate-macOS-1.2.0-arm64.dmg
+shasum -a 256 FastTranslate-macOS-1.3.0-arm64.dmg
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.2.0-x64.exe | Format-List
+Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.3.0-x64.exe | Format-List
 ```
 
-**Android** 可先在电脑下载，用上面的命令把文件名改成 `FastTranslate-Android-1.2.0.apk`，核对后传到手机。装有 Android SDK 的用户还可用 `apksigner verify --print-certs FastTranslate-Android-1.2.0.apk` 检查签名。项目证书 SHA-256 为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`，与 APK 文件哈希用途不同。
+**Android** 可先在电脑下载，用上面的命令把文件名改成 `FastTranslate-Android-1.3.0.apk`，核对后传到手机。装有 Android SDK 的用户还可用 `apksigner verify --print-certs FastTranslate-Android-1.3.0.apk` 检查签名。项目证书 SHA-256 为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`，与 APK 文件哈希用途不同。
 
 SHA-256 用于检查文件内容是否与发布清单一致，无法证明发布者身份。来源不确定、校验值不符、系统报告恶意内容或设备管理策略禁止时请停止安装。请保留系统安全防护。
 
@@ -52,7 +56,7 @@ SHA-256 用于检查文件内容是否与发布清单一致，无法证明发布
 
 1. 先看新手示例。客户端不附共享密钥。进入「设置 → 翻译方案」，配置自己的百炼北京地域密钥，按需检测翻译与识别。兼容文本接口只处理文字，语音识别要另行配置。
 2. 打开「AI 同传」，选麦克风，点击「开始同传」，说一句「会议改到下午三点」，看到原文和译文后切换悬浮字幕，再点「结束同传」。确认收音已停止，按需保存记录。
-3. 在线识别会把音频发送给所选识别服务，线上翻译会把文字发送给翻译服务。Mac 和 Windows 的混合模式也会在线翻译文字。测试和使用都可能产生费用，由服务商按账户计费。[服务与费用](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.2.0-beta.1/Docs/Services.md) · [隐私说明](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.2.0-beta.1/PRIVACY.md)
+3. 在线识别会把音频发送给所选识别服务，线上翻译会把文字发送给翻译服务。Mac 和 Windows 的混合模式也会在线翻译文字。测试和使用都可能产生费用，由服务商按账户计费。[服务与费用](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/Docs/Services.md) · [隐私说明](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/PRIVACY.md)
 
 ### 在 Windows 上使用本地识别
 
@@ -66,5 +70,5 @@ SHA-256 用于检查文件内容是否与发布清单一致，无法证明发布
 
 ## 遇到问题
 
-- 回退前先导出重要记录并保留草稿。Mac 退出后换回已备份的应用，Windows 从旧版本目录启动。Android 请保留当前数据并等待同签名修复包。[升级与恢复](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.2.0-beta.1/Docs/Upgrade.md)
+- 回退前先导出重要记录并保留草稿。Mac 退出后换回已备份的应用，Windows 从旧版本目录启动。Android 请保留当前数据并等待同签名修复包。[升级与恢复](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.3.0-beta.1/Docs/Upgrade.md)
 - [反馈问题](https://github.com/YihuiLu/FastTranslate-OSS/issues)时写明系统、版本、安装步骤和脱敏报错。请勿附上密钥、真实录音或聊天记录。[安全问题请私下报告](https://github.com/YihuiLu/FastTranslate-OSS/blob/main/SECURITY.md)。

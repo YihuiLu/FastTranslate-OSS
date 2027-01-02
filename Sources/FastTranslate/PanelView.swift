@@ -141,11 +141,35 @@ struct PanelView: View {
         }
     }
 
+    private func languageMenu(_ options: SelectionTranslation, source: Bool) -> some View {
+        let value = source ? options.source : options.target
+        return Menu {
+            if source {
+                Button("自动检测") { controller.changeLanguage(.auto, source: true) }
+                Divider()
+            }
+            ForEach(LanguageTier.allCases, id: \.self) { tier in
+                Menu(tier.title) {
+                    ForEach(TargetLanguage.textLanguages.filter { $0.tier == tier }) { language in
+                        Button(language.displayName) {
+                            controller.changeLanguage(language, source: source)
+                        }.disabled(language == options.target || language == options.source)
+                    }
+                }
+            }
+        } label: {
+            Text(value.selectionTitle).lineLimit(1).fontWeight(source ? .regular : .semibold)
+        }
+        .menuStyle(.borderlessButton)
+        .frame(maxWidth: 95 * s)
+        .help((source ? "本次原文语言 · " : "本次目标语言 · ") + value.selectionTitle)
+    }
+
     private func header(_ action: PanelAction) -> some View {
         HStack(spacing: 8 * s) {
             TranslationMark().fill(Color.ftBlue).frame(width: 17 * s, height: 17 * s)
             if action == .translate, let options = model.translation {
-                Text(options.source.selectionTitle).foregroundStyle(.secondary)
+                languageMenu(options, source: true)
                 Button(action: controller.reverseTranslation) {
                     Image(systemName: "arrow.left.arrow.right")
                         .font(.system(size: 12 * s, weight: .semibold))
@@ -156,7 +180,7 @@ struct PanelView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("反向翻译")
                 .help("仅本次改译为\(options.opposite.selectionTitle)")
-                Text(options.target.selectionTitle).fontWeight(.semibold)
+                languageMenu(options, source: false)
                 Spacer(minLength: 0)
                 Menu {
                     ForEach(TranslationTone.allCases) { tone in

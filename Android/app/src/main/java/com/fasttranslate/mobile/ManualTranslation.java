@@ -7,7 +7,7 @@ final class ManualTranslation {
     private static final Pattern CONTACT = Pattern.compile(
             "(?i)(?:https?://|www\\.)[^\\s\\p{IsHan}]+|(?<![a-z0-9.+_-])[a-z0-9.+_-]+@[a-z0-9._-]+");
     private static final Pattern WORD = Pattern.compile("[\\p{IsLatin}0-9]+(?:[._'-][\\p{IsLatin}0-9]+)*");
-    private final ConversationLanguage partner;
+    private LanguagePlan plan;
     private final TechnicalGlossary glossary;
     private ConversationLanguage override;
     private ConversationLanguage detected;
@@ -19,9 +19,18 @@ final class ManualTranslation {
     private boolean localOnly;
 
     ManualTranslation(ConversationLanguage partner, TechnicalGlossary glossary) {
-        this.partner = partner;
+        this(LanguagePlan.legacy(partner), glossary);
+    }
+
+    ManualTranslation(LanguagePlan plan, TechnicalGlossary glossary) {
         this.glossary = glossary;
-        detected = CHINESE;
+        select(plan);
+    }
+
+    void select(LanguagePlan languages) {
+        plan = languages;
+        override = null;
+        edit(input);
     }
 
     void edit(String text) {
@@ -33,7 +42,15 @@ final class ManualTranslation {
     }
 
     private ConversationLanguage detect(String text) {
+        if (!plan.bidirectional()) return plan.first();
         String body = CONTACT.matcher(text).replaceAll(" ");
+        if (body.trim().isEmpty()) return plan.first();
+        if (plan.first() != CHINESE && plan.second() != CHINESE) {
+            // When scripts coincide, keep the displayed order and offer explicit reversal.
+            // 文字体系相同的语言沿用所示顺序，允许用户手动反向。
+            return plan.second().fits(body) && !plan.first().fits(body) ? plan.second() : plan.first();
+        }
+        ConversationLanguage partner = plan.targetFor(CHINESE);
         if (glossary != null && partner == ENGLISH) body = glossary.languageEvidence(body);
         long han = body.codePoints().filter(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN).count();
         if (partner == JAPANESE && body.codePoints().anyMatch(cp -> {
@@ -48,10 +65,15 @@ final class ManualTranslation {
         return words > 1 && words > han ? partner : CHINESE;
     }
 
-    boolean automatic() { return override == null; }
-    ConversationLanguage source() { return automatic() ? detected : override; }
-    ConversationLanguage target() { return partner.targetFor(source()); }
-    void reverse() { override = target(); clearResult(); }
+    boolean automatic() { return plan.bidirectional() && override == null; }
+    ConversationLanguage source() { return override == null ? detected : override; }
+    ConversationLanguage target() { return plan.targetFor(source()); }
+    void reverse() {
+        if (plan.meeting()) return;
+        if (plan.bidirectional()) override = target();
+        else { plan = plan.reverse(); detected = plan.first(); }
+        clearResult();
+    }
     void resetDirection() { override = null; clearResult(); }
 
     // Only the current revision can publish a complete translation to the clipboard action.

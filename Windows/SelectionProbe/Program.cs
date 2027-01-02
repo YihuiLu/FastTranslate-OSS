@@ -45,7 +45,7 @@ internal sealed partial class Probe : Form
     private readonly SpeechReader voice = new();
     private readonly Func<TextAction, string, CancellationToken, Task<string>>? inlineRequest;
     private readonly Func<string, bool> copyText;
-    private readonly Func<string, bool> speakText;
+    private readonly Func<string, Language?, bool> speakText;
     private readonly Func<uint> dragSequence;
     private readonly Func<nint, Point?, Point?, Point?, CancellationToken, SelectionCapture> readSelection;
     private readonly bool useSystemVoice;
@@ -57,13 +57,6 @@ internal sealed partial class Probe : Form
     private bool Highlight => View.HighlightPreview.IsChecked == true;
     private TranslationModel Model => View.Model.SelectedIndex == 1 ? TranslationModel.Plus : TranslationModel.Flash;
     private TranslationDomain Domain => (TranslationDomain)View.Domain.SelectedIndex;
-    private TranslationDirection Direction => View.Direction.SelectedIndex switch
-    {
-        1 => TranslationDirection.ToChinese,
-        2 => TranslationDirection.ToEnglish,
-        _ => TranslationDirection.Auto
-    };
-
     internal Probe(bool resident = false, string? settingsPath = null,
         Func<TextAction, string, CancellationToken, Task<string>>? inlineRequest = null,
         Func<string, bool>? copyText = null, Func<string, bool>? speakText = null,
@@ -72,7 +65,7 @@ internal sealed partial class Probe : Form
     {
         this.inlineRequest = inlineRequest;
         this.copyText = copyText ?? CopyText;
-        this.speakText = speakText ?? voice.Toggle;
+        this.speakText = speakText == null ? voice.Toggle : (value, _) => speakText(value);
         this.dragSequence = dragSequence ?? ClipboardPreview.GetClipboardSequenceNumber;
         this.readSelection = readSelection ?? SelectionCapture.Read;
         useSystemVoice = speakText == null;
@@ -81,7 +74,6 @@ internal sealed partial class Probe : Form
         View.SourceText.TextChanged += (_, _) => ResetTranslation();
         View.Model.SelectionChanged += (_, _) => ResetTranslation();
         View.Domain.SelectionChanged += (_, _) => ResetTranslation();
-        View.Direction.SelectionChanged += (_, _) => ResetTranslation();
         View.Translate.Click += (_, _) => TranslateOrCancel();
         View.OpenCaptions.Click += (_, _) => ShowCaptions();
         View.ApiKey.Click += (_, _) => ShowSettings();
@@ -160,8 +152,8 @@ internal sealed partial class Probe : Form
         StopTranslation();
         View.ResultText.Clear();
         View.CopyResult.IsEnabled = false;
-        View.TargetLabel.Text = Direction == TranslationDirection.Auto && string.IsNullOrWhiteSpace(View.SourceText.Text)
-            ? "中英互译" : ResolvedDirection() == TranslationDirection.ToChinese ? "中文" : "英语";
+        View.TargetLabel.Text = View.Direction.SelectedIndex == 0 && !string.IsNullOrWhiteSpace(View.SourceText.Text)
+            ? $"译为{TextRoute(View.SourceText.Text).Target.Zh}" : "译文";
         View.ClearSource.IsEnabled = View.SourceText.Text.Length > 0;
         bool tooLong = View.SourceText.Text.Length > Selection.MaximumLength;
         View.Count.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, tooLong ? "Warning" : "Muted");
@@ -171,7 +163,7 @@ internal sealed partial class Probe : Form
         {
             View.ApiKey.Content = useCustom ? "兼容 API" : TranslationCredential.IsSaved ? "百炼直连" : "配置服务";
             if (tooLong) ShowMessage("原文过长，请分段输入。", true);
-            else if (View.SourceText.Text.Length > 0 && !TranslationService.NeedsNetwork(View.SourceText.Text, Direction)) ShowMessage("这段内容可以在本机处理，无需联网。");
+            else if (View.SourceText.Text.Length > 0 && !TranslationService.NeedsNetwork(View.SourceText.Text, TextRoute(View.SourceText.Text))) ShowMessage("这段内容可以在本机处理，无需联网。");
             else ShowMessage(useCustom ? $"原文将发至 {Destination}" : "服务商按量计费  ·  FastTranslate 不加价。");
         }
         catch (TranslationException error) { ShowMessage(error.Message, true); }
@@ -193,7 +185,8 @@ internal sealed partial class Probe : Form
         using var request = new CancellationTokenSource();
         try
         {
-            var network = TranslationService.NeedsNetwork(input, Direction);
+            var target = TextRoute(input);
+            var network = TranslationService.NeedsNetwork(input, target);
             if (network && (useCustom ? !customFile.IsSaved : !TranslationCredential.IsSaved))
             {
                 // Saving a key must never implicitly send a draft. / 保存密钥后不自动发送草稿。
@@ -203,7 +196,6 @@ internal sealed partial class Probe : Form
             var profile = network ? SelectedProfile() : null;
             string key = network && profile == null ? TranslationCredential.Read() : "";
             var engine = Model;
-            var target = Direction;
             pending = request;
             View.Translate.Content = "停止翻译";
             View.ApiKey.IsEnabled = false;

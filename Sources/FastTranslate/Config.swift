@@ -43,41 +43,6 @@ enum TranslationTone: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-enum TargetLanguage: String, CaseIterable, Identifiable {
-    case auto, zh, zhTW, en, ja, ko, fr, de, es, ru
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .auto: return "自动（中⇄英）"
-        case .zh: return "简体中文"
-        case .zhTW: return "繁体中文"
-        case .en: return "English"
-        case .ja: return "日本語"
-        case .ko: return "한국어"
-        case .fr: return "Français"
-        case .de: return "Deutsch"
-        case .es: return "Español"
-        case .ru: return "Русский"
-        }
-    }
-
-    var promptName: String {
-        switch self {
-        case .auto, .zh: return "简体中文"
-        case .zhTW: return "繁体中文"
-        case .en: return "英文"
-        case .ja: return "日文"
-        case .ko: return "韩文"
-        case .fr: return "法文"
-        case .de: return "德文"
-        case .es: return "西班牙文"
-        case .ru: return "俄文"
-        }
-    }
-}
-
 enum UIScale: String, CaseIterable, Identifiable {
     case small = "小"
     case medium = "中"
@@ -144,6 +109,11 @@ enum Config {
     static var triggerMode: TriggerMode {
         get { TriggerMode(rawValue: defaults.string(forKey: "triggerMode") ?? "") ?? .auto }
         set { defaults.set(newValue.rawValue, forKey: "triggerMode") }
+    }
+
+    static var sourceLanguage: TargetLanguage {
+        get { TargetLanguage(rawValue: defaults.string(forKey: "sourceLanguage") ?? "") ?? .auto }
+        set { defaults.set(newValue.rawValue, forKey: "sourceLanguage") }
     }
 
     static var targetLanguage: TargetLanguage {

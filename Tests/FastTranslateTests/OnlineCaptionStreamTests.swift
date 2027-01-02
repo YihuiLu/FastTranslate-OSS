@@ -10,6 +10,14 @@ final class OnlineCaptionStreamTests: XCTestCase {
         return try JSONDecoder().decode(RealtimeTranscription.Event.self, from: data)
     }
 
+    func testAutoOnCompletionPreservesEarlierSpeechLanguage() throws {
+        var decoder = RealtimeTranscription()
+        let part = try event("text", id: "fr", fields: ["language": "fr", "text": "Bonjour"])
+        let final = try event("completed", id: "fr", fields: ["language": "auto", "transcript": "Bonjour !"])
+        XCTAssertEqual(decoder.sentence(for: part)?.language, "fr")
+        XCTAssertEqual(decoder.sentence(for: final)?.language, "fr")
+    }
+
     func testConfirmedPrefixIsStableAndFinalOverridesStash() throws {
         var decoder = RealtimeTranscription()
         let first = try event("text", id: "one", fields: ["language": "en", "text": "", "stash": "We"])

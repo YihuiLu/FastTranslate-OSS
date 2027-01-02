@@ -210,23 +210,6 @@ enum QwenTranslation {
 
 }
 
-private extension TargetLanguage {
-    var qwenName: String {
-        switch self {
-        case .auto: return "auto"
-        case .zh: return "Chinese"
-        case .zhTW: return "Traditional Chinese"
-        case .en: return "English"
-        case .ja: return "Japanese"
-        case .ko: return "Korean"
-        case .fr: return "French"
-        case .de: return "German"
-        case .es: return "Spanish"
-        case .ru: return "Russian"
-        }
-    }
-}
-
 private extension TranslationTone {
     var qwenInstruction: String {
         switch self {

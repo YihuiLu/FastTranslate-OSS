@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -77,6 +78,60 @@ internal static class TranslationChecks
         await Reject(Translate("  "), "empty input");
         try { await Translate("text", ct: new CancellationToken(true)); throw new InvalidOperationException("Not cancelled"); }
         catch (OperationCanceledException) { Check(mock.Calls == 0, "no request after invalid input or cancellation"); }
+
+        Check(Language.All.Count == 92 && Language.Speech.Count == 27 &&
+            Language.All.DistinctBy(entry => entry.Code).Count() == 92 &&
+            Language.All.All(entry => entry.Tier is "core" or "extended" or "experimental"),
+            "shared language catalog and support tiers");
+        Check(Language.Recognized("fil-PH")?.Code == "tl" && Language.Recognized("no")?.Code == "nb" &&
+            Language.Recognized("ja-JP")?.Code == "ja" && Language.Recognized("unknown") == null,
+            "ASR codes are mapped without defaulting to English");
+        int voicePairs = 0;
+        foreach (var first in Language.Speech)
+        foreach (var second in Language.Speech.Where(x => x != first))
+        {
+            var pair = new Interpretation(InterpretationMode.Pair, first, second);
+            if (pair.Resolve("sample", first.Asr) != new LanguageRoute(first, second) ||
+                pair.Resolve("sample", second.Asr) != new LanguageRoute(second, first))
+                throw new InvalidOperationException(pair.Label);
+            voicePairs++;
+        }
+        Check(voicePairs == 702, "702 directed speech combinations route both ways using ASR metadata");
+        var fr = Language.FromCode("fr")!;
+        var de = Language.FromCode("de")!;
+        var pairTest = new Interpretation(InterpretationMode.Pair, fr, de);
+        Check(pairTest.Resolve("Bonsoir", null) == null && pairTest.Resolve("Hola", "es") == null,
+            "an ambiguous script or unrelated detected language cannot force an arbitrary direction");
+        foreach (var target in Language.All)
+        {
+            var fixedMode = new Interpretation(InterpretationMode.OneWay, fr, target);
+            var multilingual = new Interpretation(InterpretationMode.Multilingual, fr, target);
+            if (fixedMode.FixedAsr != "fr" || fixedMode.Resolve("sample", "de") != new LanguageRoute(fr, target) ||
+                multilingual.FixedAsr != null || multilingual.Resolve("sample", "de") != new LanguageRoute(de, target))
+                throw new InvalidOperationException(target.Name);
+        }
+        Check(true, "fixed and multilingual speech support 92 targets");
+        var expected = new LanguageRoute(fr, de);
+        mock.Respond = async request =>
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var fields = body.RootElement.GetProperty("translation_options");
+            if (fields.GetProperty("source_lang").GetString() != (expected.Source?.Name ?? "auto") ||
+                fields.GetProperty("target_lang").GetString() != expected.Target.Name)
+                throw new InvalidOperationException(expected.Label);
+            return Reply("Sample");
+        };
+        int routes = 0;
+        foreach (var target in Language.All)
+        foreach (Language? source in Language.All.Cast<Language?>().Append(null).Where(x => x != target))
+        {
+            expected = new LanguageRoute(source, target);
+            await TranslationService.TranslateAsync(client, "Test sentence.", "sk-test", TranslationModel.Flash, expected, default);
+            routes++;
+        }
+        Check(routes == 8464 && mock.Calls == routes, "8,372 directed text combinations plus 92 automatic-source requests");
+        Check(await TranslationService.TranslateAsync(client, "Bonjour", "", TranslationModel.Flash, new LanguageRoute(fr, fr), default)
+            == "Bonjour" && mock.Calls == routes, "same-language meeting segments avoid paid calls");
 
         mock.Respond = async request =>
         {
