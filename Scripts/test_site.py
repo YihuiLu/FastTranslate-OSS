@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "Site"
-BASE = "https://blog.yifeilu.cn/fasttranslate/"
+BASE = "https://translate.maker3dtech.com/"
 RELEASES = "https://github.com/YihuiLu/FastTranslate-OSS/releases/download/"
 
 
@@ -49,8 +49,25 @@ class SiteTests(unittest.TestCase):
         js = (SITE / "main.js").read_text(encoding="utf-8")
         for asset in re.findall(r"url\((assets/[^)]+)\)", css):
             self.assertTrue((SITE / asset).is_file(), asset)
-        for image in re.findall(r'"((?:mac|android|windows)-[a-z-]+)"', js):
-            self.assertTrue((SITE / "assets" / (image + ".webp")).is_file(), image)
+
+    def test_demo_chapters(self):
+        html = (SITE / "index.html").read_text(encoding="utf-8")
+        js = (SITE / "main.js").read_text(encoding="utf-8")
+        keys = re.findall(r'data-view="(\w+)"', html)
+        self.assertEqual(len(keys), 4)
+        previous = 0
+        for key in keys:
+            scene = re.search(rf'^    {key}: \[(.+)\]', js, re.MULTILINE)
+            self.assertIsNotNone(scene, key)
+            parts = re.findall(r'"([^"]+)"', scene.group(1))
+            self.assertTrue((SITE / "assets" / (parts[4] + ".webp")).is_file())
+            start, end = map(float, parts[-1].split(","))
+            self.assertLessEqual(previous, start)
+            self.assertLess(start, end)
+            self.assertLessEqual(end, 30)
+            if key == keys[0]:
+                self.assertIn("#t=" + parts[-1], html)
+            previous = end
 
     def test_release_and_demo(self):
         home = (SITE / "index.html").read_text(encoding="utf-8")

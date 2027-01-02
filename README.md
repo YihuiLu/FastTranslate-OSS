@@ -2,7 +2,7 @@
 
 # ![FastTranslate · 开源 AI 同传，支持 macOS、Android 和 Windows](Docs/Media/hero-zh.webp)
 
-[产品官网](https://blog.yifeilu.cn/fasttranslate/)　·　[看 30 秒演示](https://blog.yifeilu.cn/fasttranslate/fasttranslate-1.2-demo.mp4)　·　[三分钟上手](https://blog.yifeilu.cn/fasttranslate/guide/)　·　[按会议时长估算费用](https://blog.yifeilu.cn/fasttranslate/#prices)
+[产品官网](https://translate.maker3dtech.com/)　·　[看 30 秒演示](https://translate.maker3dtech.com/fasttranslate-demo-2.mp4)　·　[三分钟上手](https://translate.maker3dtech.com/guide/)　·　[按会议时长估算费用](https://translate.maker3dtech.com/#prices)
 
 **FastTranslate** 是一款免费开源的翻译工具，支持 [AI 会议同传](#ai-会议同传)、[视频即时翻译](#视频即时翻译)、[面对面翻译](#面对面翻译)、[划词翻译](#划词翻译)和[会议记录与总结](#会议记录与总结)。
 

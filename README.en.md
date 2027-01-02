@@ -2,7 +2,7 @@
 
 # ![FastTranslate · Open-source live translation for macOS, Android and Windows](Docs/Media/hero-en.webp)
 
-[Website](https://blog.yifeilu.cn/fasttranslate/) · [30-second demo](https://blog.yifeilu.cn/fasttranslate/fasttranslate-1.2-demo.mp4) · [Three-minute guide](https://blog.yifeilu.cn/fasttranslate/guide/) · [Cost calculator](https://blog.yifeilu.cn/fasttranslate/#prices) (in Chinese)
+[Website](https://translate.maker3dtech.com/) · [30-second demo](https://translate.maker3dtech.com/fasttranslate-demo-2.mp4) · [Three-minute guide](https://translate.maker3dtech.com/guide/) · [Cost calculator](https://translate.maker3dtech.com/#prices) (in Chinese)
 
 **FastTranslate is a free, open-source translation app.** Follow [meetings](#live-meeting-translation) and [videos](#live-video-subtitles) with bilingual captions, [talk face to face](#face-to-face-translation), [translate selected text](#translate-selected-text) and [look up what you agreed to](#meeting-transcripts-and-summaries).
 

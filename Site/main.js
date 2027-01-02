@@ -7,18 +7,34 @@ function setupDemo() {
   const modal = find("#player");
   const video = modal.querySelector("video");
   if (!modal.showModal) return;
-  find("#play").onclick = event => {
+  let end = Infinity;
+  const play = event => {
     event.preventDefault();
+    const fragment = event.currentTarget.hash;
+    const [start, stop] = fragment.slice(3).split(",").map(Number);
+    end = stop ?? Infinity;
     modal.showModal();
     document.body.style.overflow = "hidden";
+    video.currentTime = start || 0;
     video.play().catch(() => { video.controls = true; });
   };
+  find("#play").onclick = play;
+  find("#clip").onclick = play;
+  video.ontimeupdate = () => {
+    if (video.currentTime >= end - 0.3) {
+      video.pause();
+      if (video.currentTime >= end) video.currentTime = end - 0.2;
+      end = Infinity;
+    }
+  };
+  all(".videoLinks a").forEach(link => link.onclick = () => modal.close());
   find("#stop").onclick = () => modal.close();
   modal.onclick = event => {
     if (event.target === modal) modal.close();
   };
   modal.onclose = () => {
     document.body.style.overflow = "";
+    end = Infinity;
     video.pause();
     video.currentTime = 0;
   };
@@ -26,16 +42,18 @@ function setupDemo() {
 
 function setupScenes() {
   const scenes = {
-    meeting: ["Mac · Windows", "周五发货，还是周五到货？", "会议中同时采集麦克风和电脑声音。原话与译文逐句对照，听到日期和数量时，随时回看确认。", "Mac 客户端截图 · 示例对话", "mac-conversation", "会议中的原文和双语字幕"],
-    media: ["Mac · Windows", "没有字幕的视频，也能跟上", "选择电脑声音，打开悬浮字幕。把字幕放到画面下方，边听原声边读译文。", "Windows 悬浮字幕截图 · 背景为示意图", "windows-minimal", "视频画面上的双语悬浮字幕"],
-    talk: ["Android · Mac · Windows", "当面聊，把手机放在中间", "打开麦克风，说一句，等对方看完译文再回答。谈交期、问路线，都能随时翻回上一句。", "Android 客户端截图 · 示例对话", "android-conversation", "手机上的双语对话记录"],
-    select: ["Mac · Windows", "读邮件，选中一句就能翻译", "鼠标划选文字，点工具条里的「翻译」，译文就出现在原文旁边。也可以总结、解释、复制或朗读。", "Mac 划词气泡 · 示例邮件", "mac-select-result", "邮件选区下方的快递单号译文"]
+    meeting: ["Mac · Windows", "周五发货，还是周五到货？", "打开会议同传，同时听电脑声音和麦克风。把原话和译文逐句对照，回看日期、数量和交货条件。", "Mac 客户端截图 · 示例对话", "mac-conversation", "会议中的原文和双语字幕", "会议同传", "2.75,8"],
+    media: ["Mac · Windows", "网课没字幕，也能跟上讲解", "选电脑声音，打开悬浮字幕，把字幕放到画面下方。老师讲到新概念，边听原声边看中文。", "课程和悬浮字幕示意", "course-demo", "老师演示直角，画面下方显示中英双语字幕", "视频翻译", "8,12.6"],
+    talk: ["Android · Mac · Windows", "出国问路，听懂对方的回答", "打开麦克风，轮流说话。问一句「去车站走哪个出口」，把英文给对方看，再读对方回答的中文翻译。", "Android 界面 · 示例对话", "travel-demo", "车站问路对话，译文是走 B 出口", "面对面翻译", "12.6,17.3"],
+    select: ["Mac · Windows", "读外文邮件，选中一句就能翻译", "在邮件或文档里划选文字，点工具条里的「翻译」，就在原文旁边看译文。也可以总结、解释、复制或朗读。", "Mac 划词气泡 · 示例邮件", "mac-select-result", "邮件选区下方的快递单号译文", "划词翻译", "17.3,21.6"]
   };
   const buttons = all("[data-view]");
   buttons.forEach(button => button.onclick = () => {
     const key = button.dataset.view;
     buttons.forEach(item => item.setAttribute("aria-pressed", item === button));
-    const [devices, scene, example, sampleSource, image, alt] = scenes[key];
+    const [devices, scene, example, sampleSource, image, alt, title, interval] = scenes[key];
+    find("#clip").hash = "t=" + interval;
+    find("#clip").textContent = "▶ 看" + title + "演示";
     for (const [id, text] of Object.entries({ devices, scene, example, sampleSource })) {
       find("#" + id).textContent = text;
     }
