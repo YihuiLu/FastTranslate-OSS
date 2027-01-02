@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,8 @@ using Whisper.net.LibraryLoader;
 using Whisper.net.Logger;
 
 namespace FastTranslate.Windows;
+
+internal enum SpeechStartup { Checking, LoadingGpu, LoadingCpu, WarmingGpu, WarmingCpu, CpuFallback }
 
 // Isolate driver failures and unload all native/GPU memory at the end of the session.
 // 隔离驱动故障，会话结束时释放所有原生内存和显存。
@@ -41,9 +44,10 @@ internal sealed class LocalSpeechWorker : IDisposable
     }
 
     internal static async Task<LocalSpeechWorker> StartAsync(LocalSpeechModel model, TranslationDirection direction,
-        bool cpu, CancellationToken token, string? executable = null)
+        bool cpu, CancellationToken token, string? executable = null, Action<SpeechStartup>? progress = null)
     {
         if (!model.Installed) throw new TranslationException(InvalidModel);
+        bool requestedGpu = !cpu;
         cpu |= NeedsPortableCpu;
         while (true)
         {
@@ -52,8 +56,16 @@ internal sealed class LocalSpeechWorker : IDisposable
             try
             {
                 worker = new(executable ?? Environment.ProcessPath!, model, direction, cpu);
-                var ready = await worker.process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(75), token);
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(75));
+                progress?.Invoke(cpu && requestedGpu ? SpeechStartup.CpuFallback : SpeechStartup.Checking);
+                var ready = await worker.process.StandardOutput.ReadLineAsync().WaitAsync(deadline.Token);
                 if (ready == "invalid") throw new TranslationException(InvalidModel);
+                if (ready != "loading") throw new IOException();
+                progress?.Invoke(cpu ? SpeechStartup.LoadingCpu : SpeechStartup.LoadingGpu);
+                if (await worker.process.StandardOutput.ReadLineAsync().WaitAsync(deadline.Token) != "warming") throw new IOException();
+                progress?.Invoke(cpu ? SpeechStartup.WarmingCpu : SpeechStartup.WarmingGpu);
+                ready = await worker.process.StandardOutput.ReadLineAsync().WaitAsync(deadline.Token);
                 if (ready != (cpu ? "CPU" : "Vulkan")) throw new IOException();
                 worker.Backend = cpu ? "CPU" : "GPU · Vulkan";
                 return worker;
@@ -110,6 +122,23 @@ internal sealed class LocalSpeechWorker : IDisposable
             .Append(AppContext.BaseDirectory).First(dir => files.All(file => File.Exists(Path.Combine(dir, relative, file))));
     }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int LCMapStringEx(string locale, uint flags, string source, int sourceLength,
+        [Out] char[]? destination, int destinationLength, nint version, nint reserved, nint sort);
+
+    internal static string TranscriptText(string text, string? language)
+    {
+        // Windows NLS converts Chinese output only. Preserve other languages, identifiers and digits.
+        // 仅用 Windows NLS 转换识别为中文的片段，保留其他语言、标识及数字。
+        if (language != "zh" || text.Length == 0) return text;
+        const uint simplifiedChinese = 0x02000000;
+        int length = LCMapStringEx("zh-CN", simplifiedChinese, text, text.Length, null, 0, 0, 0, 0);
+        if (length <= 0) return text;
+        var mapped = new char[length];
+        int written = LCMapStringEx("zh-CN", simplifiedChinese, text, text.Length, mapped, length, 0, 0, 0);
+        return written > 0 ? new string(mapped, 0, written) : text;
+    }
+
     // The child accepts only pinned, read-locked models and PCM from its parent. No provider or credential access.
     // 子进程只接收固定校验值且加读锁的模型和父进程的 PCM，不接触服务商及密钥。
     internal static async Task<int> RunAsync(string[] args)
@@ -124,6 +153,7 @@ internal sealed class LocalSpeechWorker : IDisposable
             using var file = File.OpenRead(path);
             if (model == null || !model.Matches(file)) { await output.WriteLineAsync("invalid"); return 2; }
 
+            await output.WriteLineAsync("loading");
             bool gpu = args[1] == "vulkan", usingGpu = false;
             var library = gpu ? RuntimeLibrary.Vulkan : NeedsPortableCpu ? RuntimeLibrary.CpuNoAvx : RuntimeLibrary.Cpu;
             RuntimeOptions.LibraryPath = Path.Combine(RuntimeRoot(library), "whisper.dll");
@@ -141,26 +171,34 @@ internal sealed class LocalSpeechWorker : IDisposable
                 TranslationDirection.ToEnglish => builder.WithLanguage("zh"),
                 _ => builder.WithLanguageDetection()
             };
-            using var decoder = builder.Build();
+            // This worker decodes one chunk at a time. Avoid creating a native thread per partial result.
+            // 独立进程按顺序解码，避免每个临时结果都新建原生线程。
+            var text = new StringBuilder();
+            using var decoder = builder.WithSegmentEventHandler(result =>
+                text.Append(TranscriptText(result.Text, result.Language))).Build();
+            await output.WriteLineAsync("warming");
             // Compile shaders before starting capture to avoid a queue spike on the first spoken sentence.
             // 开始收音前完成着色器编译，避免首次识别时音频队列积压。
-            await foreach (var _ in decoder.ProcessAsync(new float[16000])) { }
+            decoder.Process(new float[16000]);
             if (gpu && !usingGpu) return 3;
             await output.WriteLineAsync(gpu ? "Vulkan" : "CPU");
             using var input = Console.OpenStandardInput();
+            // Reuse buffers across partial and final decodes to avoid large-object heap churn.
+            // 临时和最终识别共用缓冲区，避免长时间会议中频繁分配大对象。
             var prefix = new byte[4];
+            var pcm = new byte[MaxBytes];
+            var samples = new float[MaxBytes / 2];
             while (true)
             {
                 await input.ReadExactlyAsync(prefix);
                 int size = BitConverter.ToInt32(prefix);
                 if (size is <= 0 or > MaxBytes || size % 2 != 0) return 4;
-                var pcm = new byte[size];
-                await input.ReadExactlyAsync(pcm);
-                var samples = new float[Math.Max(16000, size / 2)];
-                for (int i = 0; i < pcm.Length; i += 2) samples[i / 2] = BitConverter.ToInt16(pcm, i) / 32768f;
-                var text = new StringBuilder();
-                await foreach (var result in decoder.ProcessAsync(samples))
-                    text.Append(result.Text);
+                await input.ReadExactlyAsync(pcm.AsMemory(0, size));
+                int count = Math.Max(16000, size / 2);
+                for (int i = 0; i < size; i += 2) samples[i / 2] = BitConverter.ToInt16(pcm, i) / 32768f;
+                Array.Clear(samples, size / 2, count - size / 2);
+                text.Clear();
+                decoder.Process(samples.AsSpan(0, count));
                 await output.WriteLineAsync(JsonSerializer.Serialize(text.ToString().Trim()));
             }
         }

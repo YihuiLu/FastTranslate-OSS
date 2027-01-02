@@ -1,11 +1,40 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Windows.Automation;
 using FastTranslate.Windows;
 
 internal static partial class Program
 {
+    private static void CheckSelectionPath()
+    {
+        // Replay a list nested inside a focused scroll pane, then its outer document.
+        // 重放焦点滚动区域内的嵌套列表，文档在其上方多级祖先。
+        static SelectionPath.Step Replay(int depth, int focus, ControlType hit)
+        {
+            var path = new SelectionPath();
+            for (int i = 0; i < depth; i++)
+            {
+                var kind = i == 0 ? hit : i == 1 ? ControlType.List : ControlType.Group;
+                var step = path.Visit(kind, i == focus);
+                if (step == SelectionPath.Step.Stop) return step;
+                if (i >= 10 && step != SelectionPath.Step.SkipContainer)
+                    throw new System.InvalidOperationException("Unexpected deep container read");
+            }
+            return path.Visit(ControlType.Document, false);
+        }
+        Check(Replay(21, 5, ControlType.ListItem) == SelectionPath.Step.CheckRange,
+            "nested code list requires selected document geometry");
+        Check(Replay(21, -1, ControlType.ListItem) == SelectionPath.Step.Stop,
+            "unfocused deep document cannot reuse another pane selection");
+        Check(Replay(21, 5, ControlType.Button) == SelectionPath.Step.Stop,
+            "drag on a button does not climb to a distant document");
+        Check(Replay(60, 5, ControlType.Text) == SelectionPath.Step.Stop,
+            "deep ancestor search is bounded");
+    }
+
     private static void CheckHighlight()
     {
+        CheckSelectionPath();
         // Pure geometry checks with synthetic bars. No screen capture, fonts or OCR.
         // 仅用合成色块和短线检查几何范围，不截屏、不加载字体、不调用文字识别。
         const int width = 160, height = 72;

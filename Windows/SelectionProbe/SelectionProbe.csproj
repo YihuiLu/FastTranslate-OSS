@@ -12,6 +12,7 @@
     <ApplicationIcon>Assets/FastTranslate.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../Quality/v1/cases.json" LogicalName="FastTranslate.Windows.TranslationCases.json" />
     <EmbeddedResource Include="$(DistributionNotices)" LogicalName="FastTranslate.Windows.Notices.txt" Condition="'$(DistributionNotices)' != ''" />
     <None Include="../../LICENSE;../../NOTICE;../../THIRD_PARTY_NOTICES.md"
           Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" Condition="'$(DistributionNotices)' == ''" />

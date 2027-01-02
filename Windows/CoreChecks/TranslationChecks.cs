@@ -132,6 +132,7 @@ internal static class TranslationChecks
         }
         mock.Respond = _ => throw new HttpRequestException("sensitive sk-test");
         await Reject(Translate("Ready"), "sanitized network failure");
+        await CheckCodeAndGlossary(client, mock, Check);
         Console.WriteLine($"{passed} translation checks passed.");
 
         passed = 0;
@@ -265,6 +266,68 @@ internal static class TranslationChecks
         await Reject(TranslationService.TranslateAsync(client, "Hello", "", TranslationModel.Flash,
             TranslationDirection.Auto, default, profile), "custom redirect rejected");
         Console.WriteLine($"{passed} service and cost checks passed.");
+    }
+
+    private static async Task CheckCodeAndGlossary(HttpClient client, Mock mock, Action<bool, string> check)
+    {
+        const string statement = "import ctypes as c";
+        int prior = mock.Calls;
+        async Task<string> Run(string text, TranslationGlossary? glossary = null, CompatibleProfile? profile = null)
+            => await TranslationService.TranslateAsync(client, text, "sk-test", TranslationModel.Flash,
+                TranslationDirection.Auto, default, profile, glossary: glossary);
+        check(!TranslationService.NeedsNetwork(statement) &&
+            await Run(statement) == "导入 ctypes 模块，并用 c 作为它的别名。", "code meaning preserves module and alias");
+        check((await Run("from os.path import join as concat")).Contains("从 os.path 模块导入 join，并用 concat") &&
+            (await Run("import numpy as np\nfrom pathlib import Path")).Contains("np 作为它的别名。\n从 pathlib 模块导入 Path。"),
+            "from imports and multi-line aliases");
+        check(await Run(" [微笑] `import sys as S` 🙂") == " [微笑] 导入 sys 模块，并用 S 作为它的别名。 🙂" &&
+            prior == mock.Calls, "code meaning stays local and preserves adjacent emoji");
+        check(TranslationService.NeedsNetwork(statement, TranslationDirection.ToEnglish)
+            && TranslationService.NeedsNetwork("import records as a spreadsheet")
+            && TranslationService.NeedsNetwork("import records")
+            && TranslationService.NeedsNetwork("import abc as a; run()"), "ordinary prose, explicit English and mixed code are not local imports");
+        const string code = "const status = await loadData();";
+        mock.Respond = async request =>
+        {
+            using var data = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var root = data.RootElement;
+            var options = root.GetProperty("translation_options");
+            check(root.GetProperty("model").GetString() == "qwen-mt-flash"
+                && options.GetProperty("tm_list").GetArrayLength() > 0 &&
+                options.GetProperty("domains").GetString()!.Contains("source code"), "code examples use selected MT model");
+            return Reply("等待 loadData() 完成，将结果赋给常量 status。");
+        };
+        check((await Run(code)).Contains("常量 status"), "code sample translation");
+        mock.Respond = _ => Task.FromResult(Reply(code));
+        try { await Run(code); throw new InvalidOperationException("code echo accepted as translation"); }
+        catch (TranslationException e) { check(e.Message.Contains("解释"), "code echo offers explanation without a second charge"); }
+
+        var terms = TranslationGlossary.Parse("optical axis = 光轴\nRAM = 内存\nPrototype = 样机");
+        foreach (string invalid in new[] { "source", "= target", "x=y=z", "a=甲\nA=乙", "x=甲\ny=甲", "⟦E1⟧=标记" })
+        {
+            try { TranslationGlossary.Parse(invalid); throw new InvalidOperationException("invalid glossary saved"); }
+            catch (TranslationException) { check(true, "reject invalid or ambiguous glossary"); }
+        }
+        mock.Respond = async request =>
+        {
+            using var data = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var options = data.RootElement.GetProperty("translation_options");
+            var entries = options.GetProperty("terms");
+            check(entries.GetArrayLength() == 2 && !options.TryGetProperty("tm_list", out _)
+                && entries[0].GetProperty("source").GetString() == "⟦E1⟧"
+                && entries[1].GetProperty("target").GetString() == "光轴", "match whole terms, keep emoji markers and exclude unused terms");
+            return Reply("检查光轴。\n⟦E1⟧\n见图。");
+        };
+        check(await Run("Check Optical Axis.[微笑]See diagram.", terms) == "检查光轴。[微笑]见图。", "domain terms and emoji coexist");
+        mock.Respond = async request =>
+        {
+            using var data = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var system = data.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
+            check(system.Contains("optical axis") && !system.Contains("Prototype") && !system.Contains("RAM"),
+                "compatible requests receive only matched reverse glossary data");
+            return Reply("Adjust the optical axis.");
+        };
+        await Run("调整光轴。", terms, new CompatibleProfile("https://example.org/v1/chat/completions", "sample", "dedicated-test"));
     }
 
     private sealed class Mock : HttpMessageHandler

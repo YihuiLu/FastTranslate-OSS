@@ -1,4 +1,8 @@
-﻿param([string] $Output = (Join-Path $PSScriptRoot '..\build\windows-setup'))
+﻿param(
+    [string] $Output = (Join-Path $PSScriptRoot '..\build\windows-setup'),
+    [ValidatePattern('\A[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*\z')]
+    [string] $PreviewVersion
+)
 
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'SelectionProbe\SelectionProbe.csproj'
@@ -12,6 +16,12 @@ $notices = Join-Path $Output 'ThirdPartyNotices.txt'
 $flags = @('-r','win-x64',"-p:ArtifactsPath=$work",'-p:SelfContained=true','-p:PublishSingleFile=true',
     '-p:EnableSourceControlManagerQueries=false','-p:IncludeSourceRevisionInInformationalVersion=false',
     '-p:PublishRepositoryUrl=false','-p:RepositoryUrl=','-p:SourceRevisionId=')
+# An opt-in preview gets its own install path without changing the shared release version.
+# 单独试用包使用独立的版本目录，三端公开版版本号保持不变。
+if ($PreviewVersion) {
+    $version = $PreviewVersion
+    $flags += "-p:Version=$version"
+}
 dotnet restore $project @flags
 if ($LASTEXITCODE) { throw 'Restore failed' }
 $assets = Get-Content -Raw (Join-Path $work 'obj\SelectionProbe\project.assets.json') | ConvertFrom-Json

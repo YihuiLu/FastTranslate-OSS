@@ -85,7 +85,7 @@
                     </DockPanel>
                 </Border>
                 <Border Style="{DynamicResource PanelFrame}" Margin="0,0,0,8" Padding="6,3">
-                    <StackPanel>
+                    <StackPanel x:Name="LocalSlot">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <CheckBox x:Name="LocalMode" Content="在这台电脑上识别语音" Tag="开启混合模式，声音不离开电脑"/>
@@ -152,8 +152,17 @@
             </DockPanel>
             <Border Grid.Row="1" ClipToBounds="True" Padding="10,0,10,8">
                 <Grid>
-                    <TextBlock x:Name="Empty" Text="正在聆听，识别后会在这里显示字幕" Foreground="{DynamicResource Muted}"
-                               VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="15"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="Empty" Text="正在聆听，识别后会在这里显示字幕" Foreground="{DynamicResource Muted}"
+                                   TextAlignment="Center" TextWrapping="Wrap" FontSize="15"/>
+                        <StackPanel x:Name="Preparing" Visibility="Collapsed">
+                            <ProgressBar x:Name="StartupProgress" Width="270" Height="5" Margin="0,14"
+                                         Foreground="{DynamicResource Accent}" Background="{DynamicResource Track}" BorderThickness="0"/>
+                            <TextBlock x:Name="StartupTime" Style="{DynamicResource Caption}" TextAlignment="Center"/>
+                            <TextBlock Text="首次加载可能需要几十秒，可随时取消。" TextAlignment="Center"
+                                       Style="{DynamicResource Caption}" Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
                     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
                         <StackPanel x:Name="Feed" Margin="28,2" MaxWidth="900"/>
                     </ScrollViewer>

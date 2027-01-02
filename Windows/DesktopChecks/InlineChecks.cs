@@ -235,6 +235,22 @@ internal static partial class Program
                 await Task.Delay(180);
                 Check(Current() == null && requests.IsEmpty, "paused automatic mode ignores drag");
                 Check(Native.GetForegroundWindow() == owner, "inline operations preserve the original foreground window");
+
+                // Substitute only the captured text. Use the real toolbar and local translation path.
+                // 只替换读取到的选区，使用真实工具条和本机翻译流程。
+                const string code = "import ctypes as c";
+                using var local = new Probe(readSelection: (_, _, _, _, _) => new SelectionCapture(Selection.Validate(code), bounds));
+                _ = local.Handle;
+                local.View.ToolbarMode.IsChecked = true;
+                local.ObservePointer(owner, start, true, Forms.Keys.None);
+                local.ObservePointer(owner, end, false, Forms.Keys.None);
+                await Until(() => Current()?.SourceText == code, "code opens the selection toolbar");
+                var bubble = Current()!;
+                bubble.Perform(TextAction.Translate);
+                await Until(() => !bubble.Busy, "local code translation finished");
+                Check(bubble.Visible && !bubble.HasError && bubble.OutputText == "导入 ctypes 模块，并用 c 作为它的别名。"
+                    && !local.Visible && Native.GetForegroundWindow() == owner, "show the import meaning in place without taking focus");
+                local.PauseSelection(true);
             }
             catch (Exception error) { failure = error; }
             finally { releaseFirst.TrySetResult(); loop.ExitThread(); }

@@ -52,12 +52,51 @@ internal static partial class Program
             view.Domain.SelectedIndex = 2;
             Press(view.OpenSettings);
             Check(view.Services.IsVisible && view.LocalRecognition.IsChecked != true && !view.Support.IsEnabled, "cloud default with inactive sponsorship");
+            Press(view.ModelsTab);
+            var controls = form.Captions!;
+            Check(view.Models.IsVisible && controls.LocalPanel.IsVisible && view.ModelHost.Content == controls.LocalPanel
+                && view.LocalRecognition.IsChecked != true && !controls.Running && !ResidentSettings.Load(settings).LocalRecognition,
+                "model management opens without changing recognition or starting capture");
+            controls.Device.SelectedIndex = 1;
+            controls.SpeechModel.SelectedIndex = 1;
+            Check(ResidentSettings.Load(settings) is { UseCpu: true, SpeechModel: 1 }
+                && view.LocalSummary.Text.Contains("Small"), "settings model picker and CPU persist and update");
+            Press(view.ServicesTab);
+            Check(view.ModelHost.Content == null && !controls.LocalPanel.IsVisible, "model control returns to captions");
+            Press(view.UseHybrid);
+            Check(view.LocalRecognition.IsChecked == true && controls.LocalMode.IsChecked == true &&
+                ResidentSettings.Load(settings) is { LocalRecognition: true, UseCompatible: true },
+                "hybrid preserves active text provider and prepares local captions");
+            Press(view.ModelsTab);
+            view.OnlyText.IsChecked = true;
+            Check(controls.TranscribeOnly && ResidentSettings.Load(settings).TranscribeOnly, "offline setting shares caption state");
+            view.OnlyText.IsChecked = false;
+            view.LocalRecognition.IsChecked = false;
+            Press(view.AudioTab);
+            view.AudioIdle.SelectedIndex = 1;
+            view.AudioSave.IsChecked = true;
+            view.AudioDrafts.IsChecked = true;
+            Check(controls.Idle.SelectedIndex == 1 && controls.Drafts.IsChecked == true && controls.Archive.IsChecked == true
+                && ResidentSettings.Load(settings) is { IdleMinutes: 1, SaveMeetings: true, CaptionDrafts: true },
+                "caption preferences bound across audio page");
+            Press(view.SelectionTab);
+            view.EditTrigger.SelectedIndex = 1;
+            Check(view.ToolbarMode.IsChecked == true && ResidentSettings.Load(settings).Drag, "trigger editable without leaving settings");
+            view.EditTrigger.SelectedIndex = 0;
+            Press(view.ProfilesTab);
+            view.Scenario.SelectedIndex = 1;
+            Check(view.Domain.SelectedIndex == 1 && controls.Domain.SelectedIndex == 1 && view.Glossary.IsVisible,
+                "shared translation domain and glossary page");
+            view.Scenario.SelectedIndex = 2;
+            Press(view.ServicesTab);
             Press(view.PlanSetup);
             Check(view.SettingsPage.IsVisible && view.Provider.SelectedIndex == 1 && view.Address.Text == api &&
                   view.CustomKey.Password.Length == 0 && view.CustomFields.IsVisible, "saved compatible configuration never reveals the key");
+            Check(view.CheckText.IsEnabled, "saved active endpoint can be tested");
             view.CustomKey.Password = "new-fake-test";
+            Check(!view.CheckText.IsEnabled, "pending credential cannot run a test with old credentials");
             view.Address.Text = "https://example.org/another/chat/completions";
-            Check(view.CustomKey.Password.Length == 0, "address edits clear pending credential");
+            Check(view.CustomKey.Password.Length == 0 && !view.CheckText.IsEnabled, "address edits clear pending credential and suspend testing");
             view.CustomKey.Password = "test-only";
             view.Provider.SelectedIndex = 2;
             Check(view.Address.IsReadOnly && view.Address.Text == CompatibleProfile.DeepSeek &&
@@ -66,10 +105,26 @@ internal static partial class Program
             view.Provider.SelectedIndex = 3;
             Check(view.ApiModel.Text == CompatibleProfile.SiliconFlowModel && view.Address.Text == CompatibleProfile.SiliconFlow,
                 "SiliconFlow preset isolated");
+            Press(view.VoiceTab);
+            Check(view.VoicePane.IsVisible && !view.KeyPane.IsVisible && view.CustomKey.Password.Length == 0, "speech pane clears secrets");
+            Press(view.TasksTab);
+            Check(view.TasksPane.IsVisible && view.TasksHeader.Text.Contains("example.org")
+                && view.SpeechEngine.Visibility == Visibility.Collapsed, "task settings reflect saved endpoint only");
+            Press(view.BailianTab);
+            Check(view.BailianAccount.IsVisible && !view.CustomFields.IsVisible && view.Provider.SelectedIndex == 0 && !view.CheckText.IsEnabled,
+                "inspect Bailian settings without switching providers");
             Press(view.CompareTab);
+            Check(view.SampleCount.Text == "1 / 12" && !view.PrevSample.IsEnabled && view.CompareSource.Text.StartsWith("API"),
+                "shared benchmark sample set loads offline");
+            var original = view.CompareSource.Text;
+            Press(view.NextSample);
+            Check(view.SampleCount.Text == "2 / 12" && view.CompareSource.Text != original &&
+                view.SampleReference.Text.Contains(original), "sample preview switches translation direction");
+            Press(view.PrevSample);
             Check(view.CompareInfo.Text.Contains("example.org") && view.ResultB.Text == "test-model", "unsaved preset does not redirect test");
             Press(view.OpenCost);
             var cost = (CostSurface)view.Costs.Content;
+            Check(view.SettingsPage.IsVisible && view.Estimate.IsVisible && cost.IsVisible, "cost estimate keeps settings sidebar");
             Check(cost.Scope.Text.Contains("另计") && cost.Total.Text.EndsWith("1.19", StringComparison.Ordinal) && cost.Translation.Text == "另计",
                 "calculator discloses compatible costs excluded");
             Press(view.OpenSettings);
@@ -125,6 +180,8 @@ internal static partial class Program
             Check(view.Viewport.IsVisible && view.SourceText.Text == "my unsent text" && view.ResultText.Text == "" &&
                 view.CustomLabel.Text.Contains("example.org"), "navigation preserves draft without sending it");
             Press(view.OpenSettings);
+            Press(view.AboutTab);
+            Check(view.SourceLink.IsVisible && !view.Support.IsEnabled, "project links and donations placeholder");
             Press(view.AppearanceTab);
             Press(view.ShowWelcome);
             Press(view.Demo);
@@ -132,6 +189,19 @@ internal static partial class Program
             form.ExitApplication();
             Check(ResidentSettings.Load(settings).HideOriginal && !File.ReadAllText(settings).Contains(token),
                 "display preference survives without plain credentials");
+            string cloudSettings = Path.Combine(folder.FullName, "cloud.json");
+            using var cloud = new Probe(true, cloudSettings);
+            cloud.ShowMainWindow();
+            Press(cloud.View.OpenSettings);
+            Press(cloud.View.PlanTasks);
+            cloud.View.TextEngine.SelectedIndex = 1;
+            Check(cloud.View.Model.SelectedIndex == 1 && cloud.Captions!.Engine.SelectedIndex == 0,
+                "text model controls independent of caption model");
+            cloud.View.SpeechEngine.SelectedIndex = 1;
+            Check(ResidentSettings.Load(cloudSettings) is { CaptionModel: 1, Model: 1 }, "task-specific model persisted");
+            Press(cloud.View.ServicesTab);
+            Check(cloud.View.PlanText.Text.Contains("Plus"), "plan shows the current caption model");
+            cloud.ExitApplication();
             profileStore.Remove();
             Check(!profileStore.IsSaved, "compatible profile removed");
         }

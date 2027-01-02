@@ -58,14 +58,52 @@ internal sealed class TextSource(AutomationElement element) : ISelectionSource
 
     public string GetText(int maximum) => ranges![0].GetText(maximum);
 
+    public bool Matches(Point? start, Point end, int dpi)
+    {
+        if (ranges is not { Length: 1 }) return false;
+        var boxes = ranges[0].GetBoundingRectangles();
+        if (boxes.Length == 0) return false;
+        // Some providers include a one-pixel caret from the next line in an otherwise complete range.
+        // 部分控件在整行选区末尾额外返回下一行的一像素插入符。
+        int tail = boxes.Length - 1;
+        if (tail > 0 && boxes[tail].Width <= 1 && boxes[tail].Top >= boxes[tail - 1].Bottom) tail--;
+        return Bounds(boxes[0]) is Rectangle first && Bounds(boxes[tail]) is Rectangle last
+            && Selection.MatchesTextRange(first, last, start, end, dpi);
+    }
+
     public Rectangle? Anchor()
     {
         if (ranges is not { Length: 1 }) return null;
         var boxes = ranges[0].GetBoundingRectangles();
-        if (boxes.Length == 0) return null;
-        var box = boxes[^1];
+        return boxes.Length == 0 ? null : Bounds(boxes[^1]);
+    }
+
+    private static Rectangle? Bounds(System.Windows.Rect box)
+    {
         if (box.IsEmpty || !double.IsFinite(box.X + box.Y + box.Width + box.Height)) return null;
         return new Rectangle((int)box.X, (int)box.Y, (int)box.Width, (int)box.Height);
+    }
+}
+
+// Climb only the original hit branch. A deeply nested list or code block can delegate to its document.
+// 只沿命中控件的父链向上查找，深层列表和代码块可能只在上层文档提供选区。
+internal sealed class SelectionPath
+{
+    internal enum Step { Read, SkipContainer, CheckRange, Stop }
+    private int depth;
+    private bool hasFocus;
+    private bool containersOnly = true;
+
+    internal Step Visit(ControlType kind, bool focused)
+    {
+        if (++depth > 48) return Step.Stop;
+        hasFocus |= focused;
+        bool boundary = kind == ControlType.Edit || kind == ControlType.Document;
+        containersOnly &= boundary || kind == ControlType.Text || kind == ControlType.List ||
+            kind == ControlType.ListItem || kind == ControlType.Group || kind == ControlType.Pane || kind == ControlType.Custom;
+        if (depth <= 10) return Step.Read;
+        if (!containersOnly || (boundary && !hasFocus)) return Step.Stop;
+        return boundary ? Step.CheckRange : Step.SkipContainer;
     }
 }
 
@@ -127,7 +165,7 @@ internal readonly record struct SelectionCapture(Selection Selection, Rectangle?
                 if (start == null || !BelongsTo(start, owner, process)) return Rejected(ReadStatus.FocusChanged);
             }
 
-            var capture = ReadNearest(start, owner, process);
+            var capture = ReadNearest(start, focus, owner, process, gestureStart, point, token);
             if (capture.Selection.Status == ReadStatus.Unavailable && owner == Native.GetForegroundWindow() &&
                 focus.Equals(AutomationElement.FocusedElement) && (point == null || InEditor(focus, start)))
                 capture = DocumentSelection.Read(owner, focus);
@@ -175,27 +213,38 @@ internal readonly record struct SelectionCapture(Selection Selection, Rectangle?
         return false;
     }
 
-    private static SelectionCapture ReadNearest(AutomationElement start, nint owner, uint process)
+    private static SelectionCapture ReadNearest(AutomationElement start, AutomationElement focus, nint owner,
+        uint process, Point? down, Point? up, CancellationToken token)
     {
-        // A static text node may delegate its selection to the containing document.
-        // 静态文本的选区可能由上层文档提供，不遍历兄弟节点或其他窗口。
+        var path = new SelectionPath();
         AutomationElement? node = start;
-        for (int depth = 0; depth < 10 && node != null; depth++)
+        while (node != null)
         {
+            token.ThrowIfCancellationRequested();
             if (owner != Native.GetForegroundWindow() || !BelongsTo(node, owner, process))
                 return Rejected(ReadStatus.FocusChanged);
             var kind = node.Current.ControlType;
             var source = new TextSource(node);
             if (kind == ControlType.Window)
                 return Rejected(source.IsPassword == false ? ReadStatus.Unavailable : ReadStatus.Protected);
-            var selection = Selection.Read(source);
+            var step = path.Visit(kind, node.Equals(focus));
+            if (step == SelectionPath.Step.Stop) return Rejected(ReadStatus.FocusChanged);
+            // Only verify password state on intervening containers. Check bounds before reading distant text.
+            // 中间布局容器仅检查密码标记，请求上层文档文字前先核对位置。
+            Func<bool>? verify = step == SelectionPath.Step.CheckRange && up is Point release
+                ? () => source.Matches(down, release, (int)Native.GetDpiForWindow(owner))
+                : null;
+            var selection = step == SelectionPath.Step.SkipContainer
+                ? new Selection(source.IsPassword == false ? ReadStatus.Unavailable : ReadStatus.Protected)
+                : Selection.Read(source, verify);
             if (selection.Status == ReadStatus.Ready)
             {
                 var anchor = source.Anchor();
                 // Browsers can expose the text before their first layout rectangles are available.
                 // 浏览器首次提供文字时可能还没有选区坐标，短暂等待后再次核对同一选区。
                 if (anchor == null) Thread.Sleep(90);
-                if (owner != Native.GetForegroundWindow() || Selection.Read(source) != selection)
+                token.ThrowIfCancellationRequested();
+                if (owner != Native.GetForegroundWindow() || Selection.Read(source, verify) != selection)
                     return Rejected(ReadStatus.FocusChanged);
                 return new(selection, anchor ?? source.Anchor());
             }

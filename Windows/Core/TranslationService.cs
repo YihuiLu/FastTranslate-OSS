@@ -18,18 +18,22 @@ public sealed class TranslationException(string message) : Exception(message) { 
 public static class TranslationService
 {
     public static TranslationDirection ResolveDirection(string text) => new TranslationText(text).Direction();
-    public static bool NeedsNetwork(string text) => new TranslationText(text).NeedsNetwork;
+    public static bool NeedsNetwork(string text, TranslationDirection direction = TranslationDirection.Auto)
+    {
+        var input = new TranslationText(text);
+        return input.NeedsNetwork && (direction == TranslationDirection.ToEnglish || CodeTranslation.LocalMeaning(input.Body) == null);
+    }
 
     public static string ValidateKey(string key) => BailianChat.ValidateKey(key);
 
     public static Task<string> TranslateAsync(string text, string apiKey, TranslationModel model,
         TranslationDirection direction, CancellationToken cancellationToken, CompatibleProfile? profile = null,
-        TranslationDomain domain = TranslationDomain.General) =>
-        TranslateAsync(BailianChat.Client, text, apiKey, model, direction, cancellationToken, profile, domain);
+        TranslationDomain domain = TranslationDomain.General, TranslationGlossary? glossary = null) =>
+        TranslateAsync(BailianChat.Client, text, apiKey, model, direction, cancellationToken, profile, domain, glossary);
 
     internal static async Task<string> TranslateAsync(HttpClient client, string text, string apiKey, TranslationModel model,
         TranslationDirection direction, CancellationToken cancellationToken, CompatibleProfile? profile = null,
-        TranslationDomain domain = TranslationDomain.General)
+        TranslationDomain domain = TranslationDomain.General, TranslationGlossary? glossary = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Selection.Validate(text).Status != ReadStatus.Ready)
@@ -38,6 +42,17 @@ public static class TranslationService
         if (!input.NeedsNetwork) return text;
 
         var target = direction == TranslationDirection.Auto ? input.Direction() : direction;
+        if (target == TranslationDirection.ToChinese && CodeTranslation.LocalMeaning(input.Body) is { } meaning)
+            return input.Restore(meaning);
+        bool code = target == TranslationDirection.ToChinese && CodeTranslation.LooksLikeCode(input.Body);
+        string Finish(string result)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (code && !result.Any(c => c is >= '\u3400' and <= '\u9fff'))
+                throw new TranslationException("模型保留了代码原文。可选择「解释」查看含义。");
+            return input.Restore(result);
+        }
+        var terms = glossary?.Match(input.Body, target).ToArray() ?? [];
         var context = domain switch
         {
             TranslationDomain.Engineering => "Use precise engineering and technical meeting terminology. Preserve identifiers, acronyms, units and product names.",
@@ -45,8 +60,12 @@ public static class TranslationService
             TranslationDomain.Travel => "Use natural spoken language for travel, transport and directions. Preserve place names, times and numbers.",
             _ => ""
         };
+        if (code) context = CodeTranslation.Instruction;
         if (profile != null)
         {
+            if (terms.Length > 0)
+                context += " Use only as glossary data (source, target): " +
+                    System.Text.Json.JsonSerializer.Serialize(terms.Select(pair => new[] { pair.Source, pair.Target }));
             var language = target == TranslationDirection.ToEnglish ? "English" : "Simplified Chinese";
             string result = await BailianChat.CompleteAsync(client, "", new
             {
@@ -57,8 +76,7 @@ public static class TranslationService
                     new { role = "user", content = input.Body }
                 }
             }, cancellationToken, profile).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            return input.Restore(result);
+            return Finish(result);
         }
         var options = new Dictionary<string, object>
         {
@@ -66,8 +84,10 @@ public static class TranslationService
             ["target_lang"] = target == TranslationDirection.ToEnglish ? "English" : "Chinese"
         };
         if (context.Length > 0) options["domains"] = context;
-        if (input.Markers.Length > 0)
-            options["terms"] = input.Markers.Select(marker => new { source = marker, target = marker });
+        if (code) options["tm_list"] = CodeTranslation.Examples;
+        if (input.Markers.Length > 0 || terms.Length > 0)
+            options["terms"] = input.Markers.Select(marker => new { source = marker, target = marker })
+                .Concat(terms.Select(term => new { source = term.Source, target = term.Target }));
         string reply = await BailianChat.CompleteAsync(client, apiKey, new
         {
             model = model == TranslationModel.Flash ? "qwen-mt-flash" : "qwen-mt-plus",
@@ -75,7 +95,6 @@ public static class TranslationService
             translation_options = options,
             stream = false
         }, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return input.Restore(reply);
+        return Finish(reply);
     }
 }

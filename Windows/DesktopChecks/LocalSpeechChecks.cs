@@ -43,6 +43,27 @@ internal static partial class Program
             catch (OperationCanceledException) { }
             Check(!folder.GetFiles("*.part").Any(), "cancelled import cleans temporary data");
 
+            const string mixed = "會議記錄 · 電池電量 85% · Lens 42";
+            Check(LocalSpeechWorker.TranscriptText(mixed, "zh") == "会议记录 · 电池电量 85% · Lens 42" &&
+                LocalSpeechWorker.TranscriptText(mixed, "ja") == mixed && LocalSpeechWorker.TranscriptText("", "zh") == "",
+                "Windows simplifies Chinese ASR without changing other languages, identifiers or numbers");
+
+            var options = new CaptionOptions(-1, true, "test", 1, TranslationModel.Flash, TranslationDirection.Auto,
+                false, false, TranslationDomain.General, new LocalSpeechOptions(model, false), true);
+            var session = new CaptionSession(options, new CaptionArchive(folder.FullName));
+            bool waiting = false, ready = false;
+            await session.RunAsync("", listen: _ =>
+            {
+                session.Startup(SpeechStartup.WarmingGpu);
+                waiting = session.PreparingLocal && session.Status.Contains("GPU") && session.IdleSeconds == int.MaxValue;
+                session.Connected("CPU");
+                session.Startup(SpeechStartup.WarmingGpu);
+                ready = !session.PreparingLocal && session.IdleSeconds == 60 && session.Status.Contains("CPU");
+                session.Stop();
+                return Task.CompletedTask;
+            });
+            Check(waiting && ready, "startup cannot consume the silence timeout or replace the actual backend");
+
             var audio = Channel.CreateUnbounded<byte[]>();
             var silence = new byte[3200];
             var speech = Enumerable.Repeat((byte)14, 3200).ToArray();
@@ -58,6 +79,39 @@ internal static partial class Program
                 (pcm, _) => Task.FromResult((pcm.Length / 3200).ToString()),
                 (text, final) => { if (final) finals.Add(int.Parse(text)); }, token);
             Check(finals.SequenceEqual([16, 108, 12]), "local ASR ignores silence and clicks, keeps pre-roll, bounds duration and flushes the tail");
+
+            var pause = Channel.CreateUnbounded<byte[]>();
+            for (int i = 0; i < 52; i++) pause.Writer.TryWrite(speech);
+            var falling = (byte[])speech.Clone();
+            falling.AsSpan(2560).Clear();
+            pause.Writer.TryWrite(falling);
+            pause.Writer.TryWrite(silence);
+            for (int i = 0; i < 9; i++) pause.Writer.TryWrite(speech);
+            pause.Writer.Complete();
+            finals.Clear();
+            await new LocalSpeechStream().SegmentAsync(pause.Reader,
+                (pcm, _) => Task.FromResult((pcm.Length / 3200).ToString()),
+                (text, final) => { if (final) finals.Add(int.Parse(text)); }, token);
+            Check(finals.SequenceEqual([54, 9]), "an intra-frame pause ends a long sentence before more speech arrives");
+
+            var continuous = Channel.CreateUnbounded<byte[]>();
+            var expected = new List<byte>();
+            var decoded = new List<byte>();
+            finals.Clear();
+            for (int i = 0; i < 120; i++)
+            {
+                var frame = (byte[])speech.Clone();
+                if (i == 83) frame.AsSpan(2560).Clear();
+                if (i == 84) frame.AsSpan(0, 640).Clear();
+                continuous.Writer.TryWrite(frame);
+                expected.AddRange(frame);
+            }
+            continuous.Writer.Complete();
+            await new LocalSpeechStream().SegmentAsync(continuous.Reader,
+                (pcm, _) => { decoded.AddRange(pcm.ToArray()); return Task.FromResult((pcm.Length / 3200).ToString()); },
+                (text, final) => { if (final) finals.Add(int.Parse(text)); }, token);
+            Check(finals.SequenceEqual([84, 36]) && expected.SequenceEqual(decoded),
+                "long speech uses a short energy valley without replaying or dropping samples");
         }
         finally { folder.Delete(true); }
     }
@@ -79,12 +133,15 @@ internal static partial class Program
             var watch = Stopwatch.StartNew();
             long warm = 0;
             string device = "";
+            var startup = new List<SpeechStartup>();
             for (var frame = new byte[3200]; reader.Read(frame, 0, frame.Length) > 0; frame = new byte[3200])
                 audio.Writer.TryWrite(frame);
             audio.Writer.Complete();
             await LocalSpeechStream.RunAsync(new(model, cpu), TranslationDirection.Auto, audio.Reader,
                 backend => { device = backend; warm = watch.ElapsedMilliseconds; },
-                (part, final) => { if (final) text += part; }, timeout.Token, Path.GetFullPath(app));
+                (part, final) => { if (final) text += part; }, timeout.Token, Path.GetFullPath(app), startup.Add);
+            Check(startup.Count >= 3 && startup[^1] == (device == "CPU" ? SpeechStartup.WarmingCpu : SpeechStartup.WarmingGpu),
+                "worker reports verified model, loading and warmup phases");
             Console.WriteLine($"model={model.Name} device={device} startup_ms={warm} decode_ms={watch.ElapsedMilliseconds - warm}");
             Check(device == "CPU" || (!cpu && device == "GPU · Vulkan"), "actual local backend");
             Check(text.Contains("battery", StringComparison.OrdinalIgnoreCase) && text.Contains("85") &&

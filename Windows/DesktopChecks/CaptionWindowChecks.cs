@@ -28,6 +28,13 @@ internal static partial class Program
             Check(!captions.Running && !overlay.IsVisible && form.Visible && captions.Toggle.IsEnabled &&
                 captions.Setup.IsVisible && !captions.Live.IsVisible && captions.Archive.IsChecked == false,
                 "caption setup starts with no audio capture, translation or automatic archive");
+            var slot = new ContentControl();
+            captions.MountLocalModels(slot);
+            Check(slot.Content == captions.LocalPanel && captions.LocalPanel.Visibility == System.Windows.Visibility.Visible &&
+                !ResidentSettings.Load(path).LocalRecognition, "model management does not opt in to local speech");
+            captions.MountLocalModels(null);
+            Check(slot.Content == null && captions.LocalPanel.Visibility == System.Windows.Visibility.Collapsed,
+                "model controls return to the caption page without changing the active plan");
             form.View.LocalRecognition.IsChecked = true;
             Check(captions.LocalPanel.IsVisible && captions.LocalMode.IsChecked == true &&
                 captions.Device.SelectedIndex == 0 && captions.SpeechModel.SelectedIndex == 0,
@@ -82,6 +89,20 @@ internal static partial class Program
             Check(saved is { IdleMinutes: 5, SubtitleOpacity: 65, CaptionDirection: 2, CaptionModel: 1, SaveMeetings: true }
                 && !File.ReadAllText(path).Contains("unsent draft", StringComparison.Ordinal),
                 "save display and session preferences without storing translation text");
+            bool waiting = false;
+            var options = new CaptionOptions(-1, true, "系统声音", 1, TranslationModel.Flash, TranslationDirection.Auto,
+                false, false, TranslationDomain.General, new LocalSpeechOptions(LocalSpeechModel.Models[0], false), true);
+            captions.BeginSession(options, "", null, (session, _) =>
+            {
+                session.Startup(SpeechStartup.WarmingGpu);
+                waiting = captions.StartupProgress.IsIndeterminate && captions.Empty.Text.Contains("GPU") &&
+                    captions.StartupTime.Text.Contains("尚未收音") && captions.Toggle.Content.Equals("取消加载") &&
+                    overlay.Toggle.Content.Equals("取消加载") && !captions.LocalPanel.IsEnabled;
+                captions.StartOrStop();
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
+            Check(waiting && !captions.Running && !captions.StartupProgress.IsIndeterminate && captions.LocalPanel.IsEnabled,
+                "both caption views indicate GPU warmup, support cancellation and unlock model selection");
             form.ExitApplication();
             Check(form.IsDisposed && !overlay.IsVisible && !captions.Running, "explicit exit releases caption windows");
         }

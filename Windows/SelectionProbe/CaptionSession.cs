@@ -11,7 +11,7 @@ namespace FastTranslate.Windows;
 
 internal sealed record CaptionOptions(int Mic, bool SystemAudio, string Mode, int IdleMinutes,
     TranslationModel Model, TranslationDirection Direction, bool Drafts, bool Save, TranslationDomain Domain,
-    LocalSpeechOptions? Local = null, bool TranscribeOnly = false);
+    LocalSpeechOptions? Local = null, bool TranscribeOnly = false, TranslationGlossary? Glossary = null);
 
 internal sealed class CaptionRow(string original)
 {
@@ -63,7 +63,8 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal List<CaptionRow> Rows { get; } = [];
     internal string Partial { get; private set; } = "";
     internal string Draft { get; private set; } = "";
-    internal string Status { get; private set; } = options.Local == null ? "正在连接百炼…" : "正在校验模型并预热本地识别，首次使用可能需几十秒…";
+    internal string Status { get; private set; } = options.Local == null ? "正在连接百炼…" : "正在校验本地模型";
+    internal bool PreparingLocal => options.Local != null && Active && !Stopping && !Listening;
     internal string Error { get; private set; } = "";
     internal bool Listening { get; private set; }
     internal bool Stopping => stop.Task.IsCompleted;
@@ -78,13 +79,29 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal static int Remaining(int minutes, TimeSpan silent) =>
         minutes <= 0 ? int.MaxValue : Math.Max(0, minutes * 60 - (int)silent.TotalSeconds);
 
-    internal int IdleSeconds => Remaining(options.IdleMinutes, Elapsed - activity);
+    internal int IdleSeconds => PreparingLocal ? int.MaxValue : Remaining(options.IdleMinutes, Elapsed - activity);
+
+    internal void Startup(SpeechStartup stage)
+    {
+        if (!PreparingLocal) return;
+        Status = stage switch
+        {
+            SpeechStartup.LoadingGpu => "正在加载本地模型 · GPU",
+            SpeechStartup.LoadingCpu => "正在加载本地模型 · CPU",
+            SpeechStartup.WarmingGpu => "正在预热 GPU · Vulkan",
+            SpeechStartup.WarmingCpu => "正在预热 CPU",
+            SpeechStartup.CpuFallback => "GPU 不可用，正在切换本机 CPU",
+            _ => "正在校验本地模型"
+        };
+        Changed?.Invoke();
+    }
 
     internal void Stop(string? message = null)
     {
         if (!Active || Stopping) return;
-        reason = message;
-        Status = "正在结束并等待最后一句…";
+        bool cancellingStartup = PreparingLocal && Error.Length == 0;
+        reason = message ?? (cancellingStartup ? "已取消加载 · 未收音" : null);
+        Status = cancellingStartup ? "正在取消加载…" : "正在结束并等待最后一句…";
         stop.TrySetResult();
         preview?.Cancel();
         lifetime.CancelAfter(TimeSpan.FromSeconds(14));
@@ -122,6 +139,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
     internal void Connected(string? backend = null)
     {
         connectedAt = Elapsed;
+        if (options.Local != null) activity = Elapsed;
         Listening = true;
         Status = backend == null ? "正在聆听" : $"正在聆听 · {options.Local?.Model.Name} · {backend}";
         Changed?.Invoke();
@@ -206,7 +224,8 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         var network = options.Local == null
             ? stream!.RunAsync(key, input.Reader, () => ready.TrySetResult(), ReceiveText, attempt.Token)
             : LocalSpeechStream.RunAsync(options.Local, options.Direction, input.Reader,
-                device => { backend = device; ready.TrySetResult(); }, ReceiveText, attempt.Token);
+                device => { backend = device; ready.TrySetResult(); }, ReceiveText, attempt.Token,
+                progress: stage => ui.InvokeAsync(() => Startup(stage)));
         try
         {
             await Task.WhenAny(ready.Task, network, stop.Task);
@@ -305,7 +324,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
         try
         {
             var result = await TranslationService.TranslateAsync(text, textProvider == null ? key : "",
-                options.Model, options.Direction, request.Token, textProvider, options.Domain);
+                options.Model, options.Direction, request.Token, textProvider, options.Domain, glossary: options.Glossary);
             if (!request.IsCancellationRequested && preview == request && Partial.StartsWith(text, StringComparison.Ordinal))
             {
                 Draft = result;
@@ -331,7 +350,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             try
             {
                 row.Translation = await TranslationService.TranslateAsync(row.Original, credential, options.Model,
-                    options.Direction, request.Token, provider, options.Domain);
+                    options.Direction, request.Token, provider, options.Domain, glossary: options.Glossary);
                 row.Error = "";
                 row.LocalOnly = false;
                 revision++;
@@ -358,7 +377,7 @@ internal sealed class CaptionSession(CaptionOptions options, CaptionArchive arch
             try
             {
                 row.Translation = await TranslationService.TranslateAsync(row.Original, textProvider == null ? key : "", options.Model,
-                    options.Direction, request.Token, textProvider, options.Domain);
+                    options.Direction, request.Token, textProvider, options.Domain, glossary: options.Glossary);
             }
             finally { slots.Release(); }
         }

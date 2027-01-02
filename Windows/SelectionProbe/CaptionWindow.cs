@@ -10,10 +10,8 @@ internal sealed partial class Probe
     private bool closingCaptions;
     internal CaptionSurface? Captions => captions;
 
-    internal void ShowCaptions(bool floating = false)
+    internal CaptionSurface EnsureCaptions()
     {
-        if (exitRequested || !Enabled || IsDisposed || Disposing || closingCaptions) return;
-        CancelPreview();
         if (captions == null)
         {
             captions = new CaptionSurface(View, originalPreferences, copyText, SelectedProfile,
@@ -27,8 +25,17 @@ internal sealed partial class Probe
             captions.Updated += UpdateSessionBar;
             View.ThemeChanged += captions.ThemeChanged;
         }
+        return captions;
+    }
+
+    internal void ShowCaptions(bool floating = false)
+    {
+        if (exitRequested || !Enabled || IsDisposed || Disposing || closingCaptions) return;
+        CancelPreview();
+        var surface = EnsureCaptions();
+        surface.MountLocalModels(null);
         Navigate(View.Captions, View.OpenCaptions, "AI 同传");
-        captions.RefreshProvider();
+        surface.RefreshProvider();
         if (floating) ShowFloating();
         else ShowMainWindow();
     }

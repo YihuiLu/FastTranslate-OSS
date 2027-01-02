@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace FastTranslate.Windows;
@@ -12,7 +14,19 @@ namespace FastTranslate.Windows;
 // 独立分发包安装校验过的自身副本，便携构建跳过安装。
 internal static class Setup
 {
-    internal static string Version => typeof(Setup).Assembly.GetName().Version!.ToString(3);
+    internal static string Version
+    {
+        get
+        {
+            var app = typeof(Setup).Assembly;
+            string numeric = app.GetName().Version!.ToString(3);
+            string? label = app.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            // Only clean, numbered preview labels may extend the installation directory.
+            // 安装目录仅接受与程序集版本匹配且带数字序号的试用版标签。
+            return label != null && Regex.IsMatch(label, @"\A" + Regex.Escape(numeric) + @"-preview\.[1-9][0-9]*\z")
+                ? label : numeric;
+        }
+    }
 
     internal static bool TryRun(string[] args)
     {

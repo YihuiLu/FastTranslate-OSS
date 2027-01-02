@@ -45,11 +45,11 @@ internal sealed partial class Probe
             if (inlineRequest != null) result = await inlineRequest(action, input, request.Token);
             else
             {
-                bool local = action == TextAction.Translate && !TranslationService.NeedsNetwork(input);
+                bool local = action == TextAction.Translate && !TranslationService.NeedsNetwork(input, Direction);
                 var profile = local ? null : SelectedProfile();
                 var key = local || profile != null ? string.Empty : TranslationCredential.Read();
                 result = action == TextAction.Translate
-                    ? await TranslationService.TranslateAsync(input, key, Model, Direction, request.Token, profile, Domain)
+                    ? await TranslationService.TranslateAsync(input, key, Model, Direction, request.Token, profile, Domain, View.ActiveGlossary)
                     : await AssistantService.RunAsync(action, input, key, request.Token, profile);
             }
             if (Current()) preview.Complete(result, action == TextAction.Translate && selectedDocument != null);

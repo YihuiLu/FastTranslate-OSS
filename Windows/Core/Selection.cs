@@ -19,7 +19,7 @@ public readonly record struct Selection(ReadStatus Status, string Text = "")
 {
     public const int MaximumLength = 2048;
 
-    public static Selection Read(ISelectionSource source)
+    public static Selection Read(ISelectionSource source, Func<bool>? acceptsRange = null)
     {
         // Do not ask for any text pattern until password status is known.
         // 明确排除密码输入框后才请求文本模式。
@@ -29,6 +29,7 @@ public readonly record struct Selection(ReadStatus Status, string Text = "")
             < 0 => new(ReadStatus.Unavailable),
             0 => new(ReadStatus.Empty),
             > 1 => new(ReadStatus.Multiple),
+            _ when acceptsRange != null && !acceptsRange() => new(ReadStatus.FocusChanged),
             _ => Validate(source.GetText(MaximumLength + 1))
         };
     }
@@ -46,6 +47,27 @@ public readonly record struct Selection(ReadStatus Status, string Text = "")
         int margin = (int)Math.Ceiling(6 * dpi / 96.0);
         range.Inflate(margin, margin);
         return range.Contains(start) && range.Contains(end);
+    }
+
+    // Check the first and last text runs, not the whitespace between lines.
+    // 核对首尾文字片段，不将多行之间的空白算作选区。
+    public static bool MatchesTextRange(Rectangle first, Rectangle last, Point? start, Point end, int dpi)
+    {
+        if (dpi is < 48 or > 960 || first.Width < 1 || first.Height < 1 || last.Width < 1 || last.Height < 1)
+            return false;
+        int Unit(int value) => (int)Math.Ceiling(value * dpi / 96.0);
+        first.Inflate(Unit(8), Unit(6));
+        last.Inflate(Unit(8), Unit(6));
+        if (start is not Point down) return first.Contains(end) || last.Contains(end);
+        // Allow a release just beyond a line only if the press touched its opposite end.
+        // 仅在起点位于选区首端时允许在行末留白处松开，反向亦然。
+        int extra = Unit(88);
+        bool AtEnd(Rectangle box, Point p, bool right) =>
+            p.Y >= box.Top && p.Y < box.Bottom && (right
+                ? p.X >= box.Left && p.X < box.Right + extra
+                : p.X >= box.Left - extra && p.X < box.Right);
+        return first.Contains(down) && AtEnd(last, end, true)
+            || last.Contains(down) && AtEnd(first, end, false);
     }
 
     public static bool CanPublish(long initialWindow, long currentWindow, int ticket, int latest) =>

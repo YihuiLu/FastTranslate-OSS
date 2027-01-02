@@ -17,6 +17,21 @@ internal partial class CaptionSurface
     internal bool TranscribeOnly => Local && OfflineOnly.IsChecked == true;
     private LocalSpeechModel SelectedSpeech => SpeechModel.SelectedItem as LocalSpeechModel ?? LocalSpeechModel.Models[0];
 
+    private ContentControl? modelHost;
+
+    // Move one live panel so downloads, progress and cancellation stay in sync between views.
+    // 两个页面共用同一模型面板，保持下载、进度和取消操作同步。
+    internal void MountLocalModels(ContentControl? host)
+    {
+        if (modelHost == host) return;
+        if (modelHost == null) LocalSlot.Children.Remove(LocalPanel);
+        else modelHost.Content = null;
+        modelHost = host;
+        if (host == null) LocalSlot.Children.Add(LocalPanel);
+        else host.Content = LocalPanel;
+        RefreshLocal();
+    }
+
     private void InitializeLocal(ResidentSettings settings)
     {
         LocalMode.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(CheckBox.IsChecked))
@@ -67,7 +82,9 @@ internal partial class CaptionSurface
 
     private void RefreshLocal()
     {
-        LocalPanel.Visibility = OfflineOnly.Visibility = Local ? Visibility.Visible : Visibility.Collapsed;
+        LocalPanel.Visibility = Local || modelHost != null ? Visibility.Visible : Visibility.Collapsed;
+        LocalPanel.IsEnabled = !Running;
+        OfflineOnly.Visibility = Local ? Visibility.Visible : Visibility.Collapsed;
         CloudMode.Visibility = Local ? Visibility.Collapsed : Visibility.Visible;
         TranslationOptions.Visibility = TranscribeOnly ? Visibility.Collapsed : Visibility.Visible;
         Drafts.IsEnabled = Target.IsEnabled = !TranscribeOnly;

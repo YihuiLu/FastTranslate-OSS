@@ -15,14 +15,16 @@ internal partial class CostSurface : UserControl
         Outputs.TextChanged += (_, _) => Refresh();
         Recognition.SelectionChanged += (_, _) => Refresh();
         Plan.SelectionChanged += (_, _) => Refresh();
-        foreach (var button in new[] { Short, Half, Hour, Double, Long })
-            button.Click += (_, _) => SetDuration(int.Parse((string)button.Content, CultureInfo.InvariantCulture));
+        presets = [(Short, 10), (Half, 30), (Hour, 60), (Double, 120), (Long, 240)];
+        foreach (var (button, minutes) in presets)
+            button.Click += (_, _) => SetDuration(minutes);
         Reset.Click += (_, _) => { Recognition.SelectedIndex = initialRecognition; Plan.SelectedIndex = initialModel; SetDuration(60); };
         SpeechPrice.Click += (_, _) => Open("qwen3-asr-flash-realtime");
         TextPrice.Click += (_, _) => Open(Plan.SelectedIndex == 1 ? "qwen-mt-plus" : "qwen-mt-flash");
         Refresh();
     }
 
+    private readonly (Button Button, int Minutes)[] presets;
     private int initialRecognition;
     private int initialModel;
     private bool referenceOnly;
@@ -62,6 +64,11 @@ internal partial class CostSurface : UserControl
     {
         int minutes = (int)Minutes.Value;
         Duration.Text = $"{minutes} 分钟";
+        foreach (var (button, value) in presets)
+        {
+            button.SetResourceReference(ForegroundProperty, value == minutes ? "Accent" : "Ink");
+            button.SetResourceReference(BackgroundProperty, value == minutes ? "Hover" : "Track");
+        }
         var model = Plan.SelectedIndex == 1 ? TranslationModel.Plus : TranslationModel.Flash;
         static bool Count(string input, out int count) =>
             int.TryParse(input.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out count) && count <= 100_000_000;

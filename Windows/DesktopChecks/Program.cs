@@ -68,6 +68,7 @@ internal static partial class Program
         CaptionStreamChecks.Run(Check);
         CheckCaptionWindow();
         CheckProduct();
+        CheckTranslationSettings();
         CheckCredentials();
         CheckClipboardDecoding();
         CheckHighlight();

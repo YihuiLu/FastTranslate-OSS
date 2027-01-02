@@ -25,11 +25,12 @@ internal sealed partial class Probe
         CancelPreview();
         if (page != View.SettingsPage)
         {
+            captions?.MountLocalModels(null);
             View.CustomKey.Clear();
             testing?.Cancel();
         }
         foreach (var part in new Wpf.FrameworkElement[]
-            { View.Viewport, View.Captions, View.HistoryPage, View.SettingsPage, View.Welcome, View.Costs })
+            { View.Viewport, View.Captions, View.HistoryPage, View.SettingsPage, View.Welcome })
             part.Visibility = part == page ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
         foreach (var button in new[] { View.OpenText, View.OpenCaptions, View.OpenHistory, View.OpenSettings, View.OpenCost })
             HighlightTab(button, button == navigation);
@@ -48,27 +49,28 @@ internal sealed partial class Probe
         if (View.SettingsPage.Visibility == Wpf.Visibility.Visible) ShowServiceState();
     }
 
-    private void ShowSettings(UI.StackPanel? section = null)
+    private void ShowSettings(UI.StackPanel? section = null, Wpf.FrameworkElement? pane = null)
     {
         if (Disposing || IsDisposed || !Enabled) return;
         section ??= View.Services;
+        if (section != View.Models) captions?.MountLocalModels(null);
+        if (section != (comparing ? View.Compare : View.Providers)) testing?.Cancel();
         Navigate(View.SettingsPage, View.OpenSettings, "设置");
         foreach (var pair in new[] { (View.Services, View.ServicesTab), (View.Providers, View.ProvidersTab),
-            (View.Compare, View.CompareTab), (View.SelectionPrefs, View.SelectionTab),
+            (View.Models, View.ModelsTab), (View.Estimate, View.EstimateTab), (View.Compare, View.CompareTab),
+            (View.SelectionPrefs, View.SelectionTab), (View.Profiles, View.ProfilesTab), (View.Audio, View.AudioTab),
             (View.Appearance, View.AppearanceTab), (View.About, View.AboutTab) })
         {
-            pair.Item1.Visibility = pair.Item1 == section ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
+            pair.Item1.Visibility = VisibleIf(pair.Item1 == section);
             HighlightTab(pair.Item2, pair.Item1 == section);
         }
         View.CustomKey.Clear();
-        if (section == View.Providers)
-        {
-            View.Provider.SelectedIndex = activeProvider;
-            LoadEditor();
-            CheckDevices();
-        }
+        if (section == View.Providers) ChoosePane(pane);
+        else if (section == View.Models) BindCaptionControls().MountLocalModels(View.ModelHost);
+        else if (section == View.Audio) { BindCaptionControls(); CheckDevices(); }
         else if (section == View.Compare) DescribeComparison();
-        View.TriggerSummary.Text = "当前模式  ·  " + (Drag ? mode == 2 ? "自动翻译" : "工具条" : "手动");
+        else if (section == View.SelectionPrefs) RefreshTrigger();
+        ShowServiceState();
         View.SettingsScroll.ScrollToTop();
         ShowMainWindow();
     }
@@ -77,8 +79,7 @@ internal sealed partial class Probe
     {
         costs.FollowSession(View.LocalRecognition.IsChecked == true,
             captions?.Engine.SelectedIndex ?? originalPreferences.CaptionModel, useCustom, LocalOnly);
-        Navigate(View.Costs, View.OpenCost, "费用估算");
-        ShowMainWindow();
+        ShowSettings(View.Estimate);
     }
 
     private void Welcome() => Navigate(View.Welcome, null, "首次使用");

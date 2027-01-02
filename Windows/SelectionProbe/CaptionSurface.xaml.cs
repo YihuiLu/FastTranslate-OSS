@@ -233,7 +233,7 @@ internal partial class CaptionSurface : UserControl
             prefs.CaptionMode != 0, Mode, prefs.IdleMinutes, (TranslationModel)prefs.CaptionModel,
             TranscribeOnly ? TranslationDirection.Auto : (TranslationDirection)prefs.CaptionDirection,
             !TranscribeOnly && prefs.CaptionDrafts, prefs.SaveMeetings, (TranslationDomain)Domain.SelectedIndex,
-            Local ? new LocalSpeechOptions(SelectedSpeech, prefs.UseCpu) : null, TranscribeOnly);
+            Local ? new LocalSpeechOptions(SelectedSpeech, prefs.UseCpu) : null, TranscribeOnly, owner.ActiveGlossary);
         if (prefs.CaptionMode != 2 && options.Mic < 0) { Feedback("请刷新并选择麦克风。"); return; }
         BeginSession(options, credential, provider);
     }
@@ -295,6 +295,7 @@ internal partial class CaptionSurface : UserControl
     private void SetButtons()
     {
         bool stopping = session?.Active == true && session.Stopping;
+        LocalPanel.IsEnabled = !Running;
         foreach (var b in new[] { Toggle, Overlay.Toggle })
         {
             b.IsEnabled = !stopping && installation == null;
@@ -314,6 +315,11 @@ internal partial class CaptionSurface : UserControl
         Retry.Visibility = !Running && session?.Rows.Any(r => r.Translation.Length == 0) == true
             ? Visibility.Visible : Visibility.Collapsed;
         if (live) Readiness.Text = session!.Error.Length != 0 && !Running ? "同传已停止" : Running ? (stopping ? "正在结束" : session!.Listening ? "正在聆听" : "连接中") : "同传已结束";
+        if (session?.PreparingLocal == true)
+        {
+            Readiness.Text = "准备本地识别";
+            Toggle.Content = Overlay.Toggle.Content = "取消加载";
+        }
         if (retry != null) Readiness.Text = "正在补译";
         Copy.IsEnabled = session?.Rows.Count > 0;
         Save.Visibility = !Running && Copy.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
@@ -325,6 +331,10 @@ internal partial class CaptionSurface : UserControl
         if (session == null || disposed) return;
         session.Checkpoint();
         var stamp = session.Elapsed;
+        bool preparing = session.PreparingLocal;
+        Preparing.Visibility = preparing ? Visibility.Visible : Visibility.Collapsed;
+        StartupProgress.IsIndeterminate = preparing;
+        if (preparing) StartupTime.Text = $"已等待 {(int)stamp.TotalSeconds} 秒 · 尚未收音，准备好后自动开始";
         Clock.Text = stamp.ToString(stamp.TotalHours < 1 ? @"mm\:ss" : @"hh\:mm\:ss");
         Overlay.Clock.Text = Running ? Clock.Text : "已结束";
         Meter.Visibility = session.Listening && Running ? Visibility.Visible : Visibility.Collapsed;
@@ -338,7 +348,7 @@ internal partial class CaptionSurface : UserControl
         string label = DateTime.UtcNow < nextUpdate && notice != null ? notice : message;
         Notice.Text = label == Readiness.Text ? $"{session.Mode}  ·  {session.Rows.Count} 条"
             : label + $"   ·   {session.Rows.Count} 条";
-        Overlay.Status.Text = label + "   ·   " + session.Mode;
+        Overlay.Status.Text = preparing ? $"{session.Status} · {(int)stamp.TotalSeconds} 秒 · 尚未收音" : label + "   ·   " + session.Mode;
         if (!Running) timer.Stop();
     }
 

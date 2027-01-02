@@ -53,10 +53,8 @@ internal sealed partial class Probe
         }
         View.LocalRecognition.Checked += SwitchPlan;
         View.LocalRecognition.Unchecked += SwitchPlan;
-        View.PlanSetup.Click += (_, _) => ShowSettings(View.Providers);
-        View.PlanCaptions.Click += (_, _) => ShowCaptions();
+        InitializeSettingsPages();
         View.PlanCost.Click += (_, _) => ShowCosts();
-        View.PlanCompare.Click += (_, _) => ShowSettings(View.Compare);
         View.ProvidersTab.Click += (_, _) => ShowSettings(View.Providers);
         View.CompareTab.Click += (_, _) => ShowSettings(View.Compare);
         View.OpenGuide.Click += (_, _) => OpenGuide();
@@ -72,7 +70,6 @@ internal sealed partial class Probe
         View.ResumeSession.Click += (_, _) => ShowCaptions();
         View.StopSession.Click += (_, _) => captions?.Stop();
         View.SelectionOptions.Click += (_, _) => ShowSettings(View.SelectionPrefs);
-        View.EditTrigger.Click += (_, _) => { ShowTextPage(); View.ToolbarMode.Focus(); };
         View.ServicesTab.Click += (_, _) => ShowSettings();
         View.SelectionTab.Click += (_, _) => ShowSettings(View.SelectionPrefs);
         View.AppearanceTab.Click += (_, _) => ShowSettings(View.Appearance);
@@ -104,7 +101,9 @@ internal sealed partial class Probe
             if (!speakText(View.ResultText.Text)) ShowMessage("朗读已停止或系统语音不可用。");
         };
         View.Model.SelectionChanged += (_, _) => { ResetChecks(); ShowServiceState(); };
-        View.Address.TextChanged += (_, _) => View.CustomKey.Clear();
+        View.Address.TextChanged += (_, _) => { View.CustomKey.Clear(); RefreshTextTest(); };
+        View.ApiModel.TextChanged += (_, _) => RefreshTextTest();
+        View.CustomKey.PasswordChanged += (_, _) => RefreshTextTest();
         LoadProfile();
         ShowServiceState();
         InitializeHistory();
@@ -174,11 +173,23 @@ internal sealed partial class Probe
     private void DescribeComparison()
     {
         if (comparing) return;
-        View.CompareInfo.Text = "点击后仅发送下方例句，分别请求百炼 Flash 和 " +
+        var item = samples.Value[sampleIndex];
+        View.CompareSource.Text = item.Text;
+        View.SampleReference.Text = "参考译文   ·   " + item.Reference;
+        View.SampleCount.Text = $"{sampleIndex + 1} / {samples.Value.Length}";
+        View.CompareInfo.Text = "点击后仅发送当前例句，分别请求百炼 Flash 和 " +
             (useCustom ? $"{Destination} 的 {currentModel}" : "百炼 Plus") +
             "，可能产生少量费用。需先配置百炼密钥。";
         View.ResultA.Text = "Qwen-MT Flash";
         View.ResultB.Text = useCustom ? currentModel : "Qwen-MT Plus";
+        RefreshSampleNavigation();
+    }
+
+    private void RefreshSampleNavigation()
+    {
+        bool canBrowse = !comparing && View.Compare.Visibility == Wpf.Visibility.Visible;
+        View.PrevSample.IsEnabled = canBrowse && sampleIndex > 0;
+        View.NextSample.IsEnabled = canBrowse && sampleIndex + 1 < samples.Value.Length;
     }
 
     private async Task CompareModels()
@@ -197,7 +208,7 @@ internal sealed partial class Probe
             {
                 deadline.Token.ThrowIfCancellationRequested();
                 var result = await TranslationService.TranslateAsync(sample, custom ? "" : TranslationCredential.Read(),
-                    model, TranslationDirection.ToChinese, deadline.Token, custom ? SelectedProfile() : null);
+                    model, samples.Value[sampleIndex].Target, deadline.Token, custom ? SelectedProfile() : null);
                 target.Text = $"{name}  ·  {timer.ElapsedMilliseconds} ms\n{result}";
             }
             catch (OperationCanceledException) { target.Text = name + "  ·  已取消或超时"; }
@@ -221,13 +232,17 @@ internal sealed partial class Probe
     {
         int provider = View.Provider.SelectedIndex;
         bool custom = provider > 0;
-        View.CustomFields.Visibility = View.RemoveService.Visibility = custom ? Wpf.Visibility.Visible : Wpf.Visibility.Collapsed;
+        View.CustomFields.Visibility = View.RemoveService.Visibility = View.Provider.Visibility = VisibleIf(custom);
+        View.BailianTitle.Visibility = View.BailianAccount.Visibility = VisibleIf(!custom);
+        View.ApplyService.Visibility = VisibleIf(custom || useCustom);
+        View.ApplyService.Content = custom ? "保存并使用" : "切回百炼";
+        View.TestTitle.Text = custom ? "检查连接" : "3   检查连接";
         View.OpenGuide.Visibility = provider == 1 ? Wpf.Visibility.Collapsed : Wpf.Visibility.Visible;
         View.OpenGuide.Content = provider switch { 2 => "获取 DeepSeek 密钥 ↗", 3 => "前往硅基流动 ↗", _ => "百炼密钥获取指南 ↗" };
         View.AddressHint.Text = provider == 1 ? "例如 https://api.example.com/v1/chat/completions" : "官方地址固定。自定义地址请选择兼容 API。";
         View.ServiceHint.Text = custom
             ? "填写该服务的密钥，保存后再检测。划词、总结、解释和同传文字将发给它。线上识别仍需百炼密钥。"
-            : "在百炼开通北京地域的服务，创建密钥并保存，然后检测翻译和线上识别。切换回百炼请点「保存并使用」。";
+            : "首次使用推荐北京地域。同一把密钥可用于线上识别、翻译和对话，费用由百炼直接收取。";
         View.CustomHint.Text = editor.IsSaved
             ? "地址不变时可留空沿用该地址的专用密钥。更换地址后必须重新填写。"
             : "请填写专用密钥。不会自动使用你的百炼密钥。";
@@ -238,36 +253,35 @@ internal sealed partial class Probe
     {
         bool configured = TranslationCredential.IsSaved;
         bool locked = captions?.Running == true || testing != null;
-        var model = Model == TranslationModel.Flash ? "Qwen-MT Flash" : "Qwen-MT Plus";
-        View.TextService.Text = "文本翻译  ·  " + (useCustom ? currentModel : model);
+        RefreshTextTest();
         View.ServiceStatus.Text = "当前文本服务  ·  " + Destination;
         View.KeyStatus.Text = configured ? "已配置百炼密钥  ·  当前 Windows 用户加密保管" : "尚未配置百炼密钥";
         View.ManageBailian.Content = configured ? "管理百炼密钥" : "配置百炼密钥";
         View.ManageBailian.IsEnabled = View.ApplyService.IsEnabled = !locked;
-        bool local = View.LocalRecognition.IsChecked == true;
-        View.LocalRecognition.IsEnabled = !locked;
-        View.SchemeTitle.Text = local ? "混合模式  ·  本地识别" : useCustom ? "全线上  ·  百炼识别" : "全线上  ·  百炼推荐";
-        View.SchemeInfo.Text = (local ? "声音留在本机" : "声音发送到百炼北京区") + "，文字交给 " + Destination + " 翻译。";
-        View.PlanGuide.Text = (useCustom ? currentAddress != null : configured)
-            ? "文本翻译已配置。可在「服务与密钥」检测连接。" : "请先配置翻译服务的密钥。";
-        View.PlanGuide.Text += local ? " 在 AI 同传中下载 Whisper 模型并选择 GPU 或 CPU。"
-            : configured ? " 打开 AI 同传后选择收音来源。" : " 线上识别需要百炼北京区密钥。";
-        if (LocalOnly)
-        {
-            View.SchemeTitle.Text = "仅本地转写  ·  无接口费";
-            View.SchemeInfo.Text = "只在本机生成原文，音频和文字都不上传。";
-            View.PlanGuide.Text = "打开 AI 同传，下载或导入 Whisper。需要译文时取消「仅转写」，并配置文字翻译服务。";
-        }
-        View.PlanCaptions.Content = local ? "打开同传与本地模型" : "打开 AI 同传";
+        RefreshPlan(configured, locked);
+        RefreshSampleNavigation();
         View.RunCompare.IsEnabled = !locked;
         View.CancelCompare.IsEnabled = comparing;
         View.RemoveService.IsEnabled = !locked && editor.IsSaved;
-        View.CheckText.IsEnabled = View.CheckSpeech.IsEnabled = !locked;
+        View.CheckSpeech.IsEnabled = !locked;
         View.Provider.IsEnabled = View.CustomFields.IsEnabled = !locked;
         View.Model.Visibility = useCustom ? Wpf.Visibility.Collapsed : Wpf.Visibility.Visible;
         View.CustomLabel.Text = useCustom ? $"{Destination}   ·   {currentModel}" : "";
         View.CustomLabel.ToolTip = View.CustomLabel.Text;
         if (captions?.Running == true) View.ServiceStatus.Text += "，请结束同传后调整。";
+    }
+
+    private void RefreshTextTest()
+    {
+        using var pendingKey = useCustom ? View.CustomKey.SecurePassword : null;
+        bool active = View.Provider.SelectedIndex == activeProvider &&
+            (!useCustom || (currentAddress != null && View.Address.Text.Trim() == currentAddress.AbsoluteUri
+                && View.ApiModel.Text.Trim() == currentModel && pendingKey?.Length == 0));
+        var model = Model == TranslationModel.Flash ? "Qwen-MT Flash" : "Qwen-MT Plus";
+        View.TextService.Text = active ? "文本翻译  ·  " + (useCustom ? currentModel : model) :
+            View.Provider.SelectedIndex == 0 ? "切回百炼后可检测" : "保存并使用此配置后可检测";
+        View.CheckText.IsEnabled = active && captions?.Running != true && testing == null;
+        View.TextTest.Visibility = VisibleIf(active);
     }
 
     private void CheckDevices()
@@ -284,7 +298,7 @@ internal sealed partial class Probe
 
     private async Task TestService(bool speech)
     {
-        if (testing != null || captions?.Running == true) return;
+        if (testing != null || captions?.Running == true || (!speech && !View.CheckText.IsEnabled)) return;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(22));
         testing = deadline;
         ShowServiceState();
@@ -347,21 +361,27 @@ internal sealed partial class Probe
                     MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 if (mode == 2) View.ToolbarMode.IsChecked = true;
             }
-            CancelPreview();
-            StopTranslation();
-            if (profile != null) editor.Save(profile);
-            activeProvider = selected;
-            useCustom = custom;
-            LoadProfile();
-            bool saved = Persist();
-            ResetChecks();
-            ToggleFields();
-            ResetTranslation();
-            captions?.RefreshProvider();
-            View.ServiceStatus.Text = saved ? "已应用  ·  " + Destination : "已切换，但偏好写入失败。重启后请核对服务。";
+            ActivateService(selected, profile);
         }
         catch (TranslationException e) { View.ServiceStatus.Text = e.Message; }
         finally { View.CustomKey.Clear(); }
+    }
+
+    private void ActivateService(int selected, CompatibleProfile? profile)
+    {
+        CancelPreview();
+        StopTranslation();
+        if (profile != null) editor.Save(profile);
+        activeProvider = selected;
+        useCustom = selected != 0;
+        LoadProfile();
+        bool saved = Persist();
+        ResetChecks();
+        ToggleFields();
+        ResetTranslation();
+        captions?.RefreshProvider();
+        View.ServiceStatus.Text = saved ? "已应用  ·  " + Destination : "已切换，但偏好写入失败。重启后请核对服务。";
+        if (!saved) View.PlanGuide.Text = View.ServiceStatus.Text;
     }
 
     private void RemoveService()

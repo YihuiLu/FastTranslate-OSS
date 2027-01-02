@@ -81,6 +81,7 @@ internal sealed partial class Probe
                     else mode = next;
                     View.HighlightPreview.IsEnabled = Drag && !SelectionPaused;
                     if (!Drag) View.HighlightPreview.IsChecked = false;
+                    RefreshTrigger();
                     UpdateStatus();
                     SavePreferences();
                 }
@@ -194,6 +195,7 @@ internal sealed partial class Probe
     {
         if (paused == SelectionPaused) return;
         SelectionPaused = paused;
+        RefreshTrigger();
         CancelPreview();
         View.ToolbarMode.IsEnabled = View.ManualMode.IsEnabled = View.AutoMode.IsEnabled =
             View.HotkeyPreview.IsEnabled = !paused;

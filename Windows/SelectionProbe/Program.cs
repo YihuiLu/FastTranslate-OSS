@@ -118,6 +118,7 @@ internal sealed partial class Probe : Form
         timer.Tick += (_, _) => Poll();
         InitializeResident(resident, settingsPath);
         InitializeDraft();
+        InitializeGlossary();
         InitializeServices(resident, settingsPath);
         UpdateStatus();
         ResetTranslation();
@@ -170,7 +171,7 @@ internal sealed partial class Probe : Form
         {
             View.ApiKey.Content = useCustom ? "兼容 API" : TranslationCredential.IsSaved ? "百炼直连" : "配置服务";
             if (tooLong) ShowMessage("原文过长，请分段输入。", true);
-            else if (View.SourceText.Text.Length > 0 && !TranslationService.NeedsNetwork(View.SourceText.Text)) ShowMessage("这段内容可在本机保留原样。");
+            else if (View.SourceText.Text.Length > 0 && !TranslationService.NeedsNetwork(View.SourceText.Text, Direction)) ShowMessage("这段内容可以在本机处理，无需联网。");
             else ShowMessage(useCustom ? $"原文将发至 {Destination}" : "服务商按量计费  ·  FastTranslate 不加价。");
         }
         catch (TranslationException error) { ShowMessage(error.Message, true); }
@@ -192,7 +193,7 @@ internal sealed partial class Probe : Form
         using var request = new CancellationTokenSource();
         try
         {
-            var network = TranslationService.NeedsNetwork(input);
+            var network = TranslationService.NeedsNetwork(input, Direction);
             if (network && (useCustom ? !customFile.IsSaved : !TranslationCredential.IsSaved))
             {
                 // Saving a key must never implicitly send a draft. / 保存密钥后不自动发送草稿。
@@ -207,12 +208,12 @@ internal sealed partial class Probe : Form
             View.Translate.Content = "停止翻译";
             View.ApiKey.IsEnabled = false;
             ShowMessage("正在翻译…");
-            string value = await TranslationService.TranslateAsync(input, key, engine, target, request.Token, profile, Domain);
+            string value = await TranslationService.TranslateAsync(input, key, engine, target, request.Token, profile, Domain, View.ActiveGlossary);
             if (pending != request || request.IsCancellationRequested) return;
             View.ResultText.Text = value;
             View.CopyResult.IsEnabled = !string.IsNullOrWhiteSpace(value);
             if (View.CopyResult.IsEnabled) DraftSubmitted(input);
-            ShowMessage(network ? "翻译完成。" : "已在本机保留原文，未发送网络请求。", success: true);
+            ShowMessage(network ? "翻译完成。" : value == input ? "已在本机保留原文，未发送网络请求。" : "代码含义已在本机生成，未发送网络请求。", success: true);
         }
         catch (Exception error)
         {

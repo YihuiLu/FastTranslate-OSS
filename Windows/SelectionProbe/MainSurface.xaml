@@ -31,6 +31,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Template">
@@ -39,7 +40,7 @@
                         <Border x:Name="Shell" CornerRadius="7" BorderThickness="1"
                                 Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 Padding="{TemplateBinding Padding}">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center">
                                 <Path x:Name="Symbol" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                       Style="{StaticResource Glyph}" Margin="0,0,7,0"/>
                                 <ContentPresenter VerticalAlignment="Center"/>
@@ -278,6 +279,45 @@
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Padding" Value="9,7"/>
         </Style>
+        <LinearGradientBrush x:Key="SettingsBanner" StartPoint="0,0.5" EndPoint="1,0.5">
+            <GradientStop Color="#102049" Offset="0"/><GradientStop Color="#184B7F" Offset="1"/>
+        </LinearGradientBrush>
+        <Style x:Key="SettingsCard" TargetType="Border" BasedOn="{StaticResource PanelFrame}">
+            <Setter Property="Padding" Value="17,15"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="SettingsLink" TargetType="Button" BasedOn="{StaticResource NavButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="11,7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
+        <Style x:Key="SettingsTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitle}">
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="Margin" Value="0,0,0,15"/>
+        </Style>
+        <Style x:Key="GroupTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="SettingsButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Background" Value="{DynamicResource Track}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="11,5"/>
+        </Style>
+        <Style x:Key="SettingsRule" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Line}"/>
+            <Setter Property="Margin" Value="0,10"/>
+        </Style>
+        <Style x:Key="PickerTab" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Padding" Value="4,5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
     </UserControl.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="18,9" Background="{DynamicResource Canvas}"
@@ -411,160 +451,468 @@
                     </Grid>
                 </Grid>
             </ScrollViewer>
-            <Grid x:Name="SettingsPage" Visibility="Collapsed">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="185"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="14,24">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="设置" Margin="10,0,0,18"/>
-                        <Button x:Name="ServicesTab" Content="翻译方案" Style="{StaticResource NavButton}" Margin="0,3" Tag="M8,1 V6 M3,9 V6 H13 V9 M6,1 H10 V4 H6 Z M1,9 H5 V13 H1 Z M11,9 H15 V13 H11 Z"/>
-                        <Button x:Name="ProvidersTab" Content="服务与密钥" Style="{StaticResource NavButton}" Margin="0,3" Tag="M9,6 A4,4 0 1 0 8,9 L14,15 L16,13 L14,11 L12,11 L12,9 Z"/>
-                        <Button x:Name="CompareTab" Content="试译对比" Style="{StaticResource NavButton}" Margin="0,3" Tag="M1,4 H15 L12,1 M15,12 H1 L4,15"/>
-                        <Button x:Name="SelectionTab" Content="划词与快捷键" Style="{StaticResource NavButton}" Margin="0,3" Tag="M2,2 L14,7 L9,9 L7,14 Z M9,9 L15,15"/>
-                        <Button x:Name="AppearanceTab" Content="外观与通用" Style="{StaticResource NavButton}" Margin="0,3" Tag="M8,1 A7,7 0 1 1 7.99,1 M8,1 V15"/>
-                        <Button x:Name="AboutTab" Content="关于与支持" Style="{StaticResource NavButton}" Margin="0,3" Tag="M8,1 A7,7 0 1 1 7.99,1 M8,7 V12 M8,4.5 V5"/>
-                    </StackPanel>
+            <Grid x:Name="SettingsPage" Background="{DynamicResource Canvas}" Visibility="Collapsed">
+                <Grid.Resources>
+                    <Style x:Key="ScrollStep" TargetType="RepeatButton">
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style TargetType="ScrollBar">
+                        <Style.Triggers>
+                            <Trigger Property="Orientation" Value="Vertical">
+                                <Setter Property="Width" Value="11"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ScrollBar">
+                                            <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+                                                <Track.DecreaseRepeatButton>
+                                                    <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource ScrollStep}"/>
+                                                </Track.DecreaseRepeatButton>
+                                                <Track.Thumb>
+                                                    <Thumb MinHeight="22">
+                                                        <Thumb.Template>
+                                                            <ControlTemplate TargetType="Thumb">
+                                                                <Border Background="{DynamicResource SwitchOff}" Margin="2,0" CornerRadius="4" Opacity="0.7"/>
+                                                            </ControlTemplate>
+                                                        </Thumb.Template>
+                                                    </Thumb>
+                                                </Track.Thumb>
+                                                <Track.IncreaseRepeatButton>
+                                                    <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource ScrollStep}"/>
+                                                </Track.IncreaseRepeatButton>
+                                            </Track>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Resources>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="172"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
+                        <StackPanel Margin="11,16,11,12">
+                            <TextBlock Style="{StaticResource SettingsTitle}" Text="设置" Margin="10,0,0,11"/>
+                            <Button x:Name="ServicesTab" Content="翻译方案" Style="{StaticResource SettingsLink}" Tag="M2,2 H14 V7 H2 Z M2,10 H7 V15 H2 Z M10,10 H14 V15 H10 Z"/>
+                            <Button x:Name="ProvidersTab" Content="服务与密钥" Style="{StaticResource SettingsLink}" Tag="M9,6 A4,4 0 1 0 8,9 L14,15 L16,13 L14,11 L12,11 L12,9 Z"/>
+                            <Button x:Name="ModelsTab" Content="本地模型" Style="{StaticResource SettingsLink}" Tag="M1,9 L4,3 H12 L15,9 V14 H1 Z M1,9 H15 M4,11 H5 M7,11 H8"/>
+                            <Button x:Name="EstimateTab" Content="费用估算" Style="{StaticResource SettingsLink}" Tag="M2,1 H14 V15 H2 Z M5,5 H11 M5,9 H6 M10,9 H11 M5,12 H6 M10,12 H11"/>
+                            <Button x:Name="CompareTab" Content="模型对比" Style="{StaticResource SettingsLink}" Tag="M1,15 H15 M3,11 V7 M8,11 V2 M13,11 V5"/>
+                            <Border Style="{StaticResource SettingsRule}" Margin="2,6"/>
+                            <Button x:Name="SelectionTab" Content="划词与快捷键" Style="{StaticResource SettingsLink}" Tag="M2,2 L14,7 L9,9 L7,14 Z M9,9 L15,15"/>
+                            <Button x:Name="ProfilesTab" Content="风格与术语" Style="{StaticResource SettingsLink}" Tag="M3,1 H14 V12 H4 Q1,12 3,15 H14 M3,1 V13 M6,5 H11 M6,8 H9"/>
+                            <Button x:Name="AudioTab" Content="同传与音频" Style="{StaticResource SettingsLink}" Tag="M2,3 H14 V12 H8 L5,15 V12 H2 Z M5,6 H10 M5,9 H12"/>
+                            <Button x:Name="AppearanceTab" Content="外观与通用" Style="{StaticResource SettingsLink}" Tag="M8,1 A7,7 0 1 1 7.99,1 M8,1 V15"/>
+                            <Border Style="{StaticResource SettingsRule}" Margin="2,6"/>
+                            <Button x:Name="AboutTab" Content="关于与支持" Style="{StaticResource SettingsLink}" Tag="M8,14 L2,8 C-2,3 4,-1 8,4 C12,-1 18,3 14,8 Z"/>
+                            <Button x:Name="SettingsText" Content="打开文本翻译" Style="{StaticResource SettingsLink}" Foreground="{DynamicResource Accent}" Margin="0,6,0,0" Tag="M6,3 H2 V14 H13 V10 M7,9 L15,1 M9,1 H15 V7"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Border>
                 <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
-                    <StackPanel Margin="27,24" MaxWidth="770">
+                    <StackPanel Margin="22,18" MaxWidth="850">
                         <StackPanel x:Name="Services">
-                            <TextBlock Text="翻译方案" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
-                            <TextBlock Text="初次使用推荐百炼北京区。识别和翻译共用一把百炼密钥，按量付费。" Style="{StaticResource Paragraph}" Margin="0,0,0,18"/>
-                            <Border Style="{StaticResource PanelFrame}" Background="{DynamicResource Canvas}" Padding="16">
+                            <TextBlock Text="翻译方案" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}" Background="{StaticResource SettingsBanner}" TextElement.Foreground="White" BorderThickness="0" Padding="19,13">
                                 <StackPanel>
-                                    <TextBlock x:Name="SchemeTitle" Foreground="{DynamicResource Accent}" FontSize="17" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="SchemeInfo" Style="{StaticResource Paragraph}" Margin="0,6,0,10"/>
-                                    <CheckBox x:Name="LocalRecognition" Content="在这台电脑上识别语音" Tag="打开混合模式，只把文字发给翻译服务。首次使用需下载模型。"/>
-                                    <WrapPanel Margin="0,12,0,0">
-                                        <Button x:Name="PlanSetup" Content="配置服务与密钥" Style="{StaticResource PrimaryButton}" Margin="0,0,10,4"/>
-                                        <Button x:Name="PlanCost" Content="比较费用" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}" Margin="0,0,0,4"/>
-                                    </WrapPanel>
+                                    <DockPanel>
+                                        <Button x:Name="PlanCost" Content="费用估算  ›" Foreground="White" Background="Transparent" FontWeight="SemiBold" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M1,6 V10 M4,3 V13 M7,1 V15 M10,5 V11 M13,3 V13 M16,6 V10" Style="{StaticResource Glyph}" Stroke="#53E9D9"/>
+                                            <TextBlock x:Name="SchemeTitle" Margin="9,0" Foreground="#53E9D9" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Grid Margin="0,9,0,15">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Foreground="#C9DBF2" Text="语音识别" Margin="0,0,0,5"/>
+                                            <TextBlock x:Name="PlanSpeech" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Path Grid.Column="1" Data="M1,8 H15 M9,2 L15,8 L9,14" Style="{StaticResource Glyph}" Stroke="#53E9D9" HorizontalAlignment="Left"/>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Foreground="#C9DBF2" Text="文字翻译" Margin="0,0,0,5"/>
+                                            <TextBlock x:Name="PlanText" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Height="1" Background="#4D739E"/>
+                                    <DockPanel Margin="0,9,0,0">
+                                        <Button x:Name="PlanCaptions" DockPanel.Dock="Right" Style="{StaticResource SettingsButton}" Foreground="White" Background="#456D93" Margin="12,0,0,0"/>
+                                        <TextBlock x:Name="SchemeInfo" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#E8F2FF" FontSize="12"/>
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
-                            <TextBlock Text="开始前" FontWeight="SemiBold" FontSize="16" Margin="0,24,0,4"/>
-                            <TextBlock x:Name="PlanGuide" Style="{StaticResource Paragraph}"/>
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button x:Name="PlanCaptions" Content="打开 AI 同传" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}" Margin="0,0,10,4"/>
-                                <Button x:Name="PlanCompare" Content="试译对比" Style="{StaticResource ActionButton}" Margin="0,0,0,4"/>
-                            </WrapPanel>
-                        </StackPanel>
-                        <StackPanel x:Name="Compare" Visibility="Collapsed">
-                            <TextBlock Text="试译对比" Style="{StaticResource SectionTitle}"/>
-                            <TextBlock x:Name="CompareInfo" Style="{StaticResource Paragraph}" Margin="0,10,0,18"/>
-                            <Border Style="{StaticResource PanelFrame}" Background="{DynamicResource Canvas}" Padding="16">
-                                <StackPanel>
-                                    <TextBlock Text="技术会议  ·  英译中" Style="{StaticResource Caption}"/>
-                                    <TextBlock x:Name="CompareSource" Text="The battery is at 85%. Check the optical axis before 3 PM." FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                </StackPanel>
-                            </Border>
-                            <WrapPanel Margin="0,17">
-                                <Button x:Name="RunCompare" Content="开始试译" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
-                                <Button x:Name="CancelCompare" Content="取消" Style="{StaticResource ActionButton}" IsEnabled="False"/>
-                            </WrapPanel>
-                            <TextBlock x:Name="ResultA" Style="{StaticResource Paragraph}" FontSize="15" AutomationProperties.LiveSetting="Polite"/>
-                            <Border Height="1" Background="{DynamicResource Line}" Margin="0,15"/>
-                            <TextBlock x:Name="ResultB" Style="{StaticResource Paragraph}" FontSize="15" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Margin="0,24,0,0" Text="留意百分比、时间和「光轴」的译法。单次耗时包含网络等待，仅供参考，不会修改你的默认模型。"/>
-                        </StackPanel>
-                        <StackPanel x:Name="Providers" Visibility="Collapsed">
-                            <DockPanel Margin="0,0,0,14">
-                                <ComboBox x:Name="Provider" DockPanel.Dock="Right" Width="190" SelectedIndex="0" AutomationProperties.Name="文本服务">
-                                    <ComboBoxItem Content="百炼北京  ·  推荐"/>
-                                    <ComboBoxItem Content="兼容 API"/>
-                                    <ComboBoxItem Content="DeepSeek"/>
-                                    <ComboBoxItem Content="硅基流动"/>
-                                </ComboBox>
-                                <TextBlock Text="服务与密钥" Style="{StaticResource SectionTitle}"/>
-                            </DockPanel>
-                            <TextBlock x:Name="ServiceHint" Style="{StaticResource Paragraph}" Margin="0,0,0,12"/>
-                            <Button x:Name="OpenGuide" HorizontalAlignment="Left" Content="获取密钥 ↗" Style="{StaticResource ActionButton}" Margin="0,0,0,10"/>
-                            <Border Style="{StaticResource PanelFrame}" Padding="13" Background="{DynamicResource Canvas}">
+                            <UniformGrid Columns="2" Margin="0,0,0,14">
+                                <Border x:Name="CloudCard" Style="{StaticResource SettingsCard}" Margin="0,0,6,0" Padding="15" BorderThickness="1.5">
+                                    <DockPanel>
+                                        <DockPanel DockPanel.Dock="Top">
+                                            <TextBlock DockPanel.Dock="Right" Text="推荐" Foreground="{DynamicResource Success}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="12"/>
+                                            <Path DockPanel.Dock="Left" Style="{StaticResource Glyph}" Data="M4,13 H13 C18,13 17,5 12,6 C11,-1 3,0 3,7 C-1,7 -1,13 4,13" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Accent}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="云端模式" Style="{StaticResource GroupTitle}" Foreground="{DynamicResource Accent}"/>
+                                        </DockPanel>
+                                        <Button x:Name="UseCloud" HorizontalAlignment="Left" DockPanel.Dock="Bottom" Style="{StaticResource SettingsButton}"/>
+                                        <TextBlock Text="百炼识别和翻译共用一把密钥，无需下载模型。" Style="{StaticResource Paragraph}" VerticalAlignment="Top" Margin="0,9,0,13"/>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="HybridCard" Style="{StaticResource SettingsCard}" Margin="6,0,0,0" Padding="15" BorderThickness="1.5">
+                                    <DockPanel>
+                                        <DockPanel DockPanel.Dock="Top">
+                                            <TextBlock DockPanel.Dock="Right" Text="省识别费" Foreground="{DynamicResource Success}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="12"/>
+                                            <Path DockPanel.Dock="Left" Style="{StaticResource Glyph}" Data="M1,2 H15 V12 H1 Z M8,12 V15 M5,15 H11" Stroke="{DynamicResource Accent}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="混合模式" Style="{StaticResource GroupTitle}" Foreground="{DynamicResource Accent}"/>
+                                        </DockPanel>
+                                        <Button x:Name="UseHybrid" HorizontalAlignment="Left" DockPanel.Dock="Bottom" Style="{StaticResource SettingsButton}"/>
+                                        <TextBlock Text="本机识别，文字交给当前翻译服务。需下载模型。" Style="{StaticResource Paragraph}" VerticalAlignment="Top" Margin="0,9,0,13"/>
+                                    </DockPanel>
+                                </Border>
+                            </UniformGrid>
+                            <Border x:Name="CustomCard" Style="{StaticResource SettingsCard}" BorderThickness="1.5">
                                 <DockPanel>
-                                    <Button x:Name="ManageBailian" DockPanel.Dock="Right" Content="配置百炼密钥" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}"/>
+                                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <Button x:Name="PlanSetup" Content="配置接口" Style="{StaticResource SettingsButton}" Margin="0,0,8,0"/>
+                                        <Button x:Name="PlanTasks" Content="按任务分配" Style="{StaticResource SettingsButton}"/>
+                                    </WrapPanel>
+                                    <Path DockPanel.Dock="Left" Style="{StaticResource Glyph}" Data="M1,5 H8 M13,5 H16 M1,12 H3 M8,12 H16 M8,5 A2,2 0 1 1 8,5.01 M3,12 A2,2 0 1 1 3,12.01" Stroke="{DynamicResource Accent}" Margin="0,0,12,0"/>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="dashscope.aliyuncs.com   ·   北京" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="KeyStatus" Style="{StaticResource Paragraph}" FontSize="12" Margin="0,3,8,0"/>
+                                        <TextBlock Text="自定义组合" Style="{StaticResource GroupTitle}"/>
+                                        <TextBlock Text="试试 DeepSeek、硅基流动或自己的兼容接口。" Style="{StaticResource Paragraph}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <StackPanel x:Name="CustomFields" Visibility="Collapsed" Margin="0,14,0,2">
-                                <TextBlock Text="文本服务地址  ·  HTTPS" FontWeight="SemiBold"/>
-                                <TextBox x:Name="Address" AutomationProperties.Name="兼容文本服务地址" Style="{StaticResource Input}" MaxLength="1024" Margin="0,5"/>
-                                <TextBlock x:Name="AddressHint" Style="{StaticResource Paragraph}" FontSize="12"/>
-                                <Grid Margin="0,8,0,10">
-                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                    <StackPanel Margin="0,0,6,0">
-                                        <TextBlock Text="模型名称" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                                        <TextBox x:Name="ApiModel" AutomationProperties.Name="兼容接口模型" MaxLength="200" Style="{StaticResource Input}"/>
+                            <TextBlock x:Name="PlanGuide" Style="{StaticResource Paragraph}" Margin="1,0"/>
+                        </StackPanel>
+                        <StackPanel x:Name="Models" Visibility="Collapsed">
+                            <TextBlock Text="本地模型" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock x:Name="DiskUsage" DockPanel.Dock="Right" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="本地语音识别" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="从 Hugging Face 下载 Whisper，或导入已有模型。混合模式下声音留在电脑上，文字仍发给翻译服务。" Style="{StaticResource Paragraph}" Margin="0,8,0,0"/>
+                                    <Border Style="{StaticResource SettingsRule}"/>
+                                    <DockPanel>
+                                        <Button x:Name="EnableHybrid" Content="启用混合模式" Style="{StaticResource SettingsButton}" DockPanel.Dock="Right"/>
+                                        <TextBlock x:Name="LocalSummary" Style="{StaticResource Paragraph}"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="ModelCard" Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <ContentControl x:Name="ModelHost" HorizontalContentAlignment="Stretch"/>
+                                    <Border Style="{StaticResource SettingsRule}"/>
+                                    <CheckBox x:Name="LocalRecognition" Content="在这台电脑上识别语音" Tag="关闭后，下一场同传会把音频发给百炼。"/>
+                                    <CheckBox x:Name="OnlyText" Content="仅本地转写" Tag="只显示原文，不联网翻译，无需密钥。"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Paragraph}" Text="初次使用优先试 Base。GPU 不可用会改用 CPU，不会改用线上识别。删除模型不会删除会议记录。"/>
+                        </StackPanel>
+                        <StackPanel x:Name="Estimate" Visibility="Collapsed">
+                            <ContentControl x:Name="Costs" HorizontalContentAlignment="Stretch"/>
+                        </StackPanel>
+                        <StackPanel x:Name="Compare" Visibility="Collapsed">
+                            <TextBlock Text="模型对比" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="CompareSetup" Content="管理服务" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+                                        <TextBlock Style="{StaticResource GroupTitle}" Text="比较翻译速度和结果"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="CompareInfo" Style="{StaticResource Paragraph}" Margin="0,6,0,12"/>
+                                    <WrapPanel>
+                                        <Button x:Name="RunCompare" Content="试译当前例句" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                                        <Button x:Name="CancelCompare" Content="取消" Style="{StaticResource SettingsButton}" IsEnabled="False"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                            <Button x:Name="PrevSample" Content="上一条" Style="{StaticResource SettingsButton}"/>
+                                            <TextBlock x:Name="SampleCount" Style="{StaticResource Caption}" Margin="10,0"/>
+                                            <Button x:Name="NextSample" Content="下一条" Style="{StaticResource SettingsButton}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="例句预览" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="CompareSource" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,11,0,7"/>
+                                    <TextBlock x:Name="SampleReference" Style="{StaticResource Paragraph}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <TextBlock x:Name="ResultA" Style="{StaticResource Paragraph}" FontSize="14" AutomationProperties.LiveSetting="Polite"/>
+                                    <Border Style="{StaticResource SettingsRule}"/>
+                                    <TextBlock x:Name="ResultB" Style="{StaticResource Paragraph}" FontSize="14" AutomationProperties.LiveSetting="Polite"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Paragraph}" Text="留意数字、时间、术语和表情。单次耗时包含网络等待，仅供参考，不会修改默认模型。"/>
+                        </StackPanel>
+                        <StackPanel x:Name="Providers" Visibility="Collapsed">
+                            <TextBlock Text="服务与密钥" Style="{StaticResource SettingsTitle}"/>
+                            <Border Background="{DynamicResource Track}" Padding="3" CornerRadius="9" MaxWidth="520" Margin="0,0,0,18">
+                                <UniformGrid Columns="4">
+                                    <Button x:Name="BailianTab" Content="百炼" Style="{StaticResource PickerTab}"/>
+                                    <Button x:Name="OtherTab" Content="其他文本接口" Style="{StaticResource PickerTab}"/>
+                                    <Button x:Name="VoiceTab" Content="语音识别" Style="{StaticResource PickerTab}"/>
+                                    <Button x:Name="TasksTab" Content="按任务分配" Style="{StaticResource PickerTab}"/>
+                                </UniformGrid>
+                            </Border>
+                            <StackPanel x:Name="KeyPane">
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="OpenGuide" Content="获取密钥 ↗" DockPanel.Dock="Right" Style="{StaticResource ActionButton}"/>
+                                            <TextBlock x:Name="BailianTitle" Text="1   获取百炼密钥   ·   北京地域" Style="{StaticResource GroupTitle}"/>
+                                            <ComboBox x:Name="Provider" Width="180" HorizontalAlignment="Left" SelectedIndex="0" AutomationProperties.Name="文本服务">
+                                                <ComboBoxItem Content="百炼北京  ·  推荐" Visibility="Collapsed"/>
+                                                <ComboBoxItem Content="兼容 API"/>
+                                                <ComboBoxItem Content="DeepSeek"/>
+                                                <ComboBoxItem Content="硅基流动"/>
+                                            </ComboBox>
+                                        </DockPanel>
+                                        <TextBlock x:Name="ServiceHint" Style="{StaticResource Paragraph}" Margin="0,7,0,0"/>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                                        <TextBlock Text="专用 API Key" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                                        <PasswordBox x:Name="CustomKey" AutomationProperties.Name="兼容接口专用密钥" MaxLength="2048"
-                                            Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
-                                            BorderBrush="{DynamicResource Line}" Padding="9,7" FontSize="14"/>
+                                </Border>
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel x:Name="BailianAccount">
+                                            <Button x:Name="ManageBailian" DockPanel.Dock="Right" Content="配置百炼密钥" Style="{StaticResource SettingsButton}" Margin="8,0,0,0"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="2   保存到这台电脑" Style="{StaticResource GroupTitle}"/>
+                                                <TextBlock x:Name="KeyStatus" Style="{StaticResource Paragraph}" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <StackPanel x:Name="CustomFields" Visibility="Collapsed" Margin="0,0,0,2">
+                                            <TextBlock Text="文本服务地址  ·  HTTPS" FontWeight="SemiBold"/>
+                                            <TextBox x:Name="Address" AutomationProperties.Name="兼容文本服务地址" Style="{StaticResource Input}" MaxLength="1024" Margin="0,5"/>
+                                            <TextBlock x:Name="AddressHint" Style="{StaticResource Paragraph}" FontSize="12"/>
+                                            <Grid Margin="0,8,0,10">
+                                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,6,0">
+                                                    <TextBlock Text="模型名称" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                                    <TextBox x:Name="ApiModel" AutomationProperties.Name="兼容接口模型" MaxLength="200" Style="{StaticResource Input}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                                    <TextBlock Text="专用 API Key" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                                    <PasswordBox x:Name="CustomKey" AutomationProperties.Name="兼容接口专用密钥" MaxLength="2048"
+                                                        Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
+                                                        BorderBrush="{DynamicResource Line}" Padding="9,7" FontSize="14"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock x:Name="CustomHint" Style="{StaticResource Paragraph}" FontSize="12"/>
+                                        </StackPanel>
+                                        <DockPanel Margin="0,10,0,0">
+                                            <Button x:Name="ApplyService" Content="保存并使用" Style="{StaticResource SettingsButton}" DockPanel.Dock="Right"/>
+                                            <Button x:Name="RemoveService" Content="移除配置" Style="{StaticResource ActionButton}" Foreground="{DynamicResource Danger}" DockPanel.Dock="Right" Margin="0,0,10,0"/>
+                                            <TextBlock x:Name="ServiceStatus" Style="{StaticResource Paragraph}" AutomationProperties.LiveSetting="Polite" Margin="0,0,10,0"/>
+                                        </DockPanel>
                                     </StackPanel>
-                                </Grid>
-                                <TextBlock x:Name="CustomHint" Style="{StaticResource Paragraph}" FontSize="12"/>
+                                </Border>
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="TestVoiceLink" Content="去测试语音识别" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+                                            <TextBlock x:Name="TestTitle" Style="{StaticResource GroupTitle}" Text="3   检查连接"/>
+                                        </DockPanel>
+                                        <TextBlock x:Name="TextService" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6"/>
+                                        <DockPanel>
+                                            <Button x:Name="CheckText" Style="{StaticResource SettingsButton}" Content="测试翻译" DockPanel.Dock="Left" Margin="0,0,10,0"/>
+                                            <TextBlock x:Name="TextTest" Style="{StaticResource Paragraph}" Text="未检测"/>
+                                        </DockPanel>
+                                        <TextBlock Style="{StaticResource Paragraph}" Text="仅测试已保存并启用的服务。点击后会发送一条固定英文例句，可能产生少量费用。" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
-                            <DockPanel Margin="0,12,0,4">
-                                <Button x:Name="ApplyService" Content="保存并使用" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right"/>
-                                <Button x:Name="RemoveService" Content="移除配置" Style="{StaticResource ActionButton}" Foreground="{DynamicResource Danger}" DockPanel.Dock="Right" Margin="0,0,10,0"/>
-                                <TextBlock x:Name="ServiceStatus" Style="{StaticResource Paragraph}" AutomationProperties.LiveSetting="Polite" Margin="0,0,10,0"/>
-                            </DockPanel>
-                            <TextBlock Text="检测当前生效的服务" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,3"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Text="点击检测才会联网。文本检测发送固定例句，语音检测只建立连接，不开启麦克风。可能产生少量费用。" FontSize="12"/>
-                            <DockPanel Margin="0,12,0,9">
-                                <Button x:Name="CheckText" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}" Content="检测翻译" DockPanel.Dock="Right"/>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="TextService" Text="文本翻译" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="TextTest" Style="{StaticResource Paragraph}" Text="未检测" FontSize="12"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <Border Height="1" Background="{DynamicResource Line}"/>
-                            <DockPanel Margin="0,9">
-                                <Button x:Name="CheckSpeech" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}" Content="测试百炼连接" DockPanel.Dock="Right"/>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="百炼线上识别  ·  Qwen3-ASR Flash Realtime" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="SpeechTest" Style="{StaticResource Paragraph}" Text="未检测" FontSize="12"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <Border Height="1" Background="{DynamicResource Line}"/>
-                            <DockPanel Margin="0,9">
-                                <Button x:Name="CheckDevices" Style="{StaticResource ActionButton}" Content="刷新设备" DockPanel.Dock="Right"/>
-                                <TextBlock x:Name="AudioTest" Style="{StaticResource Paragraph}" Text="音频设备"/>
-                            </DockPanel>
+                            <StackPanel x:Name="VoicePane" Visibility="Collapsed">
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="VoiceModels" Content="本地模型" Style="{StaticResource SettingsButton}" DockPanel.Dock="Right"/>
+                                            <TextBlock Text="同传识别方式" Style="{StaticResource GroupTitle}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Text, ElementName=PlanSpeech}" Style="{StaticResource Paragraph}" Margin="0,8,0,0"/>
+                                        <TextBlock Text="{Binding Text, ElementName=SchemeInfo}" Style="{StaticResource Paragraph}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="VoiceBailian" Content="管理密钥" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+                                            <TextBlock Text="线上识别   ·   百炼北京地域" Style="{StaticResource GroupTitle}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="Qwen3-ASR Flash Realtime" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Margin="0,4,0,9"/>
+                                        <TextBlock Style="{StaticResource Paragraph}" Text="测试仅连接语音服务，不会开启麦克风或修改识别方式。使用线上识别时，音频会发送给百炼。"/>
+                                        <DockPanel Margin="0,12,0,0">
+                                            <Button x:Name="CheckSpeech" Style="{StaticResource SettingsButton}" Content="测试语音识别" DockPanel.Dock="Left" Margin="0,0,12,0"/>
+                                            <TextBlock x:Name="SpeechTest" Style="{StaticResource Paragraph}" Text="未检测"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel x:Name="TasksPane" Visibility="Collapsed">
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="SwitchService" Content="更换服务" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+                                            <TextBlock x:Name="TasksHeader" Style="{StaticResource GroupTitle}"/>
+                                        </DockPanel>
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <DockPanel>
+                                            <ComboBox x:Name="TextEngine" SelectedIndex="{Binding SelectedIndex, ElementName=Model, Mode=TwoWay}" Width="175" DockPanel.Dock="Right" AutomationProperties.Name="文字翻译模型">
+                                                <ComboBoxItem Content="Qwen-MT Flash"/><ComboBoxItem Content="Qwen-MT Plus"/>
+                                            </ComboBox>
+                                            <TextBlock x:Name="TaskText" Text="文本与划词翻译" Style="{StaticResource Paragraph}"/>
+                                        </DockPanel>
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <DockPanel>
+                                            <ComboBox x:Name="SpeechEngine" Width="175" DockPanel.Dock="Right" AutomationProperties.Name="同传文字模型">
+                                                <ComboBoxItem Content="Qwen-MT Flash"/><ComboBoxItem Content="Qwen-MT Plus"/>
+                                            </ComboBox>
+                                            <TextBlock x:Name="TaskLive" Text="同传翻译" Style="{StaticResource Paragraph}"/>
+                                        </DockPanel>
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <TextBlock x:Name="TaskSummary" Style="{StaticResource Paragraph}"/>
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <DockPanel>
+                                            <Button x:Name="TaskVoice" Content="翻译方案" Style="{StaticResource SettingsButton}" DockPanel.Dock="Right"/>
+                                            <TextBlock x:Name="TaskRecognition" Style="{StaticResource Paragraph}"/>
+                                        </DockPanel>
+                                        <Border Style="{StaticResource SettingsRule}"/>
+                                        <TextBlock Text="本机朗读   ·   系统语音" Style="{StaticResource Paragraph}"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Paragraph}" Text="百炼可分别调整文本和同传的翻译模型。其他文本接口统一使用已保存的模型。切换服务前请核对接收方。"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel x:Name="SelectionPrefs" Visibility="Collapsed">
-                            <TextBlock Text="划词与快捷键" Style="{StaticResource SectionTitle}" Margin="0,0,0,18"/>
-                            <DockPanel Margin="10,0,10,16">
-                                <Button x:Name="EditTrigger" Content="更改触发方式" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}"/>
-                                <TextBlock x:Name="TriggerSummary" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <CheckBox x:Name="HighlightPreview" Content="高亮取词（OCR）" Tag="拖选时在本机识别附近的高亮文字，支持连续多行"/>
-                            <CheckBox x:Name="HotkeyPreview" Content="划词快捷键" Tag="按 Ctrl + Alt + F8 读取当前选区"/>
-                            <CheckBox x:Name="ClipboardPreview" Content="快捷键改读剪贴板" Tag="主动复制后按快捷键读取新内容" IsEnabled="False"/>
+                            <TextBlock Text="划词与快捷键" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <ComboBox x:Name="EditTrigger" DockPanel.Dock="Right" Width="152" AutomationProperties.Name="触发方式">
+                                            <ComboBoxItem Content="手动"/><ComboBoxItem Content="工具条"/><ComboBoxItem Content="自动翻译"/>
+                                        </ComboBox>
+                                        <TextBlock Text="触发方式" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="TriggerSummary" Style="{StaticResource Paragraph}" Margin="0,7,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCard}" Padding="6">
+                                <StackPanel>
+                                    <CheckBox x:Name="HighlightPreview" Content="高亮取词（OCR）" Tag="拖选时在本机识别附近的高亮文字，支持连续多行"/>
+                                    <CheckBox x:Name="HotkeyPreview" Content="划词快捷键" Tag="按 Ctrl + Alt + F8 读取当前选区"/>
+                                    <CheckBox x:Name="ClipboardPreview" Content="快捷键改读剪贴板" Tag="主动复制后按快捷键读取新内容" IsEnabled="False"/>
+                                </StackPanel>
+                            </Border>
                             <TextBlock Text="{Binding Text, ElementName=Status}" Style="{StaticResource Paragraph}" Margin="10,24,10,0"/>
                         </StackPanel>
+                        <StackPanel x:Name="Profiles" Visibility="Collapsed">
+                            <TextBlock Text="风格与术语" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <ComboBox x:Name="Scenario" DockPanel.Dock="Right" Width="154" SelectedIndex="{Binding SelectedIndex, ElementName=Domain, Mode=TwoWay}" AutomationProperties.Name="翻译场景">
+                                            <ComboBoxItem Content="通用"/><ComboBoxItem Content="技术会议"/>
+                                            <ComboBoxItem Content="商务沟通"/><ComboBoxItem Content="出行"/>
+                                        </ComboBox>
+                                        <TextBlock Text="翻译场景" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="文本、划词和同传共用此场景。技术会议侧重专业术语与单位，商务沟通侧重金额与条款，出行侧重地名和时间。" Style="{StaticResource Paragraph}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <TextBlock Text="自定义术语" Style="{StaticResource GroupTitle}"/>
+                                    <TextBlock Text="每行一对，英文 = 中文，最多 30 对。仅将原文命中的术语随翻译发送。" Style="{StaticResource Paragraph}" Margin="0,8,0,11"/>
+                                    <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="7" Padding="10,8">
+                                        <TextBox x:Name="Glossary" Tag="optical axis = 光轴" AutomationProperties.Name="术语列表" FontSize="14" AcceptsReturn="True" Height="120" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                                    </Border>
+                                    <DockPanel Margin="0,13,0,0">
+                                        <Button x:Name="SaveGlossary" DockPanel.Dock="Right" Content="保存术语" Style="{StaticResource SettingsButton}" Margin="12,0,0,0"/>
+                                        <TextBlock x:Name="GlossaryStatus" Style="{StaticResource Paragraph}" AutomationProperties.LiveSetting="Polite"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel x:Name="Audio" Visibility="Collapsed">
+                            <TextBlock Text="同传与音频" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="CheckDevices" Style="{StaticResource ActionButton}" Content="刷新设备" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="收音设备" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="AudioTest" Style="{StaticResource Paragraph}" Text="音频设备" Margin="0,4,0,11"/>
+                                    <DockPanel>
+                                        <Button x:Name="AudioSetup" Content="在同传中设置" DockPanel.Dock="Right" Style="{StaticResource SettingsButton}"/>
+                                        <TextBlock Text="在同传中选择麦克风、系统声音或同时采集两者。" Style="{StaticResource Paragraph}" Margin="0,0,8,0"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="AudioCard" Style="{StaticResource SettingsCard}" Padding="6,8">
+                                <StackPanel>
+                                    <CheckBox x:Name="AudioDrafts" Content="长句预译" Tag="先翻译正在识别的内容，定稿后再校正。会增加文字用量。"/>
+                                    <CheckBox x:Name="AudioSave" Content="自动保存同传文字到本机" Tag="每 30 秒及结束时加密保存。录音不保存。"/>
+                                    <Border Style="{StaticResource SettingsRule}" Margin="12,8"/>
+                                    <DockPanel Margin="12,5">
+                                        <ComboBox x:Name="AudioIdle" Width="116" AutomationProperties.Name="静音停止" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="连续安静后自动结束" Style="{StaticResource GroupTitle}"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding Text, ElementName=SchemeInfo}" Style="{StaticResource Paragraph}"/>
+                        </StackPanel>
                         <StackPanel x:Name="Appearance" Visibility="Collapsed">
-                            <TextBlock Text="外观与通用" Style="{StaticResource SectionTitle}" Margin="0,0,0,20"/>
-                            <DockPanel Margin="10,0,10,18">
-                                <ComboBox x:Name="Theme" DockPanel.Dock="Right" AutomationProperties.AutomationId="Theme" AutomationProperties.Name="外观主题" Width="140" SelectedIndex="0">
-                                    <ComboBoxItem Content="跟随系统"/><ComboBoxItem Content="浅色"/><ComboBoxItem Content="深色"/>
-                                </ComboBox>
-                                <TextBlock Text="主题" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            </DockPanel>
-                            <CheckBox x:Name="CloseToTray" Content="关闭时隐藏到托盘" Tag="右键托盘图标可暂停划词或退出" IsChecked="True"/>
-                            <CheckBox x:Name="KeepDraft" Content="加密保留未发送的原文" Tag="本机保留 24 小时。翻译成功、清空或关闭此选项后删除" IsChecked="True"/>
+                            <TextBlock Text="外观与通用" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}" Padding="8,15">
+                                <StackPanel>
+                                    <DockPanel Margin="10,0,10,18">
+                                        <ComboBox x:Name="Theme" DockPanel.Dock="Right" AutomationProperties.AutomationId="Theme" AutomationProperties.Name="外观主题" Width="140" SelectedIndex="0">
+                                            <ComboBoxItem Content="跟随系统"/><ComboBoxItem Content="浅色"/><ComboBoxItem Content="深色"/>
+                                        </ComboBox>
+                                        <TextBlock Text="主题" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    </DockPanel>
+                                    <CheckBox x:Name="CloseToTray" Content="关闭时隐藏到托盘" Tag="右键托盘图标可暂停划词或退出" IsChecked="True"/>
+                                    <CheckBox x:Name="KeepDraft" Content="加密保留未发送的原文" Tag="本机保留 24 小时。翻译成功、清空或关闭此选项后删除" IsChecked="True"/>
+                                </StackPanel>
+                            </Border>
                             <TextBlock x:Name="DraftWarning" Style="{StaticResource Paragraph}" Foreground="{DynamicResource Warning}"/>
                             <Button x:Name="ShowWelcome" Content="查看首次使用引导" HorizontalAlignment="Left" Style="{StaticResource ActionButton}" Margin="0,16"/>
                         </StackPanel>
                         <StackPanel x:Name="About" Visibility="Collapsed">
-                            <TextBlock Text="关于与支持" Style="{StaticResource SectionTitle}" Margin="0,0,0,22"/>
-                            <Image Source="{Binding Source, ElementName=BrandIcon}" Width="72" Height="72" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="ProductVersion" FontWeight="SemiBold" FontSize="20" Margin="0,15,0,5"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Text="AI 同传和划词翻译  ·  Apache-2.0 开源"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Margin="0,22" Text="用自己的 API 密钥，直连模型服务商。FastTranslate 不收取接口差价。兼容服务按对应供应商的规则结算。"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Text="线上识别把声音发送至百炼，译文请求使用选定文本服务。录音不会保存。主动保存的同传记录和接口密钥在这台电脑上由当前用户加密保管。"/>
-                            <Button x:Name="Support" HorizontalAlignment="Left" Margin="0,20,0,0" Style="{StaticResource ActionButton}" Background="{DynamicResource Hover}" IsEnabled="False" Content="支持项目  ·  暂未开放"/>
+                            <TextBlock Text="关于与支持" Style="{StaticResource SettingsTitle}"/>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Source, ElementName=BrandIcon}" Width="34" Height="34"/>
+                                        <TextBlock x:Name="ProductVersion" FontWeight="SemiBold" FontSize="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="开源 AI 同传，直连不加价。" Style="{StaticResource GroupTitle}" Margin="0,18,0,9"/>
+                                    <TextBlock Style="{StaticResource Paragraph}" Text="Windows 公开测试版   ·   Apache-2.0"/>
+                                    <Border Style="{StaticResource SettingsRule}"/>
+                                    <WrapPanel>
+                                        <Button x:Name="SourceLink" Content="查看源码 ↗" Style="{StaticResource ActionButton}"/>
+                                        <Button x:Name="ReleaseLink" Content="版本与下载 ↗" Style="{StaticResource ActionButton}"/>
+                                        <Button x:Name="ReportLink" Content="反馈问题 ↗" Style="{StaticResource ActionButton}"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="LinkStatus" Style="{StaticResource Paragraph}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCard}">
+                                <DockPanel>
+                                    <Button x:Name="Support" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" IsEnabled="False" Content="赞赏暂未开放"/>
+                                    <Path DockPanel.Dock="Left" Style="{StaticResource Glyph}" Data="{Binding Tag, ElementName=AboutTab}" Stroke="{DynamicResource Accent}" Margin="0,0,12,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="支持项目" Style="{StaticResource GroupTitle}"/>
+                                        <TextBlock Text="欢迎在 GitHub 留下建议，或给项目点一颗星。" Style="{StaticResource Paragraph}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Paragraph}" Text="使用自己的 API 密钥直连模型服务，费用由服务商收取。线上识别把声音发送至百炼，线上翻译将文字发送至所选服务。本机的会议记录和密钥由当前 Windows 用户加密保管。"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -614,7 +962,6 @@
                     <TextBox x:Name="RecordBody" IsReadOnly="True" AutomationProperties.Name="双语记录" FontSize="16"/>
                 </DockPanel>
             </Grid>
-            <ContentControl x:Name="Costs" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
             <ScrollViewer x:Name="Welcome" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel MaxWidth="620" Margin="24,56">
                     <Image Source="{Binding Source, ElementName=BrandIcon}" Width="82" Height="82" RenderOptions.BitmapScalingMode="HighQuality"/>
