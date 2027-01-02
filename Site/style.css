@@ -47,6 +47,13 @@ p{font-size:17px;color:var(--muted)}
 .tabs button,.presets button{border-radius:40px;padding:.63em 1.3em;background:var(--soft);font-size:16px;transition:background-color .2s}
 button[aria-pressed=true],.blue{background:var(--blue);color:#fff}
 .blue{font-size:16px}
+.button.mirror{margin-top:10px;color:#1149b4;border-color:#9fbae9;background:#f2f7ff;font-size:16px}
+.button.mirror:hover{background:#e3efff}
+.step .button{font-size:15px}
+.step .button.mirror{margin-left:4px}
+@media(min-width:761px) and (max-width:992px){
+.packages .button{font-size:14px;padding-inline:.45em}
+}
 .blue:hover{background:#0839ad}
 button[aria-pressed=false]:hover{background:#dfedff}
 .sample{padding:48px 4.5%;border-radius:30px;background:linear-gradient(113deg,#eaf3ff 20%,#caeaff 65%,#d3fff3);display:grid;grid-template-columns:35% 60%;align-items:center;justify-content:space-between;gap:5%}

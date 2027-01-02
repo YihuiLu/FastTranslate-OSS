@@ -10,6 +10,8 @@
 
 **Get the 1.2.0 public beta**　[Mac · Apple silicon](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [Windows · x64](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [Android · APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk)
 
+**[Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS) for mainland China**　[Mac · Apple silicon](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [Windows · x64](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [Android · APK](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [SHA-256](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt)
+
 The interface is in Chinese. The Mac app is ad hoc signed and unnotarized. The Windows installer is unsigned. Check the [installation guide](Docs/Install.en.md) and [SHA-256 checksums](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) before opening a download.
 
 ## What would eight hours of meetings cost?

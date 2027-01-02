@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "Site"
 BASE = "https://translate.maker3dtech.com/"
 RELEASES = "https://github.com/YihuiLu/FastTranslate-OSS/releases/download/"
+MIRROR = "https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/"
 
 
 class Page(HTMLParser):
@@ -73,7 +74,7 @@ class SiteTests(unittest.TestCase):
         home = (SITE / "index.html").read_text(encoding="utf-8")
         guide = (SITE / "guide/index.html").read_text(encoding="utf-8")
         packages = [link for link in Page(SITE / "index.html").links
-                    if link.endswith((".dmg", ".apk", ".exe"))]
+                    if link.startswith(RELEASES) and link.endswith((".dmg", ".apk", ".exe"))]
         self.assertEqual(len(packages), 3)
         self.assertEqual(len(set(re.findall(r"<code>([a-f0-9]{64})</code>", home))), 3)
         video = re.search(r'<video [^>]*src="([^"]+\.mp4)"', home).group(1)
@@ -83,6 +84,16 @@ class SiteTests(unittest.TestCase):
             self.assertIn(BASE + "guide/", text)
             self.assertIn(video, text)
             for package in packages:
-                self.assertTrue(package.startswith(RELEASES))
-                self.assertIn(package, text)
-                self.assertIn(package, guide)
+                for link in (package, package.replace(RELEASES, MIRROR)):
+                    self.assertIn(link, text)
+                    self.assertIn(link, guide)
+                    self.assertIn(link, home)
+
+    def test_mirror_matches_release(self):
+        for page in ("index.html", "guide/index.html"):
+            links = Page(SITE / page).links
+            for url in links:
+                if url.startswith(RELEASES):
+                    self.assertIn(url.replace(RELEASES, MIRROR), links)
+                if url.startswith(MIRROR) and not url.endswith("/Install.md"):
+                    self.assertIn(url.replace(MIRROR, RELEASES), links)

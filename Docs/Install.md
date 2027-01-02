@@ -1,12 +1,12 @@
 # FastTranslate 1.2.0 公开测试版安装指南
 
-**从[官方发布页](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)下载与你设备匹配的一个安装包和 [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt)。** 页面底部的 Source code 是开发者用的源码。已有旧版请先结束同传、保存记录、另存重要草稿并退出应用，保留旧安装包。
+**从[官方发布页](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1)下载与你设备匹配的一个安装包和 [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt)。** 页面底部的 Source code 是开发者用的源码。已有旧版请先结束同传、保存记录、另存重要草稿并退出应用，保留旧安装包。
 
 | 设备 | 安装包 | 签名及限制 |
 | --- | --- | --- |
-| Apple 芯片，macOS 13.3 或更高 | [下载 DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) | 临时签名，未经 Apple 公证。支持百炼在线识别、本地 Whisper，不带模型权重或 Qwen3-ASR 运行时 |
-| Windows 11 x64 | [下载 EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) | 未做发行签名，自带 .NET 运行时 |
-| Android 10 或更高 | [下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) | 项目密钥签名，版本号 8，可从同签名旧版升级 |
+| Apple 芯片，macOS 13.3 或更高 | [下载 DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) | 临时签名，未经 Apple 公证。支持百炼在线识别、本地 Whisper，不带模型权重或 Qwen3-ASR 运行时 |
+| Windows 11 x64 | [下载 EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) | 未做发行签名，自带 .NET 运行时 |
+| Android 10 或更高 | [下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [国内备用](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) | 项目密钥签名，版本号 8，可从同签名旧版升级 |
 
 ## 1. 检查下载
 

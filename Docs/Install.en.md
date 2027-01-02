@@ -6,13 +6,13 @@ The interface is in Chinese. Look for the labels in bold below.
 
 ## Download and verify
 
-Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
+Choose one installer from the [official release](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.2.0-beta.1) and download [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/SHA256SUMS.txt). Before upgrading, end any live session, save your notes and drafts, and quit the app.
 
 | Device | Download |
 | --- | --- |
-| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
-| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
-| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
+| Apple silicon Mac, macOS 13.3 or later | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-macOS-1.2.0-arm64.dmg) |
+| Windows 11 x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Setup-1.2.0-x64.exe) |
+| Android 10 or later | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) · [Gitee mirror](https://gitee.com/yifeilu/FastTranslate-OSS/releases/download/v1.2.0-beta.1/FastTranslate-Android-1.2.0.apk) |
 
 Run the command in your download folder. For Android, substitute `FastTranslate-Android-1.2.0.apk` before transferring the verified file to your phone.
 
