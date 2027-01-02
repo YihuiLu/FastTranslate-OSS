@@ -8,10 +8,18 @@
 | --- | --- | --- |
 | [Gradle](https://github.com/gradle/gradle) | Android 构建脚本及包装器 | Apache-2.0，保留脚本头部声明和 `gradle-wrapper.jar` 中的 `META-INF/LICENSE` |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | macOS 构建时按校验值获取框架 | [MIT · ggml authors](Resources/ThirdParty/whisper.cpp-LICENSE.txt) |
+| [YaRN](https://github.com/jquesnelle/yarn) | ggml 内置的旋转位置编码扩展 | [MIT · Jeffrey Quesnelle and Bowen Peng](Resources/ThirdParty/YaRN-LICENSE.txt) |
 | [Whisper](https://github.com/openai/whisper) | 可选本地识别 | [MIT · OpenAI](Resources/ThirdParty/Whisper-LICENSE.txt) |
 | [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) | 可选本地识别 | [Apache-2.0](Resources/ThirdParty/Qwen3-ASR-LICENSE.txt)，另核对所用量化版本的模型卡 |
 | [NAudio](https://github.com/naudio/NAudio) | Windows Core、Wasapi | [MIT 及版权声明](Windows/SelectionProbe/NAudio-LICENSE.txt) |
+| [Windows SDK for .NET](https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref) | Windows 文字识别与运行时 | [SDK 条款](https://aka.ms/WinSDKLicenseURL)、[分发清单](https://learn.microsoft.com/en-us/legal/windows-sdk/redist#microsoftwindowssdknetref)及[随包声明](Windows/SelectionProbe/WindowsSDK-NOTICE.txt) |
 | [OkHttp](https://github.com/square/okhttp) | Android 网络请求 | Apache-2.0，另见 [Android 依赖说明](Android/app/src/main/assets/third-party/NOTICE.txt)与附带许可 |
+
+## Public beta / 公开测试版
+
+The macOS public beta ships with whisper.cpp, without model weights or the optional Python runtime. Windows and Android ship with the applicable runtime notices.
+
+macOS 公开测试包包含 whisper.cpp，模型权重由用户另行下载，不分发 Python、MLX 及其传递依赖。Windows 和 Android 安装包附带对应的第三方声明。云端服务与自有密钥单独配置。
 
 ## Before redistributing binaries / 再分发二进制文件之前
 

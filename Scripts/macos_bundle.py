@@ -54,7 +54,16 @@ def inspect(app):
             # Upstream wheels and frameworks may reference vendor CI paths. Always reject this build account.
             # 上游组件可能保留其构建机路径。所有文件都要排查当前构建账户路径。
             vendor = ("site-packages" in path.parts or "whisper.framework" in path.parts)
-            if data.find(local) >= 0 or (not vendor and HOME_PATH.search(data)):
+            # Only the original Whisper framework may contain the upstream build prefix.
+            # 仅允许原始 Whisper 框架保留明确的上游构建前缀。
+            prefix = str(Path("/") / "Users" / "runner" / "work" / "whisper.cpp" / "whisper.cpp").encode() + b"/"
+            upstream = path.relative_to(root).as_posix() == "Contents/Frameworks/whisper.framework/Versions/A/whisper"
+            offset = data.find(local)
+            while offset >= 0:
+                if not upstream or data[offset:offset + len(prefix)] != prefix:
+                    raise ValueError(f"private build path in {path.relative_to(root)}")
+                offset = data.find(local, offset + len(local))
+            if not vendor and HOME_PATH.search(data):
                 raise ValueError(f"private build path in {path.relative_to(root)}")
             if data[:4] in MACH:
                 binaries.append(path)
@@ -63,12 +72,42 @@ def inspect(app):
     return binaries
 
 
+def verify_beta(app):
+    app = app.resolve(strict=True)
+    source = Path(__file__).resolve().parents[1]
+    files = inspect(app)
+    framework = app / "Contents/Frameworks/whisper.framework"
+    if set(files) != {app / "Contents/MacOS/FastTranslate", (framework / "whisper").resolve(strict=True)}:
+        raise ValueError("unexpected native code in public beta")
+    for item in (app, framework):
+        signature = subprocess.check_output(["codesign", "-dv", "--verbose=4", item],
+                                            stderr=subprocess.STDOUT, text=True)
+        if "Signature=adhoc" not in signature.splitlines() or "Authority=" in signature:
+            raise ValueError("expected an ad hoc beta signature")
+    resources = app / "Contents/Resources"
+    allowed = {"LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "TranslationCases.json", "ThirdParty"}
+    if {path.name for path in resources.iterdir()} != allowed:
+        raise ValueError("unexpected public beta resources")
+    original = source / "Resources/ThirdParty"
+    expected = {file.name: file.read_bytes() for file in original.iterdir() if file.is_file()}
+    actual = {file.name: file.read_bytes() for file in (resources / "ThirdParty").iterdir()}
+    if expected != actual or not {"whisper.cpp-LICENSE.txt", "YaRN-LICENSE.txt"} <= set(actual):
+        raise ValueError("third-party notices mismatch")
+    for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
+        if (resources / name).read_bytes() != (source / name).read_bytes():
+            raise ValueError("missing or modified distribution notice")
+    if (app / "Contents/Info.plist").read_bytes() != (source / "Resources/Info.plist").read_bytes():
+        raise ValueError("wrong bundle version")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["relocate", "inspect"])
+    parser.add_argument("command", choices=["relocate", "inspect", "verify-beta"])
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
     if args.command == "relocate":
         relocate(args.path)
+    elif args.command == "verify-beta":
+        verify_beta(args.path)
     else:
         print(f"Mach-O files / 原生代码文件 {len(inspect(args.path))}")

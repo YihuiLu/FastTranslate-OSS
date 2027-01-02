@@ -1,0 +1,29 @@
+name: Verify public beta downloads
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      !github.event.repository.private &&
+      ((github.event_name == 'release' && github.event.release.prerelease && contains(github.event.release.tag_name, '-beta.')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && contains(github.ref_name, '-beta.')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check released files, installer formats, Android signature and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download"
+          python3 Scripts/beta.py verify "$RUNNER_TEMP/download" --tag "$TAG"

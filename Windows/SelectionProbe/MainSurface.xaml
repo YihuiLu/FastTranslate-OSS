@@ -516,8 +516,8 @@
                         <StackPanel x:Name="About" Visibility="Collapsed">
                             <TextBlock Text="关于与开源" Style="{StaticResource SectionTitle}" Margin="0,0,0,22"/>
                             <Image Source="{Binding Source, ElementName=BrandIcon}" Width="72" Height="72" HorizontalAlignment="Left"/>
-                            <TextBlock Text="FastTranslate 1.0.1" FontWeight="SemiBold" FontSize="20" Margin="0,15,0,5"/>
-                            <TextBlock Style="{StaticResource Paragraph}" Text="AI 同传和划词翻译  ·  开源筹备中"/>
+                            <TextBlock x:Name="ProductVersion" FontWeight="SemiBold" FontSize="20" Margin="0,15,0,5"/>
+                            <TextBlock Style="{StaticResource Paragraph}" Text="AI 同传和划词翻译  ·  Apache-2.0 开源"/>
                             <TextBlock Style="{StaticResource Paragraph}" Margin="0,22" Text="用自己的 API 密钥，直连模型服务商。FastTranslate 不收取接口差价。兼容服务按对应供应商的规则结算。"/>
                             <TextBlock Style="{StaticResource Paragraph}" Text="线上识别把声音发送至百炼，译文请求使用选定文本服务。录音不会保存。主动保存的同传记录和接口密钥在这台电脑上由当前用户加密保管。"/>
                         </StackPanel>

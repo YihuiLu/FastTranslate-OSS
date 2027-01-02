@@ -1,6 +1,6 @@
 # FastTranslate
 
-**Open-source AI live interpretation.** Connect directly to a provider using your own API key. FastTranslate adds no markup. The first public release contains source code only.
+**Open-source AI live interpretation.** Connect directly to a provider using your own API key. FastTranslate adds no markup. Get the [1.1.0 public beta](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) for Mac, Windows or Android.
 
 **开源 AI 同传，直连不加价。** 用自己的 API 密钥，把会议、视频和面对面对话变成实时双语字幕。桌面上也能划词翻译、总结、解释、复制和朗读。
 
@@ -10,7 +10,17 @@
 
 **一小时线上同传的费用示例约为 1.22 元。** 假设百炼北京区收到 3,600 秒音频，使用 Qwen-MT Flash 翻译，输入、输出各 12,000 Token。预译、上下文、重试和实际发送时长都会影响账单。可在各端打开「费用估算」改用自己的用量。[查看算式和官方价格](Docs/Services.md#费用估算)
 
-**目前只提供源码。** 请从下表进入对应平台的构建说明。没有公开提供经核验的安装包，使用线上服务前请确认数据去向和计费方式。
+## 下载 1.1.0 公开测试版
+
+[安装教程](Docs/Install.md) · [发布说明](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) · [SHA-256 校验清单](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt)
+
+| 设备 | 下载 | 安装前须知 |
+| --- | --- | --- |
+| macOS 13.3+ · Apple 芯片 | [DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) | 临时签名，未经 Apple 公证。百炼在线识别或本地 Whisper，模型需另下载 |
+| Windows 11 · x64 | [EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) | 未做发行签名，含 .NET 运行时 |
+| Android 10+ | [APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) | 项目密钥签名，同签名覆盖升级 |
+
+请先核对来源与校验值，备份重要记录。系统可能提示开发者无法验证。请保留系统安全防护。使用线上服务前请确认数据去向和计费方式。
 
 [配置与费用](Docs/Services.md) · [隐私说明](PRIVACY.md) · [试用与长会验证](Docs/Pilot.md) · [贡献流程](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [签名与公证](Docs/Signing.md)
 
@@ -42,13 +52,13 @@ cd FastTranslate-OSS
 
 三端默认在本机加密保留手动输入的未发送草稿。最后编辑后 24 小时内重新打开应用可以继续编辑，恢复不会自动发送。清空、翻译成功或关闭保留会删除这份缓存。划词、实时转写、密钥和译文不属于手动输入草稿。[查看保存范围和安装方法](Docs/Upgrade.md)
 
-### Android 1.0.5
+### Android 1.1.0
 
 使用 Android 10 或更新系统，升级使用同一签名的 APK。主页可以切换麦克风或内部声音，按需开启播报和悬浮。参见[安装、配置与设备验收](Android/README.md)。
 
-### Windows 1.0.1
+### Windows 1.1.0
 
-自行构建安装程序后，可使用自带运行环境的版本。先从托盘退出旧版，再运行 `FastTranslate-Setup-1.0.1-x64.exe`，确认更新当前用户的快捷方式。使用便携版时需另装 .NET 10 桌面运行时，解压完整发布包后运行 `FastTranslate.exe`。在主窗或托盘右键菜单中选「工具条」，再到其他应用拖选一段文字。点击「复制」「朗读」可在本机操作。配置百炼或兼容文本服务后，点击「翻译」「总结」「解释」可在原处查看结果。
+安装版已包含运行环境。先从托盘退出旧版，再运行 `FastTranslate-Setup-1.1.0-x64.exe`，确认更新当前用户的快捷方式。使用便携版时需另装 .NET 10 桌面运行时，解压完整发布包后运行 `FastTranslate.exe`。在主窗或托盘右键菜单中选「工具条」，再到其他应用拖选一段文字。点击「复制」「朗读」可在本机操作。配置百炼或兼容文本服务后，点击「翻译」「总结」「解释」可在原处查看结果。
 
 从主窗或托盘打开「AI 同传」，选择麦克风、会议双路或系统声音，点击「开始同传」后音频会发送至百炼，文字会发送至选定的翻译服务。点击「悬浮字幕」可切换到置顶的上下双语视图，在两个视图中都能结束会话。
 
@@ -56,9 +66,9 @@ cd FastTranslate-OSS
 
 「自动翻译」需单独确认，开启后拖选的文字可能直接发送到翻译服务并产生费用。若只想在主窗输入或粘贴，选「手动」并按 Ctrl + Enter 翻译。详见 [Windows 安装与隐私说明](Windows/README.md)和[实机验收方法](Windows/LiveChecks/README.md)。
 
-### macOS 1.0.1
+### macOS 1.1.0
 
-完成本机打包后打开 DMG，把 FastTranslate 拖到「应用程序」。初次翻译如果出现授权提示，点「授权百炼密钥」并核对系统弹窗，完成后重试。取消授权不会清空输入。打开费用页或恢复草稿无需读取百炼密钥。
+下载或自行打包后打开 DMG，把 FastTranslate 拖到「应用程序」。初次翻译如果出现授权提示，点「授权百炼密钥」并核对系统弹窗，完成后重试。取消授权不会清空输入。打开费用页或恢复草稿无需读取百炼密钥。
 
 Mac 从菜单栏打开「文本翻译」。在 FastTranslate 窗口中，⌘1 打开文本翻译，⌘2 打开AI 同传，⌘3 打开会议记录，⌘, 打开设置。输入原文后按 ⌘↩ 翻译。
 
@@ -101,7 +111,7 @@ Mac 0.9.5 将通用 API 和自定义语音识别密钥分别保存到本机钥�
 - 支持任意 OpenAI 兼容 API（DeepSeek、Kimi、OpenAI……），可拉取模型列表并测试连接
 - 菜单栏「翻译服务」可切换通用 API、百炼 Qwen-MT Flash 或 Plus，用于划词、手动翻译和AI 同传译文。总结、解释及追问可独立选择通用 API 或百炼 Qwen Plus
 - 通用 API、自定义语音接口及密钥需显式保存。按 Esc 或点击空白处关闭划词气泡，标题栏可拖动
-- macOS 26.2 及以上的 Apple Silicon 设备默认使用本地 Qwen3-ASR 0.6B（MLX GPU，约 713 MB）。亦可选 Whisper Base、Small 或 Large Turbo。本地识别模式的音频留在设备上
+- 公开测试版提供本地 Whisper。自行构建并包含 Qwen 运行时的 macOS 26.2 及以上 Apple Silicon 版本默认使用本地 Qwen3-ASR 0.6B（MLX GPU，约 713 MB）。亦可选 Whisper Base、Small 或 Large Turbo。本地识别模式的音频留在设备上
 - Qwen 在独立进程运行，失败时可切换到已下载的 Whisper。Whisper 在 Apple Silicon 上可优先使用 Metal，或在字幕设置中选择 CPU
 - 本地模型在启动字幕时加载。尾段音频识别完毕、启动取消或启动失败时会卸载模型
 - 说话过程中显示临时原文。Qwen 以及使用 Metal 的 Whisper Base、Small 约 1.4 秒即可尝试首次识别
@@ -119,6 +129,10 @@ Mac 0.9.5 将通用 API 和自定义语音识别密钥分别保存到本机钥�
 ## 构建与安装
 
 以下命令面向 macOS，需要 Python 3.9 或更高版本。打包前先阅读[签名身份与分发限制](Docs/Signing.md)。
+
+构建公开测试版的精简 DMG，在 Apple 芯片设备上运行 `bash Scripts/package_macos.sh --public-beta`。输出在 `build/public-beta/`，不捆绑 Python、Qwen 运行时或模型权重。
+
+构建供本机使用的完整版本，运行以下命令。
 
 ```bash
 bash Scripts/package_macos.sh

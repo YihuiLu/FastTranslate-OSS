@@ -259,7 +259,7 @@ final class Panels {
         note("只保留最后一份未译原文，24 小时后过期。翻译成功、清空原文或关闭此项会删除草稿。");
         toggle("长句实时预译", "preview", true);
         note("先预译，定稿后校正。开启会增加翻译用量。模型、术语和预译从下次同传生效。");
-        note("FastTranslate " + BuildConfig.VERSION_NAME + "   ·   开源筹备中\n使用自己的密钥直连服务商，FastTranslate 不加价。语音发送到百炼，文字发送到所选翻译服务。");
+        note("FastTranslate " + BuildConfig.VERSION_NAME + "   ·   公开测试版 · Apache-2.0\n使用自己的密钥直连服务商，FastTranslate 不加价。语音发送到百炼，文字发送到所选翻译服务。");
     }
 
     private void theme() {

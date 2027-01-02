@@ -10,11 +10,11 @@ namespace FastTranslate.Windows;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
-        if (!Setup.TryRun()) ResidentInstance.Run();
+        if (!Setup.TryRun(args)) ResidentInstance.Run();
     }
 }
 

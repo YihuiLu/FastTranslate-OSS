@@ -1,14 +1,25 @@
 # FastTranslate for Windows / Windows 同传与翻译
 
-1.0.1 支持加密恢复未发送的手动翻译原文，长会话自动保存时增加定期快照，连线稳定后重新获得网络重试机会。公开仓库提供源码，项目自有代码采用 [Apache-2.0](../LICENSE)。独立安装包可从源码构建并内含运行时。百炼或兼容文字接口均需自行配置密钥。
+[1.1.0 公开测试版](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) 提供 Windows 11 x64 自包含安装包，附带 .NET 运行时。百炼或兼容文字接口均需自行配置密钥。项目自有代码采用 [Apache-2.0](../LICENSE)。
 
 ## 安装、升级与回退
 
-- 在 Windows 11 x64 上，默认构建生成未签名的 `FastTranslate-Setup-1.0.1-x64.exe`，无需管理员权限或另装 .NET。仅运行可信来源的安装包。SHA-256 可以核对文件内容，发布者身份需另行[验证代码签名](Signing.md)。若设备安全策略阻止运行，请先联系分发方核验。
-- 升级前先保留旧版的未发送原文、结束同传，再右键托盘图标退出。1.0.0 及以前的版本退出时会丢弃内存草稿。安装程序检测到同会话有 FastTranslate 运行时会等待用户重试，不会结束旧进程。
-- 确认安装后，在 `%LOCALAPPDATA%\Programs\FastTranslate\1.0.1` 写入程序和依赖声明，更新当前用户的桌面与开始菜单快捷方式并启动。安装时核验复制文件的哈希。相同版本重复安装可以修复快捷方式，目标目录已有内容不同的同版本时将停止。不会改写密钥、设置、草稿、同传记录或移除旧程序。
-- 如需回退，先退出，从旧版目录运行 `FastTranslate.exe`，按需恢复指向旧目录的快捷方式。旧版不会读取新版草稿，回退前请自行保留所需文字。独立包的运行时随程序更新，获取修复需使用新版本。
-- 也可构建便携版，需要先安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)，解压整个压缩包，保留 DLL 和 JSON 文件，双击 `FastTranslate.exe`。
+1. 从 [GitHub Releases](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) 下载 `FastTranslate-Setup-1.1.0-x64.exe` 和 `SHA256SUMS.txt` 到同一目录，保留原文件名。在该目录打开 PowerShell 校验文件。
+
+   ~~~powershell
+   $file = 'FastTranslate-Setup-1.1.0-x64.exe'
+   $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
+   if ((Get-Content -LiteralPath .\SHA256SUMS.txt) -notcontains "$hash  $file") {
+       throw 'SHA-256 mismatch'
+   }
+   ~~~
+
+2. 此测试版**未签名**，系统可能提示未知发布者或 [SmartScreen 警告](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)。SHA-256 仅用于比对下载内容。来源不明、校验失败或设备策略阻止时，请停止安装，不要关闭防护。另见[三端安装教程](../Docs/Install.md)。
+3. 升级前先保留旧版的未发送原文、结束同传，再右键托盘图标退出。1.0.0 及以前的版本退出时会丢弃内存草稿。安装程序检测到同会话有 FastTranslate 运行时会等待用户重试，不会结束旧进程。
+4. 双击安装包，阅读 [Windows SDK 组件许可](https://aka.ms/WinSDKLicenseURL)，同意后点击「确定」。安装无需管理员权限。程序和依赖声明写入 `%LOCALAPPDATA%\Programs\FastTranslate\1.1.0`，更新当前用户的桌面与开始菜单快捷方式后启动。安装时核验复制文件的哈希。重复安装可修复快捷方式，遇到同版本但内容不同的文件时会停止。安装过程保留密钥、设置、草稿、同传记录及旧程序。
+5. 如需回退，先退出，从旧版目录运行 `FastTranslate.exe`，按需恢复指向旧目录的快捷方式。回退前请自行保留所需文字。独立包的运行时随程序更新，获取修复需使用新版本。
+
+也可构建便携版，需要先安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)，解压整个压缩包，保留 DLL 和 JSON 文件，双击 `FastTranslate.exe`。
 
 ## First use / 首次使用
 
@@ -32,7 +43,7 @@
 - 「悬浮字幕」和主窗共享同一场会话，切换时不重复收音。拖动悬浮窗左上角可移动，右下角可缩放。A− 和 A+ 调整字号，滑杆控制背景不透明度。可隐藏原文，点击「极简」居中显示字幕并收起字号和背景控件。点击「主窗」或按 Esc 返回。两个视图和托盘都可结束正在进行的会话。切回文本翻译、最小化、暂停划词均不会停止字幕。
 - 静音停止默认 10 分钟，依据识别出的有效文字计时，最后 30 秒提示。网络中断或发送拥堵时依次等待 1、2、4、8 秒尝试重连。恢复连续聆听 30 秒后，下一次中断重新获得四次机会。鉴权失败、欠费和设备故障需手动处理。断开时的声音不回放。点击「结束同传」会等待末句定稿与翻译。关闭主窗、锁屏、远程断开或睡眠时请求停止，唤醒后需手动开启。同时最多翻译 3 句。未完成任务达到 24 句时，新句保留原文并提示积压。
 - Windows 客户端不保存音频。自动保存会议记录默认关闭，可在结束后手动保存或复制。开启自动保存后，在首条定稿、后续每 30 秒有更新时、网络重连时和结束时，以同一条记录保存定稿原文和已有译文。异常关闭后可在「记录」查看最近一次成功快照，最后一段可能不完整。正在写入的会话暂不列入记录列表。记录用当前 Windows 用户的 DPAPI 加密，保存在 `%LOCALAPPDATA%\FastTranslate\CaptionRecords`。可从「记录」按日期、场景或正文检索、复制、导出或删除。导出的 Markdown 文件为明文，请妥善保管。未保存的记录仅在当前进程中保留至下一场开始。屏幕最多显示最近 180 段，复制和存档保留整场定稿。
-- 音频依赖 NAudio.Wasapi 和 NAudio.Core 2.2.1，[许可说明](SelectionProbe/NAudio-LICENSE.txt)随包分发。
+- 随包提供文字识别使用的 [Windows SDK 组件声明](SelectionProbe/WindowsSDK-NOTICE.txt)和音频组件 NAudio.Wasapi、NAudio.Core 2.2.1 的[许可说明](SelectionProbe/NAudio-LICENSE.txt)。
 
 ## 在其他应用划词
 
@@ -100,7 +111,7 @@
 - **主动预览剪贴板**　开启「快捷键改读剪贴板」并按快捷键后才会检查剪贴板来源。如剪贴板由远程桌面等其他进程提供，会先显示不含正文的确认提示。点击「仅预览本次复制」才读取本次文字。确认只对当前窗口和当前剪贴板内容生效。已预览或开启前复制的文字需要重新复制。未固定时如剪贴板变化，当前预览失效。使用前请核对最后一次复制的内容，避免预览敏感信息。
 - 选择百炼时，手动提交翻译、在工具条上选择联网操作或启用自动翻译后触发请求时，应用会将本次文字及所需的模型、任务指令、翻译方向或表情占位符发往 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`，可能产生服务费用。客户端拒绝跟随重定向，不自动保存划词和文本翻译历史，不附带截图、窗口标题、应用名称或其他会话。处理敏感内容前请先在托盘暂停划词，单纯关闭主窗可能仍在后台取词。
 - 密钥由当前用户的 Windows DPAPI 加密，写入 `%LOCALAPPDATA%\FastTranslate\Credentials\bailian.dpapi`，回读验证后替换旧值。「管理百炼密钥 → 移除密钥」可以删除该文件。请勿把密钥写入项目、终端历史或测试记录。
-- 回退时先退出程序，保留上一版发布目录。首次试用后若需卸载，可先移除密钥，再退出程序，删除解压目录及创建的快捷方式。如需清除偏好和个人数据，请先备份所需会议，再删除上述 `settings.json`、草稿文件、`Credentials` 和 `CaptionRecords`。无需卸载系统共享的 .NET 运行时。
+- 回退时先退出程序，保留上一版发布目录。首次试用后若需卸载，可先移除密钥，再退出程序，删除安装目录（或便携版解压目录）及创建的快捷方式。如需清除偏好和个人数据，请先备份所需会议，再删除上述 `settings.json`、草稿文件、`Credentials` 和 `CaptionRecords`。无需卸载系统共享的 .NET 运行时。
 
 ## 构建和验证
 
@@ -119,11 +130,20 @@ dotnet publish Windows/SelectionProbe -c Release -r win-x64 --self-contained fal
 
 - CoreChecks 包括选区策略、屏幕定位、跨端语料、表情、取消及模拟接口异常。无需真实密钥。
 - DesktopChecks 检查服务地址与密钥绑定、费用输入与模型切换、页面间草稿保留、双语历史检索、极简模式、场景偏好和首次使用引导。使用临时凭据目录及合成 WPF 窗口，检查字幕协议、音频转换、窗口互斥、记录加密、UI Automation、三种划词模式、工具条和结果窗、主窗、设置恢复与剪贴板序列。前台路径可能因桌面未激活而明确跳过，需查看日志。指针样本回放只进入测试窗体，不会控制系统鼠标。
-- 在没有交互桌面的 Windows 服务会话中可使用 `--noninteractive`，运行同传、设置、翻译、OCR 样本和临时目录安装回滚检查。它会明确跳过跨进程 UI Automation 与常驻窗口生命周期。完整验收仍需在登录的交互桌面运行默认检查。
+- 在当前用户的 DPAPI 可用但没有交互桌面时可使用 `--noninteractive`，运行同传、设置、翻译、OCR 样本和临时目录安装回滚检查，包括用合成凭据、草稿和同传记录验证升级前后可解密。它会明确跳过跨进程 UI Automation 与常驻窗口生命周期。完整验收仍需在登录的交互桌面运行默认检查。
 - `--soak` 约需四分钟，覆盖六次连接、1,920 条定稿及最终导出。可指定时长，例如 `--soak 30` 以高频合成事件验证实际窗口、每分钟一次模拟中断后的重连、加密快照回读和最终全部原译文的顺序。屏幕上最多保留 180 条定稿与一条临时文字。
 - `--audio-soak 30` 只测音频与协议。每 100 毫秒将 16 kHz 单声道和 48 kHz 双声道的合成信号混音，再经过本机模拟的 WebSocket 检查分片回复、定稿去重及末尾静音。`--mixed-soak 45` 还把这些事件送入窗口和记录流程，约每分钟模拟一次重连。退出码应为 0，日志末尾复核总帧数或原译文顺序和导出。时长按实际时钟计算，支持 2 至 480 分钟。
 - 测试进程只处理合成音频和数字样本，使用临时记录目录。记录和界面测试每 30 秒输出进程内存、句柄及累计 CPU 时间。上述长测不打开麦克风、不录制系统声音、不调用线上接口，不能衡量真实识别质量或弱网表现。另有两小时合成时间戳存档测试，按实际执行耗时单独记录。
 - `Build-Setup.ps1` 使用已解析的 .NET 包构建 Windows x64 自包含安装程序，并附带项目、运行时及 NAudio 的声明。默认输出到 `build/windows-setup`。正式发行请使用[签名、时间戳与安装后验签流程](Signing.md)。
+- 要独立验收打包产物，在 PowerShell 执行下方命令。`--check-package` 在临时目录验证内嵌许可、首次安装、失败回滚、模拟升级、同版本修复、快捷方式和已安装副本的 `--check-startup` 启动检查。使用临时设置，不写入真实安装目录，不采集声音或调用翻译接口。
+
+  ~~~powershell
+  $file = '.\build\windows-setup\FastTranslate-Setup-1.1.0-x64.exe'
+  $check = Start-Process -FilePath $file -ArgumentList '--check-package' -Wait -PassThru
+  if ($check.ExitCode -ne 0) { throw "Package check failed ($($check.ExitCode))" }
+  ~~~
+
+- 自动部署前请阅读 [Windows SDK 组件声明](SelectionProbe/WindowsSDK-NOTICE.txt)。仅在已同意适用许可、明确需要为当前用户安装且已退出应用的情况下，给安装包传入 `--install-current-user`。此参数会实际安装并更新快捷方式，跳过确认且不启动应用。成功退出码为 0，参数错误为 2，应用或安装程序正在运行时为 3。不会申请管理员权限。
 - 可选实机验证仅在有权使用的独立、安静桌面执行。运行 `dotnet run --project Windows/DesktopChecks -c Release -- --live-caption-ui english.wav chinese.wav` 时会使用已保存百炼密钥、播放两段测试语音、把系统输出送往百炼并计费。样本先包含英文 battery，再包含中文「开会」或「会议」。不要在其他应用正在播放声音时运行。默认不写截图和同传记录。
 - ProviderChecks 默认离线。加上 `-- --live --model flash` 或 `-- --live --model plus` 时发送两条预设电池电量测试句，检查翻译方向、百分比、电池术语和表情。加上 `-- --live-actions` 时分别测试库存摘要和备份解释，检查关键数字、否定含义和关键词。这些线上检查会使用已保存的密钥并可能产生服务费用。受信任的本地凭据管理器也可通过匿名管道向已构建的 ProviderChecks.exe 提供单条密钥，参数为 `--import-stdin`，不会覆盖已有的不同凭据。不要在命令参数中填写密钥。
 - [LiveChecks 实机验收](LiveChecks/README.md) 可对照独立测试文档，区分同一选区重复读取与用户多次拖选。请分别记录应用版本、系统缩放、取词成功率、焦点、原选区、剪贴板与未测项。

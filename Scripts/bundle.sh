@@ -4,10 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 stage=""
-if [ "$#" -eq 2 ] && [ "$1" = "--stage" ] && [ -d "$2" ] && [ ! -e "$2/FastTranslate.app" ]; then
+public_beta=0
+if [ "$#" -eq 2 ] && { [ "$1" = "--stage" ] || [ "$1" = "--public-beta" ]; } && [ -d "$2" ] && [ ! -e "$2/FastTranslate.app" ]; then
   stage="$2"
+  if [ "$1" = "--public-beta" ]; then public_beta=1; fi
 elif [ "$#" -ne 0 ]; then
-  echo "Usage / 用法 bash Scripts/bundle.sh [--stage DIRECTORY]" >&2
+  echo "Usage / 用法 bash Scripts/bundle.sh [--stage DIRECTORY | --public-beta DIRECTORY]" >&2
   exit 2
 fi
 
@@ -51,7 +53,7 @@ if [ -z "$stage" ] && security find-certificate -c "AITranslate Code Signing" >/
   identity="AITranslate Code Signing"
 fi
 IFS=. read -r macos_major macos_minor _ <<< "$(sw_vers -productVersion)"
-if [ "$(uname -m)" = arm64 ] && (( macos_major > 26 || (macos_major == 26 && macos_minor >= 2) )); then
+if [ "$public_beta" = 0 ] && [ "$(uname -m)" = arm64 ] && (( macos_major > 26 || (macos_major == 26 && macos_minor >= 2) )); then
   bash Scripts/bundle_qwen_runtime.sh "$APP" "$identity"
 fi
 # The wheel cache is private. Only the staged application must be readable by other accounts.

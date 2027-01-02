@@ -133,9 +133,11 @@ struct QuickStartView: View {
             HStack {
                 FTBrand()
                 Spacer()
+                Link("安装与使用", destination: URL(string: "https://github.com/YihuiLu/FastTranslate-OSS/blob/main/Docs/Install.md")!)
+                    .font(.callout)
                 FTIconButton("关闭指南", "xmark") { finish(nil) }.keyboardShortcut(.cancelAction)
             }
-            Text("AI 同传，直连不加价。").font(.system(size: 28, weight: .bold))
+            Text("开源 AI 同传，直连不加价。").font(.system(size: 28, weight: .bold))
             Text("用自己的密钥直连百炼，接口费由服务商按量收取。也可为文本翻译单独配置兼容接口。")
                 .lineSpacing(4).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 14) {

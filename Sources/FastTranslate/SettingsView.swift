@@ -460,9 +460,13 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.red)
             }
-            Text("FastTranslate \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            HStack {
+                Text("FastTranslate \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · 公开测试版")
+                    .foregroundColor(.secondary)
+                Spacer()
+                Link("版本与下载", destination: URL(string: "https://github.com/YihuiLu/FastTranslate-OSS/releases")!)
+                Link("反馈问题", destination: URL(string: "https://github.com/YihuiLu/FastTranslate-OSS/issues/new/choose")!)
+            }.font(.caption)
         }
     }
 

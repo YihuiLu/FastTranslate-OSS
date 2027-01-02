@@ -19,6 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 Scripts/check_public_source.py
+      - run: python3 Scripts/beta.py version
       - run: python3 -m unittest discover -s Scripts
   macos:
     needs: checks
@@ -29,7 +30,8 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test
-      - run: swift build -c release
+      - name: Package, mount and check Apple Silicon disk image
+        run: bash Scripts/package_macos.sh --public-beta
   android:
     needs: checks
     runs-on: ubuntu-latest
@@ -38,6 +40,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Unit tests and lint
+      - name: Build and check unsigned Android release
         working-directory: Android
-        run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon testReleaseUnitTest lintRelease
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+          read -r version code < <(python3 ../Scripts/beta.py version)
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          ./verify-apk.sh "$apk" "$version" "$code" unsigned
+          sha256sum "$apk"

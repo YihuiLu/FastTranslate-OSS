@@ -1,0 +1,60 @@
+# FastTranslate 1.1.0 公开测试版安装指南
+
+**从[官方发布页](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1)下载与你设备匹配的一个安装包和 [SHA256SUMS.txt](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/SHA256SUMS.txt)。** 页面底部的 Source code 是开发者用的源码。已有旧版请先结束同传、保存记录、另存重要草稿并退出应用，保留旧安装包。
+
+| 设备 | 安装包 | 签名及限制 |
+| --- | --- | --- |
+| Apple 芯片，macOS 13.3 或更高 | [下载 DMG](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-macOS-1.1.0-arm64.dmg) | 临时签名，未经 Apple 公证。支持百炼在线识别、本地 Whisper，不带模型权重或 Qwen3-ASR 运行时 |
+| Windows 11 x64 | [下载 EXE](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Setup-1.1.0-x64.exe) | 未做发行签名，自带 .NET 运行时 |
+| Android 10 或更高 | [下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) | 项目密钥签名，版本号 7，可从同签名旧版升级 |
+
+## 1. 检查下载
+
+在文件所在目录打开终端，运行对应命令。把输出的 64 位十六进制值与清单中**相同文件名**所在行逐位比较，忽略大小写。只需检查你下载的包。
+
+**Mac 终端**
+
+```sh
+shasum -a 256 FastTranslate-macOS-1.1.0-arm64.dmg
+```
+
+**Windows PowerShell**
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\FastTranslate-Setup-1.1.0-x64.exe | Format-List
+```
+
+**Android** 可先在电脑下载，用上面的命令把文件名改成 `FastTranslate-Android-1.1.0.apk`，核对后传到手机。装有 Android SDK 的用户还可用 `apksigner verify --print-certs FastTranslate-Android-1.1.0.apk` 检查签名。项目证书 SHA-256 为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`，与 APK 文件哈希用途不同。
+
+SHA-256 用于检查文件内容是否与发布清单一致，无法证明发布者身份。来源不确定、校验值不符、系统报告恶意内容或设备管理策略禁止时请停止安装。请保留系统安全防护。
+
+## 2. 安装或更新
+
+### Mac
+
+1. 从苹果菜单的「关于本机」确认芯片为 Apple 系列。菜单栏退出旧版。双击 DMG，把 FastTranslate 拖到 Applications，更新时确认替换。推出磁盘映像。
+2. 在「应用程序」中打开 FastTranslate。系统可能因无法验证开发者而阻止打开。仅在确认来源和校验值、接受风险后，按 [Apple 的说明](https://support.apple.com/zh-cn/102445)前往「系统设置 → 隐私与安全性」查看是否允许「仍要打开」。若没有该选项，请停止并联系管理员或自行审查源码构建。
+3. 从菜单栏打开「文本翻译」或「AI 同传」。划词按需授予辅助功能权限，录音按需允许麦克风或系统音频。升级后如需重新授权钥匙串，请核对应用和所请求的项目。曾用带 Qwen3-ASR 的自建版本，请切换到在线识别或先下载 Whisper。
+
+### Windows
+
+1. 右键托盘图标退出旧版，阅读并同意随包组件适用的 [Windows SDK 条款](https://aka.ms/WinSDKLicenseURL)后双击安装包。可能出现未知发布者或 [SmartScreen 声誉提示](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)。仅在确认可信并且系统策略允许时继续。无需管理员权限。
+2. 确认安装，程序会更新当前用户的桌面和开始菜单快捷方式。从快捷方式启动，检查设置和记录。重复安装同一版本可修复快捷方式。
+3. 主窗或托盘选择「工具条」，在其他应用选中文字再点击「翻译」。如果只想手动输入，选择「手动」。需要录音时在 Windows 隐私设置中允许桌面应用访问麦克风。
+
+### Android
+
+1. 打开下载好的 APK。若系统询问是否允许此来源安装，仅对这次使用的文件管理器按需授权，完成后可撤回。
+2. 已安装旧版时选择更新。遇到签名冲突、降级或安装失败请停下并核对旧版来源，**不要卸载或清除数据**。参阅 [Android 应用签名](https://developer.android.com/studio/publish/app-signing)。
+3. 首次使用麦克风、悬浮字幕或内部声音时按需授权。部分应用限制系统音频采集，可先用麦克风测试。
+
+## 3. 完成第一次同传
+
+1. 先看新手示例。客户端不附共享密钥。进入「设置 → 服务与模型」，配置自己的百炼北京地域密钥，按需检测翻译与识别。兼容文本接口只处理文字，语音识别要另行配置。
+2. 打开「AI 同传」，选麦克风，点击「开始同传」，说一句「会议改到下午三点」，看到原文和译文后切换悬浮字幕，再点「结束同传」。确认收音已停止，按需保存记录。
+3. 在线识别会把音频发送给所选识别服务，线上翻译会把文字发送给翻译服务。Mac 的本地识别仍可能用在线服务翻译。测试和使用都可能产生费用，由服务商按账户计费。[服务与费用](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.1.0-beta.1/Docs/Services.md) · [隐私说明](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.1.0-beta.1/PRIVACY.md)
+
+## 遇到问题
+
+- 回退前先导出重要记录并保留草稿。Mac 退出后换回已备份的应用，Windows 从旧版本目录启动。Android 请保留当前数据并等待同签名修复包。[升级与恢复](https://github.com/YihuiLu/FastTranslate-OSS/blob/v1.1.0-beta.1/Docs/Upgrade.md)
+- [反馈问题](https://github.com/YihuiLu/FastTranslate-OSS/issues)时写明系统、版本、安装步骤和脱敏报错。请勿附上密钥、真实录音或聊天记录。[安全问题请私下报告](https://github.com/YihuiLu/FastTranslate-OSS/blob/main/SECURITY.md)。

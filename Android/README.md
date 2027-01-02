@@ -8,21 +8,31 @@ FastTranslate 安卓版支持 Android 10 及以上手机。首次打开可点「
 
 ## 安装与覆盖升级
 
-本仓库提供源码，不附带密钥、签名证书或安装包。版本和构建号见 [app/build.gradle](app/build.gradle)。覆盖安装前，先结束同传并确认要保留的会议已保存。1.0.4 及更早版本没有未提交原文恢复能力，升级前请自行保存这些文字。
+**Android 1.1.0 公开测试版**，构建号 7，适用于 Android 10 及以上系统。[下载 APK](https://github.com/YihuiLu/FastTranslate-OSS/releases/download/v1.1.0-beta.1/FastTranslate-Android-1.1.0.apk) · [查看测试版与校验值](https://github.com/YihuiLu/FastTranslate-OSS/releases/tag/v1.1.0-beta.1) · [三端安装指南](../Docs/Install.md)
 
-1. 从可信发布者获取签名 APK 和对应 SHA-256，核对版本和校验值。在手机文件管理器中打开 APK，按系统提示安装或更新。
-2. 安装后打开「设置」核对版本，检查原有翻译配置和会议记录。保存的密钥仍只在原设备上可用。
-3. 若系统提示签名冲突或版本过低，请保留旧安装并索取正确的升级包。卸载或清除应用数据会丢失配置、草稿和历史记录。
+1. 在 GitHub Releases 下载 `FastTranslate-Android-1.1.0.apk`，对照该版本的 SHA-256。附件内的源码压缩包无法直接安装。更新前先结束同传并导出重要会议。升级 1.0.4 及更早版本时请先另存尚未翻译的文字。
+2. 在手机文件管理器中打开 APK，选择安装或更新。如系统要求允许安装未知来源应用，只为打开本文件的应用临时授予权限，完成后关闭。请勿关闭系统安全检查。
+3. 打开「设置」，滑到底部确认版本 1.1.0。首次使用可以先点「先体验离线示例」，无需账号、麦克风权限或 API 密钥。升级后检查语言、外观、翻译草稿和会议记录，按需核对原有服务配置。
+4. 如系统报告签名冲突、包异常或构建号过低，请停止安装并核对来源。不要卸载旧版或清除数据，否则本机密钥、草稿和历史记录可能丢失。自行签名的安装包通常不能覆盖项目发布包。
+
+项目使用独立保管的 Android 发布密钥，沿用 1.0.5 的签名。已安装 Android SDK 的开发者可用 [apksigner](https://developer.android.com/studio/command-line/apksigner) 核对安装包签名。
+
+```sh
+apksigner verify --verbose --print-certs FastTranslate-Android-1.1.0.apk
+```
+
+发布证书 SHA-256 指纹为 `625600d5ed6d9c1c45bc13f2f2dfb1c3c7f59427cdef45c66e6046095991234d`。文件校验值随每个构建变化，证书指纹用于核对发布身份。仓库不包含私钥或共享服务凭据。
 
 ## 构建与测试
 
-完整检出仓库，保留根目录许可文件和 `Quality/v1` 测试数据。使用 JDK 17 和 Android SDK 36，在 `Android/` 下执行以下命令。
+完整检出仓库，保留根目录许可文件和 `Quality/v1` 测试数据。使用 JDK 17、Android SDK 36、Build Tools 36.0.0 和 Python 3.9 或更新版本，设置 `ANDROID_HOME` 后，在 `Android/` 下执行以下命令。
 
 ```sh
 ./gradlew testReleaseUnitTest lintRelease assembleRelease
+./verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 1.1.0 7 unsigned
 ```
 
-未签名安装包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。使用独立保存的签名证书签名，更新已有应用时使用原证书。开发调试可用 `./gradlew assembleDebug`，调试版和正式版签名不同，请用独立模拟器。
+未签名安装包仅用于构建验证，不能直接安装。校验程序检查包名、版本、签名状态、对齐、第三方许可及非预期内容。使用独立保存的签名证书签名，更新已有应用时使用原证书。开发调试可用 `./gradlew assembleDebug`，调试版和正式版签名不同，请用独立模拟器。
 
 ### 无密钥试用和长会议回归
 
@@ -59,7 +69,7 @@ Gradle 8.14 包装器包含 Apache-2.0 许可，并固定[官方发行包校验�
 ./package-release.sh /path/to/previous-signed.apk
 ```
 
-脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
+脚本运行单元测试、静态检查和发布构建，签名后核对新旧 APK、包名、签名证书和递增的构建号。通过后输出至 `build/distribution/FastTranslate-Android-1.1.0.apk`，附带 SHA-256 校验文件。首次建立独立发行渠道可使用 `./package-release.sh --first`，新证书无法直接覆盖其他证书的安装。脚本不会上传、安装或公开任何文件。
 
 ## 使用
 

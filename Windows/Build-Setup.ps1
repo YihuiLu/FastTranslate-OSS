@@ -9,7 +9,9 @@ $publish = Join-Path $Output 'publish'
 $notices = Join-Path $Output 'ThirdPartyNotices.txt'
 
 # Bundle only the notices matching the resolved runtime. / 按实际解析的运行时版本打包对应声明。
-$flags = @('-r','win-x64',"-p:ArtifactsPath=$work",'-p:SelfContained=true','-p:PublishSingleFile=true')
+$flags = @('-r','win-x64',"-p:ArtifactsPath=$work",'-p:SelfContained=true','-p:PublishSingleFile=true',
+    '-p:EnableSourceControlManagerQueries=false','-p:IncludeSourceRevisionInInformationalVersion=false',
+    '-p:PublishRepositoryUrl=false','-p:RepositoryUrl=','-p:SourceRevisionId=')
 dotnet restore $project @flags
 if ($LASTEXITCODE) { throw 'Restore failed' }
 $assets = Get-Content -Raw (Join-Path $work 'obj\SelectionProbe\project.assets.json') | ConvertFrom-Json
@@ -18,7 +20,7 @@ $dependencies = $assets.project.frameworks.PSObject.Properties.Value.downloadDep
 # Keep the project license and attribution in the single installed notice file.
 # 将项目许可与署名保留在单文件安装器释放的声明文件中。
 $source = Split-Path -Parent $PSScriptRoot
-$parts = foreach ($name in @('NOTICE', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Windows\SelectionProbe\NAudio-LICENSE.txt')) {
+$parts = foreach ($name in @('NOTICE', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Windows\SelectionProbe\NAudio-LICENSE.txt', 'Windows\SelectionProbe\WindowsSDK-NOTICE.txt')) {
     $name
     [IO.File]::ReadAllText((Join-Path $source $name))
 }
@@ -40,4 +42,6 @@ dotnet publish $project @flags --no-restore -c Release -o $publish "-p:Distribut
 if ($LASTEXITCODE) { throw 'Publish failed' }
 $exe = Join-Path $Output "FastTranslate-Setup-$version-x64.exe"
 Copy-Item (Join-Path $publish 'FastTranslate.exe') $exe -Force
-Get-FileHash -Algorithm SHA256 $exe
+$result = Get-FileHash -Algorithm SHA256 $exe
+"$($result.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($exe))" | Set-Content -LiteralPath "$exe.sha256" -Encoding Ascii
+$result

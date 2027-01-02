@@ -111,6 +111,17 @@ internal static partial class Program
         string Run(string version, string[] links) =>
             Setup.Install(source, new MemoryStream([4, 5, 6]), Path.Combine(folder, version), links);
         var old = Run("v1", folders);
+        string profile = Path.Combine(folder, "profile");
+        var draft = new DraftStore(profile);
+        var now = DateTimeOffset.UtcNow;
+        draft.Save(new Draft(now, "Battery 85%"), now);
+        var archive = new CaptionArchive(Path.Combine(profile, "CaptionRecords"));
+        var line = new CaptionLine(now, "Battery", "电池");
+        archive.Save(new CaptionRecord(Guid.NewGuid(), now, "Demo", [line]));
+        var credential = new CredentialFile(Path.Combine(profile, "Credentials", "fixture.dpapi"), text => text);
+        string sample = Guid.NewGuid().ToString();
+        credential.Save(sample);
+
         var link = Path.Combine(folders[0], "FastTranslate.lnk");
         byte[] shortcut = File.ReadAllBytes(link);
         File.WriteAllBytes(source, [4, 5, 6]);
@@ -128,5 +139,8 @@ internal static partial class Program
         Check(File.Exists(old) && File.Exists(next) && folders.All(f =>
             (string)shell.CreateShortcut(Path.Combine(f, "FastTranslate.lnk")).TargetPath == next),
             "install verifies both shortcut targets and retains the previous version");
+        Check(draft.Restore(DateTimeOffset.UtcNow)?.Text == "Battery 85%" && credential.Read() == sample &&
+            archive.Load().Single().Lines.Single() == line,
+            "DPAPI draft, credential and caption record survive failed and successful upgrades");
     }
 }

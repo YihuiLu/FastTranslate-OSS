@@ -112,6 +112,32 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((result.parent / "SHA256SUMS.txt").read_text(), f"{release.digest(result)}  test.dmg\n")
         self.assertFalse(any("submit" in call for call in calls))
 
+    def test_hosted_build_path_exception_only_applies_to_upstream_whisper(self):
+        app = self.root / "FastTranslate.app"
+        binary = app / "Contents/MacOS/FastTranslate"
+        whisper = app / "Contents/Frameworks/whisper.framework/Versions/A/whisper"
+        binary.parent.mkdir(parents=True)
+        whisper.parent.mkdir(parents=True)
+        for directory in [app, *app.rglob("*")]:
+            directory.chmod(0o755)
+        home = Path("/") / "Users" / "runner"
+        upstream = str(home / "work/whisper.cpp/whisper.cpp/upstream.c").encode()
+        local = str(home / "work/project/example.swift").encode()
+        header = bytes.fromhex("cffaedfe")
+        binary.write_bytes(header)
+        whisper.write_bytes(header + upstream)
+        for path in (binary, whisper):
+            path.chmod(0o755)
+        with patch.object(Path, "home", return_value=home):
+            self.assertEqual(len(macos_bundle.inspect(app)), 2)
+            whisper.write_bytes(header + upstream + local)
+            with self.assertRaises(ValueError):
+                macos_bundle.inspect(app)
+            whisper.write_bytes(header + upstream)
+            binary.write_bytes(header + upstream)
+            with self.assertRaises(ValueError):
+                macos_bundle.inspect(app)
+
     def test_reject_local_path_or_external_link(self):
         app = self.root / "Example.app"
         binary = app / "Contents/MacOS/FastTranslate"

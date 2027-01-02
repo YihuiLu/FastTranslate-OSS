@@ -1,6 +1,21 @@
 # 源码与安装包发布核对
 
-[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)，首次发布仅包含经审查的源码、构建工具、文档和资源。安装包按平台完成[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)后另行评估。
+[公开仓库](https://github.com/YihuiLu/FastTranslate-OSS) 采用 [Apache-2.0](../LICENSE)。[1.1.0 公开测试版](Install.md) 单独标为预发布。桌面测试包未取得正式发行签名，Mac 未公证。[签名及公证](Signing.md)、[第三方组件复核](../THIRD_PARTY_NOTICES.md)和[长会试用](Pilot.md)仍需在正式发行前核对。
+
+## 公开测试版构建和校验
+
+公开仓库的主分支和合并请求会运行源码检查、Mac 安装盘构建与挂载、Android 发布构建与检查。Windows 工作流按路径触发，也可手动运行，检查自包含安装包。自动构建不持有签名私钥，不自动发布未经复核的安装包。
+
+1. 从同一份已验证的源码分别执行 `bash Scripts/package_macos.sh --public-beta`、[Windows 自包含构建](../Windows/README.md)和 [Android 本地签名构建](../Android/README.md)。发布包只取精简 DMG、自包含 EXE 和同签名 APK。核对依赖、权限、签名材料隔离与真实安装结果，记录每个平台的测试范围。
+2. 把三个文件与原样复制的 `Docs/Install.md` 放进空目录。核对安装教程和发行说明中的标签、文件名、平台和限制。准备 Python 3.9+、JDK 17 和 Android SDK Build Tools 36.0.0，设置 `JAVA_HOME` 和 `ANDROID_HOME`。
+3. 在仓库根目录运行下列命令，目录名以 `build/distribution` 为例。脚本检查三端版本、文件集合、格式、APK 证书指纹、声明与安装教程，并生成清单。文件变化时须重新审查和构建，勿复用旧清单。
+
+```sh
+python3 Scripts/beta.py prepare build/distribution --tag v1.1.0-beta.1
+python3 Scripts/beta.py verify build/distribution --tag v1.1.0-beta.1
+```
+
+4. 在 GitHub Releases 将标签指向公开源码提交，草稿只附上这五份文件。逐项比对远端摘要，再以预发布形式发布。发布后工作流会重新下载并验证全部附件。另从未登录环境抽查下载入口，核对清单和安装结果。已发布的标签和附件不覆盖，修订时使用新版本。
 
 ## 发布前按次执行
 
